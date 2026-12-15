@@ -39,7 +39,7 @@ export default function AuthPage() {
   if (status === 'checking') return <SessionStatus />
   if (status === 'error') return <SessionStatus failed />
   if (user?.role === 'admin') return <Navigate to='/admin' replace />
-  if (user && !user.email_verified_at) return <main>Check your inbox to verify your email.</main>
+  if (user && !user.email_verified_at) return <Navigate to="/check-inbox" replace />
   if (user) return <Navigate to="/day" />
 
   return (

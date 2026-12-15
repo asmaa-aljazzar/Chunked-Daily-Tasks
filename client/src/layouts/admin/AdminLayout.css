@@ -124,11 +124,25 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .plan-edit-dialog {
+    opacity: 0;
+    translate: 0 -12px;
+    transition: opacity 180ms ease-in, translate 180ms ease-in, display 180ms allow-discrete, overlay 180ms allow-discrete;
+  }
+
+  .plan-edit-dialog::backdrop {
+    opacity: 0;
+    transition: opacity 180ms ease-in, display 180ms allow-discrete, overlay 180ms allow-discrete;
+  }
+
   .plan-edit-dialog[open] {
+    opacity: 1;
+    translate: 0 0;
     animation: plan-dialog-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .plan-edit-dialog[open]::backdrop {
+    opacity: 1;
     animation: plan-backdrop-enter 200ms ease-out both;
   }
 }

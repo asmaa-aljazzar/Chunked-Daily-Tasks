@@ -1,28 +1,37 @@
 import { useState } from 'react'
 import Modal from '../../../components/ui/Modal'
+import Icon from '../../../components/ui/Icon'
 import Pagination from '../../../components/ui/Pagination'
 import usePagination from '../../../hooks/usePagination'
+import { timeRange } from '../dayData'
 
 const action = 'min-h-9 rounded-lg border border-soft px-3 text-xs font-medium text-[var(--theme-ink)] hover:bg-[var(--theme-tint)] disabled:opacity-50'
-const deleteAction = 'min-h-9 rounded-lg border border-soft px-3 text-xs font-medium text-[var(--theme-danger)] hover:bg-[var(--theme-danger-tint)] disabled:opacity-50'
+const iconAction = 'grid size-8 shrink-0 place-items-center rounded-lg hover:bg-[var(--theme-tint)] disabled:opacity-50'
+const primary = 'min-h-8 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-[var(--theme-on-primary)] hover:brightness-95 disabled:opacity-50'
 
-function RhythmCard({ rhythm, active, children }) {
-  return <article className="min-w-0 rounded-xl border border-soft p-3">
+function RhythmCard({ rhythm, active, onView, saving, children }) {
+  return <article className={`flex min-w-0 flex-col gap-2 rounded-xl border p-3 ${active ? 'border-[var(--theme-control-border)] bg-[var(--theme-tint)]' : 'border-soft'}`}>
     <div className="flex items-start justify-between gap-2">
-      <h3 className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">{rhythm.name}</h3>
+      <div className="min-w-0">
+        <h4 className="m-0 text-sm font-semibold [overflow-wrap:anywhere]">{rhythm.name}</h4>
+        <p className="mb-0 mt-0.5 text-[11px] text-muted">{rhythm.chunks.length} {rhythm.chunks.length === 1 ? 'chunk' : 'chunks'}</p>
+      </div>
       {active && <span className="shrink-0 text-[10px] font-medium text-[var(--theme-ink)]">Active</span>}
     </div>
-    <p className="mt-1 text-[11px] text-muted">{rhythm.chunks.length} {rhythm.chunks.length === 1 ? 'chunk' : 'chunks'}</p>
-    <ul aria-label="Chunks" className="mt-2 flex flex-wrap gap-1.5">
-      {rhythm.chunks.map((chunk, index) => <li key={chunk.id ?? index} className="max-w-full truncate rounded-full border border-soft px-2 py-0.5 text-[10px] text-muted" title={chunk.name}>{chunk.name}</li>)}
+    <ul aria-label="Chunks" className="m-0 flex flex-wrap gap-1 p-0">
+      {rhythm.chunks.slice(0, 5).map((chunk, index) => <li key={chunk.id ?? index} className="max-w-full truncate rounded-md bg-[var(--theme-tint)] px-2 py-0.5 text-[11px] text-[var(--theme-text)]" title={chunk.name}>{chunk.name}</li>)}
     </ul>
-    <div className="mt-3 flex flex-wrap gap-2">{children}</div>
+    <div className="mt-auto flex flex-wrap items-center gap-1 pt-1">
+      {children}
+      {rhythm.chunks.length > 5 && <button type="button" disabled={saving} onClick={() => onView(rhythm)} className="min-h-8 rounded-lg px-2 text-xs text-[var(--theme-ink)] hover:bg-[var(--theme-tint)]">View all {rhythm.chunks.length} chunks</button>}
+    </div>
   </article>
 }
 
-export default function DayRhythmsDialog({ rhythms, templates, activeId, onChoose, onEdit, onCreate, onSuggest, onDelete, onClearError, onClose, saving, error }) {
+export default function DayRhythmsDialog({ rhythms, templates, templatesError, activeId, onChoose, onEdit, onCreate, onSuggest, onDelete, onClearError, onClose, saving, error }) {
   const [deleting, setDeleting] = useState(null)
   const [selectedTemplateKey, setSelectedTemplateKey] = useState(null)
+  const [viewing, setViewing] = useState(null)
   const savedPage = usePagination(rhythms, 4)
   const templatePage = usePagination(templates, 4)
   const selectedTemplate = templates.find((template) => template.key === selectedTemplateKey)
@@ -33,7 +42,18 @@ export default function DayRhythmsDialog({ rhythms, templates, activeId, onChoos
     onClearError()
   }
 
-  if (deleting) return <Modal title="Delete rhythm?" titleClassName="m-0 text-xl font-semibold" className="max-w-md" onClose={cancelDelete}>
+  if (viewing) return <Modal key="view-chunks" title={viewing.name} titleClassName="m-0 text-xl font-semibold" className="max-w-md" onClose={() => setViewing(null)}>
+    <ol aria-label="All rhythm chunks" className="mt-3 grid gap-1.5 p-0">
+      {viewing.chunks.map((chunk, index) => <li key={chunk.id ?? index} className="flex items-center gap-2 rounded-lg bg-[var(--theme-tint)] px-2.5 py-2 text-xs">
+        <span aria-hidden="true" className="min-w-5 text-muted">{index + 1}</span>
+        <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere]">{chunk.name}</span>
+        {chunk.startTime && chunk.endTime && <span className="shrink-0 text-muted">{timeRange(chunk)}</span>}
+      </li>)}
+    </ol>
+    <button type="button" className={`mt-3 ${action}`} onClick={() => setViewing(null)}>Back to rhythms</button>
+  </Modal>
+
+  if (deleting) return <Modal key="delete-rhythm" title="Delete rhythm?" titleClassName="m-0 text-xl font-semibold" className="max-w-md" onClose={cancelDelete}>
     <p className="mt-3 text-sm text-muted">
       Delete <strong>{deleting.name}</strong> and its chunks? Tasks in those chunks will move to Unassigned.
       {deleting.id === activeId && ' You can choose another active rhythm afterward.'}
@@ -46,7 +66,8 @@ export default function DayRhythmsDialog({ rhythms, templates, activeId, onChoos
     </div>
   </Modal>
 
-  return <Modal title="Day rhythms" titleClassName="m-0 text-xl font-semibold" className="max-w-2xl" onClose={() => { if (!saving) onClose() }}>
+  return <Modal key="rhythms" title="Day rhythms" titleClassName="m-0 text-xl font-semibold" className="max-w-2xl" onClose={() => { if (!saving) onClose() }}
+    titleAside={<button type="button" aria-label="Close Day rhythms" disabled={saving} onClick={onClose} className={iconAction}><Icon name="close" /></button>}>
     {error && <p role="alert" className="mt-3 text-xs text-[var(--theme-danger)]">{error.message}</p>}
     <div className="mt-3 flex flex-wrap gap-2">
       <button type="button" disabled={saving} onClick={onCreate} className={action}>Create custom rhythm</button>
@@ -54,29 +75,29 @@ export default function DayRhythmsDialog({ rhythms, templates, activeId, onChoos
     </div>
     {!!rhythms.length && <section className="mt-4" aria-labelledby="saved-rhythms-heading">
       <h3 id="saved-rhythms-heading" className="text-sm font-semibold">Saved rhythms</h3>
-      <div className="mt-2 grid items-start gap-2 sm:grid-cols-2">
-        {savedPage.items.map((rhythm) => <RhythmCard key={rhythm.id} rhythm={rhythm} active={rhythm.id === activeId}>
-          <button type="button" className={action} disabled={saving} aria-label={`Edit ${rhythm.name}`} onClick={() => onEdit(rhythm.id)}>Edit chunks</button>
-          {rhythm.id !== activeId && <button type="button" className={action} disabled={saving} aria-label={`Use ${rhythm.name}`} onClick={() => onChoose({ id: rhythm.id })}>Use rhythm</button>}
-          <button type="button" className={deleteAction} disabled={saving} aria-label={`Delete ${rhythm.name} rhythm`}
-            onClick={() => { onClearError(); setDeleting(rhythm) }}>Delete rhythm</button>
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        {savedPage.items.map((rhythm) => <RhythmCard key={rhythm.id} rhythm={rhythm} active={rhythm.id === activeId} onView={setViewing} saving={saving}>
+          {rhythm.id !== activeId && <button type="button" className={primary} disabled={saving} aria-label={`Use ${rhythm.name}`} onClick={() => onChoose({ id: rhythm.id })}>Use rhythm</button>}
+          <button type="button" className={iconAction} disabled={saving} title="Edit chunks" aria-label={`Edit ${rhythm.name} chunks`} onClick={() => onEdit(rhythm.id)}><Icon name="pencil" /></button>
+          <button type="button" className={`${iconAction} text-[var(--theme-danger)] hover:bg-[var(--theme-danger-tint)]`} disabled={saving} title="Delete rhythm" aria-label={`Delete ${rhythm.name} rhythm`}
+            onClick={() => { onClearError(); setDeleting(rhythm) }}><Icon name="trash" /></button>
         </RhythmCard>)}
       </div>
       <Pagination {...savedPage.controls} label="Saved rhythms" />
     </section>}
     <section className="mt-4" aria-labelledby="default-rhythms-heading">
       <h3 id="default-rhythms-heading" className="text-sm font-semibold">Default rhythms</h3>
+      {templatesError && <p role="alert" className="text-xs text-[var(--theme-danger)]">Could not load default rhythms. Close and reopen Day rhythms to retry.</p>}
       <div role="group" aria-label="Choose a default rhythm to preview" className="mt-2 flex flex-wrap gap-2">
         {templatePage.items.map((template) => <button key={template.key} type="button" aria-pressed={selectedTemplateKey === template.key}
           onClick={() => setSelectedTemplateKey(template.key)} className={`${action} ${selectedTemplateKey === template.key ? 'bg-[var(--theme-tint)] ring-1 ring-[var(--primary)]' : ''}`}>{template.name}</button>)}
       </div>
       <Pagination {...templatePage.controls} label="Default rhythms" />
       {selectedTemplate && <div className="mt-3">
-        <RhythmCard rhythm={selectedTemplate}>
-          <button type="button" className={action} disabled={saving} aria-label={`Use ${selectedTemplate.name} template`} onClick={() => onChoose({ templateKey: selectedTemplate.key })}>Use this rhythm</button>
+        <RhythmCard rhythm={selectedTemplate} onView={setViewing} saving={saving}>
+          <button type="button" className={primary} disabled={saving} aria-label={`Use ${selectedTemplate.name} template`} onClick={() => onChoose({ templateKey: selectedTemplate.key })}>Use rhythm</button>
         </RhythmCard>
       </div>}
     </section>
-    <button type="button" className={`mt-4 ${action}`} disabled={saving} onClick={onClose}>Done</button>
   </Modal>
 }

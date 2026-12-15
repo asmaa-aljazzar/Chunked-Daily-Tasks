@@ -1,11 +1,14 @@
 import { useState } from 'react'
-import { useDispatch } from 'react-redux'
+import { useDispatch, useStore } from 'react-redux'
+import { useOutletContext } from 'react-router'
 import Modal from '../../components/ui/Modal'
 import { habitProgress } from './habitTracking'
 import { saveHabit } from './habitsSlice'
 
 export default function HabitProgressDialog({ habit, date, busy, onClose, onRecord }) {
   const dispatch = useDispatch()
+  const store = useStore()
+  const { activity, celebrateActivity } = useOutletContext()
   const { amount: recorded, target, unit } = habitProgress(habit, date)
   const [amount, setAmount] = useState(recorded || '')
   const [error, setError] = useState(null)
@@ -15,9 +18,13 @@ export default function HabitProgressDialog({ habit, date, busy, onClose, onReco
     if (busy || amount === '') return
     setError(null)
     const nextAmount = Number(amount)
-    const result = await dispatch(saveHabit({ id: habit.id, checkIn: { date, amount: nextAmount } }))
-    if (saveHabit.fulfilled.match(result)) {
+    const request = dispatch(saveHabit({ id: habit.id, checkIn: { date, amount: nextAmount } }))
+    if (store.getState().habits.checkIns[habit.id]?.requestId === request.requestId) {
       onRecord?.({ previous: recorded, amount: nextAmount, target })
+    }
+    const result = await request
+    if (saveHabit.fulfilled.match(result)) {
+      if (nextAmount > recorded) celebrateActivity(date, activity?.completed_today)
       onClose()
     }
     else setError(result.payload?.message ?? 'Could not log progress. Try again.')
@@ -37,10 +44,12 @@ export default function HabitProgressDialog({ habit, date, busy, onClose, onReco
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={() => setAmount((value) => Math.min(999999, Math.round((Number(value) + 1) * 100) / 100))}
           className="min-h-8 rounded-lg border border-soft px-2 text-xs hover:bg-current/5">+1</button>
+        <button type="button" disabled={busy || Number(amount) <= 0} onClick={() => setAmount((value) => Math.max(0, Math.round((Number(value) - 1) * 100) / 100))}
+          className="min-h-8 rounded-lg border border-soft px-2 text-xs hover:bg-current/5">−1</button>
         <button type="button" disabled={busy} onClick={() => setAmount(target)}
           className="min-h-8 rounded-lg border border-soft px-2 text-xs hover:bg-current/5">Set to target</button>
         {recorded > 0 && <button type="button" disabled={busy} onClick={() => setAmount(0)}
-          className="min-h-8 rounded-lg border border-soft px-2 text-xs hover:bg-current/5">Clear</button>}
+          className="min-h-8 rounded-lg border border-soft px-2 text-xs hover:bg-current/5">Undo logged progress</button>}
       </div>
       {error && <p role="alert" className="text-xs text-[var(--theme-danger)]">{error}</p>}
       <div className="flex justify-end gap-2">

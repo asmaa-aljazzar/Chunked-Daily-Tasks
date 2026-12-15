@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Habit;
 use App\Models\User;
 use App\Support\ActivityDays;
+use App\Support\HabitFreezeQuota;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -15,8 +16,6 @@ use Illuminate\Validation\ValidationException;
 
 class HabitController extends Controller
 {
-    private const FREEZE_LIMIT = 2;
-
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -33,17 +32,19 @@ class HabitController extends Controller
         $habits = $this->summaries($user, $today)->with(['completions' => fn ($query) => $query
             ->select('id', 'habit_id', 'completed_on', 'completed_count', 'target_count', 'unit', 'completed_while_frozen')
             ->where('completed_on', '>=', $start->toDateString())
-            ->where('completed_on', '<', $end->toDateString())])->orderBy('id')->get();
+            ->where('completed_on', '<', $end->toDateString())])->orderBy('sort_order')->orderBy('id')->get();
         $completedDays = DB::table('habit_completions')->whereIn('habit_id', $habits->modelKeys())
-            ->whereColumn('completed_count', '>=', 'target_count')->get(['habit_id', 'completed_on'])->groupBy('habit_id');
+            ->where('completed_on_time', true)->get(['habit_id', 'completed_on'])->groupBy('habit_id');
         $freezes = DB::table('habit_freezes')->where('user_id', $user->id)->get()->groupBy('habit_id');
         $habits->each(fn (Habit $habit) => $this->setTrackingDetails(
             $habit, $today, $completedDays->get($habit->id, collect())->pluck('completed_on')->all(),
-            $freezes->get($habit->id, collect())->pluck('frozen_on')->all(),
+            $freezes->get($habit->id, collect()),
         ));
 
-        $uses = $this->freezeUses($user);
-        $remaining = max(0, self::FREEZE_LIMIT - (clone $uses)->count());
+        $quota = new HabitFreezeQuota($user, $today);
+        $uses = $quota->uses();
+        $allowance = $quota->allowance();
+        $remaining = max(0, $allowance - (clone $uses)->count());
         $usedToday = $uses->where('used_on', $today->toDateString())->exists();
 
         return response()->json([
@@ -54,7 +55,8 @@ class HabitController extends Controller
             'habits' => $habits,
             'freeze_available' => $remaining > 0 && ! $usedToday && $this->hasLowEnergy($user, $today->toDateString()),
             'freeze_balance' => $remaining,
-            'freeze_limit' => self::FREEZE_LIMIT,
+            'freeze_limit' => $allowance,
+            'freeze_refills_on' => $quota->refillsOn(),
             'freeze_used_today' => $usedToday,
             'intention' => $user->settings?->habit_intention,
             'has_guidance_context' => $user->reflections()->whereDate('to_date', '>=', $today->subDays(7)->toDateString())
@@ -94,6 +96,33 @@ class HabitController extends Controller
         return response()->json(null, 204);
     }
 
+    public function destroyMany(Request $request): JsonResponse
+    {
+        $data = $request->validate(['ids' => 'required|array|max:500', 'ids.*' => 'required|integer|distinct']);
+        DB::transaction(function () use ($request, $data) {
+            $habits = $request->user()->habits()->whereIn('id', $data['ids'])->orderBy('id')->lockForUpdate()->get();
+            abort_unless($habits->count() === count($data['ids']), 404);
+            $habits->each(fn (Habit $habit) => $habit->delete());
+        });
+
+        return response()->json(null, 204);
+    }
+
+    public function reorder(Request $request): JsonResponse
+    {
+        $data = $request->validate(['ids' => 'required|array|min:2|max:500', 'ids.*' => 'required|integer|distinct']);
+        DB::transaction(function () use ($request, $data) {
+            $habits = $request->user()->habits()->whereNull('archived_at')->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            abort_unless($habits->count() === count($data['ids']) && $habits->has($data['ids']), 422, 'Your active habits changed. Refresh and try again.');
+            foreach ($data['ids'] as $position => $id) {
+                $habits[$id]->sort_order = $position;
+                $habits[$id]->save();
+            }
+        });
+
+        return response()->json(null, 204);
+    }
+
     public function checkIn(Request $request, int $habit): JsonResponse
     {
         $data = $request->validate([
@@ -113,12 +142,17 @@ class HabitController extends Controller
             $target = $entry?->target_count ?? $model->daily_target;
             $unit = $entry ? $entry->unit : $model->unit;
             $amount = isset($data['amount']) ? (float) $data['amount'] : ((bool) $data['completed'] ? $target : 0);
-            $frozenToday = $date === $today->toDateString() && DB::table('habit_freezes')->where('habit_id', $habit)
-                ->where('frozen_on', $date)->exists();
+            $freeze = DB::table('habit_freezes')->where('habit_id', $habit)->where('frozen_on', $date);
+            $frozenToday = $date === $today->toDateString() && $freeze->exists();
             $completingFrozen = $frozenToday && ($data['complete_frozen'] ?? false) && $amount >= $target;
             abort_if($frozenToday && ($entry?->completed_count ?? 0) < $target && ! $completingFrozen,
                 409, 'Undo today’s freeze before logging progress.');
             $gold = $amount >= $target && ($completingFrozen || $entry?->completed_while_frozen);
+            $onTime = $amount >= $target && (($entry?->completed_count ?? 0) >= $target
+                ? $entry->completed_on_time : $date === $today->toDateString());
+            if ($completingFrozen) {
+                $freeze->where('gold_earned', false)->update(['gold_earned' => true]);
+            }
             $startsOn = CarbonImmutable::instance($model->created_at)->setTimezone($today->timezone)->startOfDay();
             if ($amount > 0 && ! $entry) {
                 $weekday = CarbonImmutable::parse($date)->dayOfWeek;
@@ -132,12 +166,14 @@ class HabitController extends Controller
                     'target_count' => $target,
                     'unit' => $unit,
                     'completed_while_frozen' => $gold,
+                    'completed_on_time' => $onTime,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
             } elseif ($amount > 0) {
                 $entry->completed_count = $amount;
                 $entry->completed_while_frozen = $gold;
+                $entry->completed_on_time = $onTime;
                 $entry->save();
             } elseif ($entry) {
                 $entry->delete();
@@ -168,13 +204,17 @@ class HabitController extends Controller
         DB::transaction(function () use ($user, $habit, $today, $date, $data) {
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             $freeze = DB::table('habit_freezes')->where('user_id', $user->id)->where('frozen_on', $date);
-            $uses = $this->freezeUses($user);
+            $quota = new HabitFreezeQuota($user, $today);
+            $uses = $quota->uses();
             $todayUse = (clone $uses)->where('used_on', $date);
             $models = $user->habits()->when($habit !== null, fn ($query) => $query->whereKey($habit))
                 ->orderBy('id')->lockForUpdate()->get();
             abort_if($habit !== null && $models->isEmpty(), 404);
             if (! $data['frozen']) {
-                (clone $freeze)->when($habit !== null, fn ($query) => $query->where('habit_id', $habit))->delete();
+                $undo = (clone $freeze)->when($habit !== null, fn ($query) => $query->where('habit_id', $habit));
+                DB::table('habit_completions')->where('completed_on', $date)->where('completed_while_frozen', true)
+                    ->whereIn('habit_id', (clone $undo)->select('habit_id'))->update(['completed_while_frozen' => false]);
+                $undo->delete();
                 if (! $freeze->exists()) {
                     $todayUse->delete();
                 }
@@ -188,7 +228,7 @@ class HabitController extends Controller
             if ($eligible->every(fn (Habit $model) => $existing->contains($model->id))) {
                 return;
             }
-            abort_if($todayUse->exists() || $uses->count() >= self::FREEZE_LIMIT || ! $this->hasLowEnergy($user, $date),
+            abort_if($todayUse->exists() || ! $this->hasLowEnergy($user, $date) || $uses->count() >= $quota->allowance(),
                 409, 'No habit freeze is available today.');
             $uses->insert(['user_id' => $user->id, 'used_on' => $date]);
             DB::table('habit_freezes')->insert($eligible->map(fn (Habit $model) => [
@@ -197,11 +237,6 @@ class HabitController extends Controller
         });
 
         return response()->json(['ok' => true]);
-    }
-
-    private function freezeUses(User $user): \Illuminate\Database\Query\Builder
-    {
-        return DB::table('habit_freeze_uses')->where('user_id', $user->id);
     }
 
     private function hasLowEnergy(User $user, string $date): bool
@@ -219,18 +254,20 @@ class HabitController extends Controller
     {
         $habit = $this->summaries($user, $today)->findOrFail($id);
         $days = DB::table('habit_completions')->where('habit_id', $id)
-            ->whereColumn('completed_count', '>=', 'target_count')->pluck('completed_on')->all();
+            ->where('completed_on_time', true)->pluck('completed_on')->all();
 
-        $freezes = DB::table('habit_freezes')->where('habit_id', $id)->pluck('frozen_on')->all();
+        $freezes = DB::table('habit_freezes')->where('habit_id', $id)->get(['frozen_on', 'gold_earned']);
 
         return $this->setTrackingDetails($habit, $today, $days, $freezes);
     }
 
-    private function setTrackingDetails(Habit $habit, CarbonImmutable $today, array $days, array $freezes): Habit
+    private function setTrackingDetails(Habit $habit, CarbonImmutable $today, array $days, \Illuminate\Support\Collection $freezes): Habit
     {
+        $frozenDays = $freezes->pluck('frozen_on')->all();
         return $habit->setAttribute('starts_on', $habit->created_at->copy()->setTimezone($today->timezone)->toDateString())
-            ->setAttribute('frozen_days', $freezes)
-            ->setAttribute('streak', ActivityDays::streak($today, $days, array_map('intval', $habit->weekdays), $freezes));
+            ->setAttribute('frozen_days', $frozenDays)
+            ->setAttribute('freeze_gold_earned_today', (bool) $freezes->firstWhere('frozen_on', $today->toDateString())?->gold_earned)
+            ->setAttribute('streak', ActivityDays::streak($today, $days, array_map('intval', $habit->weekdays), $frozenDays));
     }
 
     private function summaries(User $user, CarbonImmutable $today): Builder

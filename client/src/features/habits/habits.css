@@ -52,19 +52,27 @@
 .habit-cell[data-state='gold'], .habit-cell-action--gold, .habit-day-gold {
   background:
     linear-gradient(112deg, transparent 39%, #ffe58a80 46%, #fffbe6 50%, #ffe78b90 54%, transparent 61%) 100% 0 / 280% 100% no-repeat,
-    linear-gradient(155deg, #fff19a 0%, #f9cc36 24%, #a96806 50%, #ffdc50 69%, #f5b916 82%, #b67205 100%);
+    linear-gradient(155deg, #fff19a 0%, #ffda55 36%, #ffc62b 70%, #e9a713 100%);
   color: #302000;
   border-color: #e5aa19;
   box-shadow: inset 0 1px 1px #fff6c1, inset 0 -1px 1px #a46400, 0 0 8px 1px #ffcc4485;
 }
 @media (prefers-reduced-motion: no-preference) {
   .habit-cell[data-state='gold'], .habit-cell-action--gold, .habit-day-gold {
-    animation: habit-gold-shine 3.4s ease-out infinite;
+    animation: habit-gold-pop 230ms ease-out, habit-gold-shine 2.8s linear infinite;
   }
 }
 @keyframes habit-gold-shine {
   0% { background-position: 100% 0, 0 0; }
-  30%, 100% { background-position: 0 0, 0 0; }
+  14%, 100% { background-position: 0 0, 0 0; }
+}
+@keyframes habit-gold-pop {
+  0% { scale: 0.91; }
+  46% {
+    scale: 1.13;
+    box-shadow: inset 0 1px 1px #fff6c1, inset 0 -1px 1px #a46400, 0 0 0 3px #ffe1839c, 0 0 14px 2px #ffc747b3;
+  }
+  100% { scale: 1; }
 }
 .habit-cell[data-today] { border-color: var(--habit-ink); }
 button.habit-cell:hover:not(:disabled) { outline: 1px solid var(--habit-ink); outline-offset: 1px; }

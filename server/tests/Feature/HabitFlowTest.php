@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Models\Plan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -10,6 +12,90 @@ use Tests\TestCase;
 class HabitFlowTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_habits_can_be_reordered_and_bulk_deleted_by_their_owner(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'user']));
+        $first = $this->postJson('/api/habits', ['title' => 'Read', 'weekdays' => range(0, 6)])->assertCreated()->json('id');
+        $second = $this->postJson('/api/habits', ['title' => 'Walk', 'weekdays' => range(0, 6)])->assertCreated()->json('id');
+        $this->patchJson('/api/habits/reorder', ['ids' => [$second, $first]])->assertNoContent();
+        $this->getJson('/api/habits')->assertOk()->assertJsonPath('habits.0.id', $second)->assertJsonPath('habits.1.id', $first);
+        $this->deleteJson('/api/habits/bulk', ['ids' => [$second, $first]])->assertNoContent();
+        $this->getJson('/api/habits')->assertOk()->assertJsonCount(0, 'habits');
+    }
+
+    public function test_freeze_allowance_refills_monthly_and_keeps_upgrades_through_a_downgrade(): void
+    {
+        $this->travelTo(now('Asia/Amman')->setDate(2026, 12, 12)->setTime(12, 0));
+        $user = User::factory()->create(['role' => 'user']);
+        $this->actingAs($user);
+        $habit = $this->postJson('/api/habits', ['title' => 'Read', 'weekdays' => range(0, 6)])->assertCreated()->json('id');
+        $this->putJson('/api/habits/energy', ['energy' => 'low'])->assertOk();
+        $this->putJson("/api/habits/{$habit}/freeze", ['frozen' => true])->assertOk();
+        $this->getJson('/api/habits')->assertJsonPath('freeze_balance', 1)->assertJsonPath('freeze_refills_on', '2027-01-01');
+
+        $plan = Plan::create(['name' => 'Pro', 'price' => 15, 'currency' => 'JOD', 'billing_interval' => 'month', 'is_active' => true, 'monthly_freezes' => 7]);
+        $subscription = DB::table('subscriptions')->insertGetId([
+            'user_id' => $user->id, 'plan_id' => $plan->id, 'status' => 'active', 'starts_at' => now(), 'ends_at' => now()->addMonth(),
+        ]);
+        $this->getJson('/api/habits')->assertJsonPath('freeze_limit', 7)->assertJsonPath('freeze_balance', 6);
+        DB::table('subscriptions')->where('id', $subscription)->update(['status' => 'canceled', 'canceled_at' => now()]);
+        $this->getJson('/api/habits')->assertJsonPath('freeze_limit', 7)->assertJsonPath('freeze_balance', 6);
+
+        $this->travelTo(now('Asia/Amman')->setDate(2027, 1, 1)->setTime(0, 1));
+        $this->getJson('/api/habits?month=2026-12')->assertJsonPath('freeze_limit', 2)
+            ->assertJsonPath('freeze_balance', 2)->assertJsonPath('freeze_refills_on', '2027-02-01');
+        $this->assertDatabaseHas('habit_freeze_uses', ['user_id' => $user->id, 'used_on' => '2026-12-12']);
+    }
+
+    public function test_backfilled_habits_count_toward_goals_without_restoring_a_streak(): void
+    {
+        $this->travelTo(now('Asia/Amman')->setDate(2026, 12, 10)->setTime(12, 0));
+        $this->actingAs(User::factory()->create(['role' => 'user']));
+        $habit = $this->postJson('/api/habits', ['title' => 'Read', 'weekdays' => range(0, 6), 'daily_target' => 3])
+            ->assertCreated()->json('id');
+        $url = "/api/habits/{$habit}/check-in";
+        $this->postJson('/api/activity/visit')->assertOk();
+        $this->putJson($url, ['date' => '2026-12-10', 'amount' => 3])->assertOk()->assertJsonPath('streak', 1);
+        $this->travel(1)->day();
+        $this->postJson('/api/activity/visit')->assertOk();
+        $this->putJson($url, ['date' => '2026-12-11', 'amount' => 1])->assertOk();
+        $this->travel(1)->day();
+        $this->putJson($url, ['date' => '2026-12-11', 'amount' => 3])
+            ->assertOk()->assertJsonPath('streak', 0)->assertJsonPath('completions_count', 2);
+        $this->putJson($url, ['date' => '2026-12-10', 'amount' => 4])->assertOk();
+        $this->putJson($url, ['date' => '2026-12-12', 'amount' => 3])
+            ->assertOk()->assertJsonPath('streak', 1);
+        $this->getJson('/api/habits?week=2026-12-07')->assertOk()
+            ->assertJsonCount(3, 'habits.0.completions')->assertJsonPath('habits.0.completions_count', 3);
+        $this->getJson('/api/habits?month=2026-12')->assertOk()
+            ->assertJsonCount(3, 'habits.0.completions')->assertJsonPath('habits.0.streak', 1);
+        $this->postJson('/api/activity/visit')->assertOk()->assertJsonPath('streak', 1);
+        $this->assertDatabaseHas('habit_completions', ['habit_id' => $habit, 'completed_on' => '2026-12-10', 'completed_on_time' => true]);
+    }
+
+    public function test_rechecking_a_frozen_habit_restores_gold_until_the_freeze_is_undone(): void
+    {
+        $this->travelTo(now('Asia/Amman')->setDate(2026, 12, 12)->setTime(12, 0));
+        $this->actingAs(User::factory()->create(['role' => 'user']));
+        $habit = $this->postJson('/api/habits', ['title' => 'Read', 'weekdays' => [6]])->assertCreated()->json('id');
+        $date = '2026-12-12';
+        $checkIn = "/api/habits/{$habit}/check-in";
+        $freeze = "/api/habits/{$habit}/freeze";
+        $this->putJson('/api/habits/energy', ['energy' => 'low'])->assertOk();
+        $this->putJson($freeze, ['frozen' => true])->assertOk();
+        $this->putJson($checkIn, ['date' => $date, 'completed' => true, 'complete_frozen' => true])
+            ->assertOk()->assertJsonPath('freeze_gold_earned_today', true);
+        $this->putJson($checkIn, ['date' => $date, 'completed' => false])
+            ->assertOk()->assertJsonPath('completion', null);
+        $this->getJson('/api/habits')->assertJsonPath('habits.0.freeze_gold_earned_today', true);
+        $this->putJson($checkIn, ['date' => $date, 'completed' => true, 'complete_frozen' => true])
+            ->assertOk()->assertJsonPath('completion.completed_while_frozen', true);
+        $this->putJson($freeze, ['frozen' => false])->assertOk();
+        $this->getJson('/api/habits')->assertJsonPath('habits.0.freeze_gold_earned_today', false)
+            ->assertJsonPath('habits.0.completions.0.completed_while_frozen', false)
+            ->assertJsonPath('habits.0.checked_in_today', true);
+    }
 
     public function test_frozen_completion_stays_gold_and_spent_days_reduce_the_balance(): void
     {
@@ -45,6 +131,10 @@ class HabitFlowTest extends TestCase
         $this->putJson('/api/habits/energy', ['energy' => 'low'])->assertOk();
         $this->putJson('/api/habits/freeze', ['frozen' => true])->assertOk();
         $this->assertDatabaseCount('habit_freezes', 2);
+        $this->assertDatabaseCount('habit_freeze_uses', 1);
+        $this->getJson('/api/habits')->assertJsonPath('freeze_balance', 1);
+        $this->putJson('/api/habits/freeze', ['frozen' => true])->assertOk();
+        $this->assertDatabaseCount('habit_freeze_uses', 1);
         $this->assertDatabaseMissing('habit_freezes', ['habit_id' => $done]);
         $this->putJson("/api/habits/{$first}/freeze", ['frozen' => false])->assertOk();
         $this->assertDatabaseHas('habit_freezes', ['habit_id' => $second]);
@@ -164,7 +254,7 @@ class HabitFlowTest extends TestCase
         $this->postJson('/api/activity/visit')->assertOk()->assertJsonPath('streak', 0);
     }
 
-    public function test_advice_uses_the_users_saved_goal_energy_and_reflection(): void
+    public function test_advice_uses_the_saved_goal_energy_and_only_shared_reflection_pages(): void
     {
         config(['services.gemini.key' => 'test-key', 'services.gemini.model' => 'test-model']);
         Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
@@ -176,13 +266,18 @@ class HabitFlowTest extends TestCase
         $this->putJson('/api/habits/energy', ['energy' => 'low', 'note' => 'My mornings have been busy'])
             ->assertOk()->assertJsonPath('note', 'My mornings have been busy');
         $this->getJson('/api/habits')->assertOk()->assertJsonPath('intention', 'Make space to study');
+        $this->postJson('/api/reflections/pages', [
+            'title' => 'Morning', 'font' => 'handwriting', 'ink' => 'theme', 'ai_allowed' => true,
+            'content' => [['type' => 'text', 'text' => 'I want a slower morning.']],
+        ])->assertOk();
         $this->postJson('/api/habits/advice')->assertOk()->assertJsonPath('tip', 'Keep one small morning habit.');
         Http::assertSent(function ($request) {
             $context = json_decode($request['contents'][0]['parts'][0]['text'], true);
 
             return $context['intention'] === 'Make space to study'
                 && $context['check_in_today']['energy'] === 'low'
-                && $context['check_in_today']['note'] === 'My mornings have been busy';
+                && !array_key_exists('note', $context['check_in_today'])
+                && array_column($context['recent_reflections'], 'preview') === ['I want a slower morning.'];
         });
     }
 

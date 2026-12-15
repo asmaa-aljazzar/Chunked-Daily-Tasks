@@ -5,6 +5,7 @@ import RequireAdmin from './components/admin/RequireAdmin'
 import SessionStatus from './components/auth/SessionStatus'
 import { fetchCurrentUser } from './features/auth/authSlice'
 
+import SproutStory, { VerificationLinks } from './components/user/SproutStory'
 import './App.css'
 
 const AdminLayout = lazy(() => import('./layouts/admin/AdminLayout'))
@@ -41,22 +42,17 @@ export default function App() {
       <Route
         path="/check-inbox"
         element={
-          <main>
-            <h1>Check your inbox</h1>
-            <p>Open the link we sent you to verify your email.</p>
-            <p><Link to="/resend-verification">Request a new verification link</Link></p>
-            <Link to="/login">Go to sign in</Link>
-          </main>
+          <SproutStory title="Check your inbox" message="Open the link we sent you to verify your email.">
+            <VerificationLinks />
+          </SproutStory>
         }
       />
       <Route
         path="/verification-link-invalid"
         element={
-          <main>
-            <h1>This verification link is invalid or has expired.</h1>
-            <p><Link to="/resend-verification">Request a new verification link</Link></p>
-            <Link to="/login">Go to sign in</Link>
-          </main>
+          <SproutStory title="This verification link is invalid or has expired." mood="sad">
+            <VerificationLinks />
+          </SproutStory>
         }
       />
       <Route path="/resend-verification" element={<ResendVerification />} />
@@ -87,6 +83,11 @@ export default function App() {
         <Route path="plans" element={<Plans />} />
         <Route path="themes" element={<Themes />} />
       </Route>
+      <Route path="*" element={
+        <SproutStory title="404 · Page not found" message="I couldn’t find that page. Let’s head back." mood="sad" rainy>
+          <div className="sprout-story__links"><Link className="sprout-story__primary" to="/">Back to Chunked</Link></div>
+        </SproutStory>
+      } />
     </Routes>
     </Suspense>
   )

@@ -11,6 +11,7 @@ import Wordmark from '../../components/user/Wordmark'
 import NavigationGrip from '../../components/user/NavigationGrip'
 import ActivityStreak from '../../components/user/ActivityStreak'
 import { clearSessionUser } from '../../features/auth/authSlice'
+import { ThemeProvider, useTheme } from '../../features/theme/ThemeContext'
 import useSoundEffects from '../../hooks/useSoundEffects'
 import useActivityStreak from '../../hooks/useActivityStreak'
 import CompletionConfetti from '../../components/user/CompletionConfetti'
@@ -28,7 +29,9 @@ function primaryForeground(hex) {
 
 export default function UserLayout() {
   const { status, user } = useSelector((state) => state.auth)
-  return <UserWorkspace key={user?.id ?? 'guest'} status={status} user={user} />
+  return <ThemeProvider key={user?.id ?? 'guest'} user={user}>
+    <UserWorkspace status={status} user={user} />
+  </ThemeProvider>
 }
 
 function UserWorkspace({ status, user }) {
@@ -54,18 +57,11 @@ function UserWorkspace({ status, user }) {
   const celebrationId = useRef(0)
   const streakPulseDate = useRef(null)
   const [streakPulseKey, setStreakPulseKey] = useState(0)
-  const [themeMode, updateThemeMode] = useState(user?.appearance?.mode === 'dark' ? 'dark' : 'light')
-  const [themeSettings, setThemeSettings] = useState(() => ({
-    themes: user?.appearance?.theme ? [user.appearance.theme] : [],
-    themeId: user?.appearance?.theme?.id ?? null,
-    loading: false, saving: false, error: '',
-  }))
-  const [themeCatalogVersion, setThemeCatalogVersion] = useState(0)
-  const { muted, toggleSound, soundPreferences, setSoundPreference, playSound, playVictory } = useSoundEffects()
+  const { mode: themeMode, activeTheme, saveThemePreference } = useTheme()
+  const { muted, toggleSound, soundVolume, setSoundVolume, soundPreferences, setSoundPreference, playSound, playWriting, playCheckSound, playVictory } = useSoundEffects()
   const bottom = navPosition === 'bottom'
   const horizontal = navPosition === 'top' || bottom
   const right = navPosition === 'right'
-  const activeTheme = themeSettings.themes.find((theme) => String(theme.id) === String(themeSettings.themeId))
   const colors = resolveThemePalette(activeTheme, themeMode)
 
   useLayoutEffect(() => {
@@ -91,25 +87,6 @@ function UserWorkspace({ status, user }) {
   }, [colors, themeMode, user?.email_verified_at])
 
   useEffect(() => {
-    if (!user?.id || !themeCatalogVersion) return undefined
-    const controller = new AbortController()
-    api.get('/api/user/themes', { signal: controller.signal })
-      .then(({ data }) => setThemeSettings({
-        themes: data.themes,
-        themeId: data.theme_id,
-        loading: false,
-        saving: false,
-        error: '',
-      }))
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setThemeSettings((current) => ({ ...current, loading: false, error: 'Could not load themes.' }))
-        }
-      })
-    return () => controller.abort()
-  }, [user?.id, themeCatalogVersion])
-
-  useEffect(() => {
     if (!restoreSidebarFocus.current) return
     restoreSidebarFocus.current = false
     const button = collapsed ? collapsedButton : sidebarButton
@@ -128,18 +105,19 @@ function UserWorkspace({ status, user }) {
     setStreakPulseKey((key) => key + 1)
   }
 
-  function celebrateHabit({ previous, amount, target }, origin, date, alreadyCompleteToday) {
+  function celebrateHabit({ previous, amount, target, gold = false }, origin, date, alreadyCompleteToday) {
     if (amount <= previous) return
-    celebrateActivity(date, alreadyCompleteToday)
+    if (date) celebrateActivity(date, alreadyCompleteToday)
     const completedTarget = previous < target && amount >= target
     const exceeded = amount > target
     if (!completedTarget && !exceeded) return
     setCelebration({
-      id: ++celebrationId.current, kind: 'habit', large: false,
+      id: ++celebrationId.current, kind: 'habit', large: false, gold,
       x: origin ? origin.left + origin.width / 2 : window.innerWidth / 2,
       y: origin ? origin.top + origin.height / 2 : window.innerHeight / 2,
     })
-    playSound(exceeded ? 'habit-fans' : 'habit-paper')
+    if (completedTarget) playCheckSound('habitCelebrations', gold ? 'habit-gold-great' : exceeded ? 'habit-fans' : undefined)
+    else if (exceeded) playSound('habit-fans')
   }
 
   function celebrateGoal(title) {
@@ -148,15 +126,15 @@ function UserWorkspace({ status, user }) {
     playVictory()
   }
 
-  function celebrateTask(date) {
-    if (date !== activity?.today) return
+  function celebrateTask(origin) {
     setCelebration({
       id: ++celebrationId.current,
       kind: 'task',
       large: false,
-      x: window.innerWidth / 2,
-      y: window.innerHeight / 2,
+      x: origin ? origin.left + origin.width / 2 : window.innerWidth / 2,
+      y: origin ? origin.top + origin.height / 2 : window.innerHeight / 2,
     })
+    playCheckSound()
   }
 
   function celebrateDay() {
@@ -193,46 +171,8 @@ function UserWorkspace({ status, user }) {
     }
   }
 
-  async function saveThemeSettings(changes) {
-    setThemeSettings((current) => ({ ...current, saving: true, error: '' }))
-    try {
-      const save = () => api.patch('/api/user/settings/theme', changes)
-      const { data } = await save().catch(async (error) => {
-        if (error.response?.status !== 419) throw error
-        await api.get('/sanctum/csrf-cookie')
-        return save()
-      })
-      setThemeSettings((current) => ({
-        ...current,
-        themes: data.themes,
-        themeId: data.theme_id,
-        saving: false,
-        error: '',
-      }))
-      return true
-    } catch (error) {
-      const status = error.response?.status
-      const message = status === 403 || status === 422
-        ? error.response.data?.message ?? 'Could not save your theme preference.'
-        : 'Could not save your theme preference.'
-      setThemeSettings((current) => ({ ...current, saving: false, error: message }))
-      toast.error(message)
-      return false
-    }
-  }
-
-  function setThemeMode(mode) {
-    updateThemeMode(mode)
-    saveThemeSettings({ theme_mode: mode })
-  }
-
-  function selectTheme(themeId) {
-    return saveThemeSettings({ theme_id: themeId })
-  }
-
-  function refreshThemes() {
-    setThemeSettings((current) => ({ ...current, loading: true, error: '' }))
-    setThemeCatalogVersion((version) => version + 1)
+  function changeThemeMode(mode) {
+    saveThemePreference({ theme_mode: mode }).catch(() => toast.error('Could not save your theme preference.'))
   }
 
   async function signOut() {
@@ -276,7 +216,7 @@ function UserWorkspace({ status, user }) {
       { id: 'sound', label: muted ? 'Turn sounds on' : 'Mute sounds', icon: muted ? 'soundOff' : 'sound', onSelect: toggleSound },
       { id: 'theme', label: themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
         icon: themeMode === 'dark' ? 'sun' : 'moon',
-        onSelect: () => setThemeMode(themeMode === 'dark' ? 'light' : 'dark') },
+        onSelect: () => changeThemeMode(themeMode === 'dark' ? 'light' : 'dark') },
     ]}
     items={[
       { label: 'Settings', icon: 'settings', onSelect: () => { setEdgeOpen(false); navigate('/settings') } },
@@ -352,10 +292,8 @@ function UserWorkspace({ status, user }) {
 
         <main className="main-canvas min-h-[calc(100dvh-68px)]">
           {signOutError && <p role="alert" className="mx-auto max-w-[1070px] px-5 pt-4 text-xs text-[var(--theme-danger)]">Could not sign out. Try again.</p>}
-          <Outlet context={{ muted, toggleSound, soundPreferences, setSoundPreference, playSound, navPosition, setNavPosition, activity,
-            themes: themeSettings.themes, themeId: themeSettings.themeId, themeMode,
-            themeLoading: themeSettings.loading, themeSaving: themeSettings.saving, themeError: themeSettings.error,
-            selectTheme, setThemeMode, refreshThemes, collapsedSidebar: !horizontal && collapsed,
+          <Outlet context={{ muted, toggleSound, soundVolume, setSoundVolume, soundPreferences, setSoundPreference, playSound, playWriting, playCheckSound, navPosition, setNavPosition, activity,
+            collapsedSidebar: !horizontal && collapsed,
             habitCelebration: celebration?.kind === 'habit' ? celebration : null,
             goalCelebration: celebration?.kind === 'goal' ? celebration : null, celebrateHabit, celebrateGoal, celebrateDay,
               celebrateActivity, celebrateTask, streakPulseKey }} />

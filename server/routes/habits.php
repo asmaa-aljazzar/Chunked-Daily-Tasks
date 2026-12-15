@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('habits', [HabitController::class, 'index']);
 Route::post('habits', [HabitController::class, 'store']);
+Route::patch('habits/reorder', [HabitController::class, 'reorder']);
+Route::delete('habits/bulk', [HabitController::class, 'destroyMany']);
 Route::post('habits/icon', HabitIconController::class)->middleware('throttle:12,1');
 Route::put('habits/intention', [HabitGuidanceController::class, 'saveIntention']);
 Route::get('habits/energy', [HabitGuidanceController::class, 'showCheckIn']);

@@ -1,12 +1,9 @@
 import { useState } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
 import Modal from '../../components/ui/Modal'
 import TextField from '../../components/ui/TextField'
 import { saveGoal } from './goalsSlice'
 
-export default function GoalDialog({ goal, onClose }) {
-  const dispatch = useDispatch()
-  const saving = useSelector((state) => state.goals.saving)
+export default function GoalDialog({ goal, saving, onSave, onClose }) {
   const [title, setTitle] = useState(goal?.title ?? '')
   const [description, setDescription] = useState(goal?.description ?? '')
   const [error, setError] = useState(null)
@@ -14,9 +11,9 @@ export default function GoalDialog({ goal, onClose }) {
     event.preventDefault()
     if (saving || !title.trim()) return
     setError(null)
-    const action = await dispatch(saveGoal({ id: goal?.id, title: title.trim(), description: description.trim() || null }))
+    const action = await onSave({ id: goal?.id, title: title.trim(), description: description.trim() || null }, false)
     if (saveGoal.fulfilled.match(action)) onClose()
-    else setError(action.payload?.message ?? 'Could not save your goal. Try again.')
+    else if (action) setError(action.payload?.message ?? 'Could not save your goal. Try again.')
   }
   return <Modal title={goal ? 'Edit goal' : 'Add goal'} titleClassName="m-0 text-xl font-semibold" onClose={() => { if (!saving) onClose() }} className="max-w-md">
     <form onSubmit={submit} className="mt-5 space-y-4">

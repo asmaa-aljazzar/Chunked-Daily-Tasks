@@ -1,6 +1,7 @@
 import { longDate } from '../dayData'
 import CollapsedSidebarStreak from '../../../components/user/CollapsedSidebarStreak'
 import DayReminder from './DayReminder'
+import CountUp from '../../../components/ui/CountUp'
 import './DayHero.css'
 
 export default function DayHero({ date, completedCount, taskCount, loading = false, settled, celebrationId, sign, mascot, unassignedCount, showingUnassigned, onSelectUnassigned, plannerNote = false }) {
@@ -19,7 +20,7 @@ export default function DayHero({ date, completedCount, taskCount, loading = fal
           </div>}
           <CollapsedSidebarStreak />
         </div>
-        <p className="mb-0 mt-1 min-h-4 text-xs text-muted">{!loading && `All tasks: ${taskCount} / Completed: ${completedCount} / Remaining: ${taskCount - completedCount}`}</p>
+        <p className="mb-0 mt-1 min-h-4 text-xs text-muted">{!loading && <>All tasks: <CountUp value={taskCount} /> / Completed: <CountUp value={completedCount} /> / Remaining: <CountUp value={taskCount - completedCount} /></>}</p>
       </div>
     </div>
     {sign && <div className="min-w-0 justify-self-center sm:col-span-2 sm:row-start-2 lg:col-span-1 lg:col-start-2 lg:row-start-1">{sign}</div>}
@@ -33,7 +34,7 @@ export default function DayHero({ date, completedCount, taskCount, loading = fal
       </div>
       {onSelectUnassigned && <button type="button" aria-pressed={showingUnassigned} onClick={onSelectUnassigned}
         className="justify-self-end rounded-lg px-2 py-1 text-xs font-medium text-[var(--theme-ink)] hover:bg-[var(--theme-tint)] active:bg-[var(--theme-tint-strong)] aria-pressed:bg-[var(--theme-tint)]">
-        {loading ? 'Unassigned tasks' : `You have ${unassignedCount} unassigned ${unassignedCount === 1 ? 'task' : 'tasks'}`}
+        {loading ? 'Unassigned tasks' : <>You have <CountUp value={unassignedCount} /> unassigned {unassignedCount === 1 ? 'task' : 'tasks'}</>}
       </button>}
     </div>
   </section>

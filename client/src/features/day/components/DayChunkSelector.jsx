@@ -1,7 +1,9 @@
 import Icon from '../../../components/ui/Icon'
+import CountUp from '../../../components/ui/CountUp'
 import usePagination from '../../../hooks/usePagination'
 import Pagination from '../../../components/ui/Pagination'
 import Skeleton from '../../../components/ui/Skeleton'
+import DropdownMenu from '../../../components/ui/DropdownMenu'
 import { timeRange } from '../dayData'
 
 const row = 'flex h-8 w-full shrink-0 items-center gap-2 rounded-lg border px-2 text-left'
@@ -11,17 +13,38 @@ function CompletionCount({ tasks, loading }) {
   if (loading) return null
   const completed = tasks.filter((task) => task.completed ?? Boolean(task.completedAt)).length
   return <span className="mono shrink-0 text-[10px] tabular-nums text-muted">
-    <span aria-hidden="true">{completed}/{tasks.length}</span>
+    <span aria-hidden="true"><CountUp value={completed} />/<CountUp value={tasks.length} /></span>
     <span className="sr-only">{completed} of {tasks.length} completed</span>
   </span>
 }
 
-export default function DayChunkSelector({ rhythmName, chunks, tasks, focusChunkId, currentChunkId, onSelect, onEdit, loading = false, initialized = true, showingUnassigned, onSelectUnassigned, showingAll, onSelectAll }) {
+export default function DayChunkSelector({ rhythmName, chunks, tasks, focusChunkId, currentChunkId, onSelect, onEdit, loading = false, initialized = true, showingUnassigned, onSelectUnassigned, showingAll, onSelectAll, collapsed, onToggleCollapsed }) {
   const { items: visibleChunks, controls } = usePagination(chunks, 5)
-  return <section aria-busy={!initialized} className="min-w-0 rounded-xl border border-soft bg-[var(--theme-surface)] p-4 sm:p-5">
+  if (collapsed) return <section aria-label="Day chunks" className="relative flex min-h-12 items-center gap-1 rounded-xl border border-soft bg-[var(--theme-surface)] p-2 lg:h-full lg:items-start">
+    <div className="flex min-w-0 flex-1 items-center gap-1 lg:absolute lg:inset-2 lg:flex-col">
+      <button type="button" aria-label="Expand day chunks" title="Expand day chunks" onClick={onToggleCollapsed} className="shrink-0 rounded-lg p-1.5 hover:bg-[var(--theme-tint)]"><Icon name="left" /></button>
+      <div role="group" aria-label="Choose a numbered chunk" className="flex min-h-0 min-w-0 gap-1 overflow-x-auto overscroll-contain lg:w-full lg:flex-col lg:items-center lg:overflow-x-hidden lg:overflow-y-auto">
+        {initialized && chunks.map((chunk, index) => {
+          const active = String(chunk.id) === String(focusChunkId)
+          return <button type="button" key={chunk.id} aria-pressed={active} aria-label={`Chunk ${index + 1}: ${chunk.name}`} title={chunk.name}
+            onClick={() => onSelect(chunk.id)} className="grid min-h-8 min-w-8 shrink-0 place-items-center rounded-lg px-1 text-xs tabular-nums hover:bg-[var(--theme-tint)] aria-pressed:bg-[var(--theme-tint-strong)] aria-pressed:font-semibold">
+            {index + 1}
+          </button>
+        })}
+      </div>
+      <DropdownMenu portal label="Other task views" trigger={<Icon name="sliders" />} items={[
+      { label: 'Unassigned', onSelect: onSelectUnassigned },
+      { label: 'All tasks', onSelect: onSelectAll },
+      ]} />
+    </div>
+  </section>
+  return <section aria-busy={!initialized} className="h-full min-w-0 rounded-xl border border-soft bg-[var(--theme-surface)] p-4 sm:p-5">
     <header className="flex h-[6rem] items-center justify-between gap-3 border-b border-soft pb-3 sm:h-[4rem]">
-      <div className="min-w-0"><h3 className="m-0 text-base font-semibold">Day chunks</h3><p className="mb-0 mt-1 min-h-4 truncate text-[11px] text-muted">{initialized && `${rhythmName ? `${rhythmName} · ` : ''}${chunks.length} ${chunks.length === 1 ? 'chunk' : 'chunks'}`}</p></div>
-      <button type="button" onClick={onEdit} disabled={!onEdit} aria-label="Manage day rhythms" title="Manage day rhythms" className="rounded-lg p-1.5 text-[var(--primary)] hover:bg-[var(--theme-tint)] disabled:opacity-40"><Icon name="sliders" size={15} /></button>
+      <div className="min-w-0"><h3 className="m-0 text-base font-semibold">Day chunks</h3><p className="mb-0 mt-1 min-h-4 truncate text-[11px] text-muted">{initialized && <>{rhythmName && `${rhythmName} · `}<CountUp value={chunks.length} /> {chunks.length === 1 ? 'chunk' : 'chunks'}</>}</p></div>
+      <div className="flex shrink-0 items-center gap-1">
+        <button type="button" onClick={onEdit} disabled={!onEdit} aria-label="Manage day rhythms" title="Manage day rhythms" className="rounded-lg p-1.5 text-[var(--primary)] hover:bg-[var(--theme-tint)] disabled:opacity-40"><Icon name="sliders" size={15} /></button>
+        <button type="button" onClick={onToggleCollapsed} aria-label="Collapse day chunks" title="Collapse day chunks" className="rounded-lg p-1.5 hover:bg-[var(--theme-tint)]"><Icon name="right" /></button>
+      </div>
     </header>
     <div className="flex h-72 flex-col" aria-label="Day chunks">
       <div className="flex min-h-0 flex-1 flex-col gap-1">

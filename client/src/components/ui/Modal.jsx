@@ -1,10 +1,48 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import SproutMascot from '../user/SproutMascot'
 
-export default function Modal({ eyebrow, title, titleAside, titleClassName = 'mt-2 text-3xl font-normal text-[var(--theme-text,#253a30)]', onClose, children, className = '', rightInset }) {
+const exitTiming = { duration: 180, easing: 'ease-in' }
+
+function animateExit(backdrop) {
+  if (!backdrop || matchMedia('(prefers-reduced-motion: reduce)').matches || !backdrop.animate) return
+  const snapshot = backdrop.cloneNode(true)
+  const panel = snapshot.firstElementChild
+  snapshot.inert = true
+  snapshot.setAttribute('aria-hidden', 'true')
+  snapshot.style.pointerEvents = 'none'
+  snapshot.style.zIndex = '99'
+  snapshot.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'))
+  const scrollTop = backdrop.firstElementChild?.firstElementChild?.scrollTop ?? 0
+  const originalCanvases = backdrop.querySelectorAll('canvas')
+  snapshot.querySelectorAll('canvas').forEach((canvas, index) => {
+    if (canvas.width && canvas.height) canvas.getContext('2d')?.drawImage(originalCanvases[index], 0, 0)
+  })
+
+  // Strict Mode can replay effect cleanup while the original dialog is still mounted.
+  queueMicrotask(() => {
+    if (backdrop.isConnected) return
+    const shell = document.createElement('div')
+    shell.className = 'chunked-user-shell contents'
+    shell.append(snapshot)
+    document.body.append(shell)
+    if (panel?.firstElementChild) panel.firstElementChild.scrollTop = scrollTop
+    panel?.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-12px)' }], exitTiming)
+    snapshot.animate([{ opacity: 1 }, { opacity: 0 }], exitTiming).finished
+      .then(() => shell.remove(), () => shell.remove())
+  })
+}
+
+export default function Modal({ eyebrow, title, titleAside, mascot = <SproutMascot />, titleClassName = 'mt-2 text-3xl font-normal text-[var(--theme-text,#253a30)]', onClose, children, className = '', rightInset }) {
   const titleId = useId()
   const dialogRef = useRef(null)
+  const backdropRef = useRef(null)
   const closeRef = useRef(onClose)
+
+  useLayoutEffect(() => {
+    const backdrop = backdropRef.current
+    return () => animateExit(backdrop)
+  }, [])
 
   useEffect(() => {
     closeRef.current = onClose
@@ -47,16 +85,17 @@ export default function Modal({ eyebrow, title, titleAside, titleClassName = 'mt
   // Keep the overlay outside page containers that can clip or transform it.
   return createPortal(
     <div className="chunked-user-shell contents">
-    <div className={`dialog-backdrop fixed inset-0 z-[100] grid place-items-center overflow-x-hidden overflow-y-auto overscroll-contain p-4 ${rightInset == null ? 'bg-black/40 backdrop-blur-sm' : 'bg-black/25 sm:justify-items-end sm:pr-[var(--dialog-right)]'}`}
+    <div ref={backdropRef} className={`dialog-backdrop fixed inset-0 z-[100] grid place-items-center overflow-x-hidden overflow-y-auto overscroll-contain p-4 ${rightInset == null ? 'bg-black/40 backdrop-blur-sm' : 'bg-black/25 sm:justify-items-end sm:pr-[var(--dialog-right)]'}`}
       style={rightInset == null ? undefined : { '--dialog-right': `clamp(1rem, ${rightInset}px, 50vw)` }}
       onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`surface flex max-h-[calc(100dvh-2rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-[22px] border border-soft p-2 shadow-2xl outline-none [overflow-wrap:anywhere] ${className}`}>
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain rounded-[14px] p-3 sm:p-5">
         {eyebrow && <div className="mono text-[10px] uppercase tracking-[.15em] text-muted">{eyebrow}</div>}
-        {titleAside ? <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 id={titleId} className={titleClassName}>{title}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h2 id={titleId} className={`min-w-0 flex-1 ${titleClassName}`}>{title}</h2>
+          {mascot}
           {titleAside}
-        </div> : <h2 id={titleId} className={titleClassName}>{title}</h2>}
+        </div>
         {children}
         </div>
       </section>

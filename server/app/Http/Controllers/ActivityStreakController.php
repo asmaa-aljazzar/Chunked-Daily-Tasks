@@ -24,7 +24,7 @@ class ActivityStreakController extends Controller
         }
         $first = $first->addDay();
         $habitDays = DB::table('habit_completions')->join('habits', 'habits.id', '=', 'habit_completions.habit_id')
-            ->where('habits.user_id', $user->id)->whereColumn('completed_count', '>=', 'target_count')
+            ->where('habits.user_id', $user->id)->where('completed_on_time', true)
             ->whereBetween('completed_on', [$first->toDateString(), $date])->distinct()->pluck('completed_on');
         $taskDays = $user->tasks()->whereBetween('completed_at', [$first->utc(), $today->addDay()->utc()])
             ->get(['completed_at'])->map(fn ($task) => $task->completed_at->copy()->setTimezone($today->timezone)->toDateString());

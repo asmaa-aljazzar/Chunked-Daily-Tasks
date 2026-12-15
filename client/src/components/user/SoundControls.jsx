@@ -7,6 +7,7 @@ const controls = [
   ['goalDayCelebrations', 'Goal and day celebrations', 'Celebration sound when a goal or the day is completed.'],
   ['victoryInstrument', 'Goal victory notes', 'Short instrumental notes when completing a goal.'],
   ['pageNavigation', 'Page-turn sound', 'Paper swipe sound when switching Day chunks.'],
+  ['reflectionWriting', 'Writing sounds', 'Pen, typewriter, or keyboard sounds in Reflections.'],
 ]
 
 export default function SoundControls({ preferences, onChange }) {

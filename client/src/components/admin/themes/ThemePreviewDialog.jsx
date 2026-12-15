@@ -1,4 +1,4 @@
-import AdminDialog from '../AdminDialog'
+import AdminDialog, { AdminDialogTitle } from '../AdminDialog'
 import Logo from '../../ui/Logo'
 
 const primaryButtonClass =
@@ -39,9 +39,9 @@ export default function ThemePreviewDialog({
       busy={isCreating || isUpdatingAvailability}
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="theme-preview-heading" className="m-0! text-xl! text-inherit!">
+        <AdminDialogTitle id="theme-preview-heading" className="m-0! text-xl! text-inherit!">
           {savedTheme?.name ?? 'Theme preview'}
-        </h2>
+        </AdminDialogTitle>
         <div className="flex gap-1 rounded-lg border border-[var(--admin-line)] p-1" role="group" aria-label="Preview palette">
           {['light', 'dark'].map((option) => <button key={option} type="button" aria-pressed={mode === option}
             disabled={!available[option]} onClick={() => setMode(option)} className="rounded-md px-3 py-1.5 text-xs capitalize disabled:opacity-35 aria-pressed:bg-[var(--admin-gold)] aria-pressed:font-semibold">

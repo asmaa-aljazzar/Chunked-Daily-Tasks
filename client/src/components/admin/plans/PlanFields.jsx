@@ -53,6 +53,12 @@ export default function PlanFields({ plan }) {
           <option value="none">No recurring billing</option>
         </select>
       </label>
+      <label>
+        Habit freezes per month
+        <input name="monthly_freezes" type="number" min="0" max="30" step="1"
+          defaultValue={plan?.monthly_freezes ?? ''} placeholder={plan ? 'Set allowance' : 'Default for this plan'}
+          required={Boolean(plan)} className={inputClass} />
+      </label>
     </>
   )
 }

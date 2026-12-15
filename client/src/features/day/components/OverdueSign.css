@@ -1,5 +1,5 @@
 .overdue-sign {
-  color: var(--theme-on-primary, #fff);
+  color: #fff3de;
 }
 
 .overdue-sign__drop,
@@ -25,10 +25,7 @@
   width: 5px;
   height: 23px;
   border-radius: 5px;
-  background: repeating-linear-gradient(145deg,
-    color-mix(in srgb, var(--primary) 75%, var(--theme-text)) 0 1px,
-    color-mix(in srgb, var(--theme-accent) 72%, var(--theme-surface)) 1px 3px,
-    color-mix(in srgb, var(--primary) 55%, var(--theme-accent)) 3px 5px);
+  background: repeating-linear-gradient(145deg, #7b512d 0 1px, #d3af7e 1px 3px, #ad8255 3px 5px);
   box-shadow: 1px 0 1px color-mix(in srgb, var(--theme-text) 35%, transparent);
 }
 
@@ -37,24 +34,24 @@
   inset: auto -2px -1px;
   height: 6px;
   border-radius: 50%;
-  background: var(--primary);
+  background: #a77c50;
   box-shadow: inset 0 1px color-mix(in srgb, var(--theme-surface) 45%, transparent), 0 1px 2px color-mix(in srgb, var(--theme-text) 35%, transparent);
   content: '';
 }
 
 .overdue-sign__board {
-  border: 1px solid color-mix(in srgb, var(--primary) 70%, var(--theme-text));
+  border: 1px solid #624025;
   border-radius: 7px 8px 6px 9px;
   padding: 4px;
   background:
-    radial-gradient(ellipse at 16% 100%, color-mix(in srgb, var(--theme-text) 24%, transparent), transparent 62%),
-    repeating-linear-gradient(177deg, color-mix(in srgb, var(--theme-text) 12%, transparent) 0 1px, transparent 2px 5px, color-mix(in srgb, var(--theme-accent) 18%, transparent) 6px, transparent 8px),
-    linear-gradient(115deg, color-mix(in srgb, var(--primary) 86%, var(--theme-text)), var(--primary) 69%, color-mix(in srgb, var(--primary) 76%, var(--theme-text)));
+    radial-gradient(ellipse at 16% 100%, #492a1a80, transparent 62%),
+    repeating-linear-gradient(177deg, #351d111f 0 1px, transparent 2px 5px, #f8d4a01d 6px, transparent 8px),
+    linear-gradient(115deg, #865637, #74492e 69%, #694128);
   box-shadow: inset 0 1px color-mix(in srgb, var(--theme-surface) 35%, transparent), inset 0 -2px color-mix(in srgb, var(--theme-text) 22%, transparent), 0 3px 5px color-mix(in srgb, var(--theme-text) 20%, transparent);
 }
 
 .chunked-user-shell .overdue-sign button:focus-visible {
-  outline: 2px solid var(--theme-on-primary, #fff);
+  outline: 2px solid #fff3de;
   outline-offset: -3px;
 }
 

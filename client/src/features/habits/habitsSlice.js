@@ -46,7 +46,20 @@ export const deleteHabit = createAsyncThunk('habits/delete', async (id, { reject
   return !pending && !loadId && !checkIns[id]
 } })
 
-const initialState = { items: [], chunks: [], intention: null, hasGuidanceContext: false, month: null, week: null, today: null, timezone: null, loadId: null, requestedRange: null, pending: null, checkIns: {}, error: null }
+export const manageHabitList = createAsyncThunk('habits/manageList', async ({ ids, remove }, { rejectWithValue }) => {
+  try {
+    if (remove) await api.delete('/api/habits/bulk', { data: { ids } })
+    else await api.patch('/api/habits/reorder', { ids })
+    return { ids, remove }
+  } catch (error) {
+    return rejectWithValue(dayRequestError(error, 'Could not update the habit list.'))
+  }
+}, { condition: (_, { getState }) => {
+  const { pending, loadId, checkIns } = getState().habits
+  return !pending && !loadId && !Object.keys(checkIns).length
+} })
+
+const initialState = { items: [], month: null, week: null, today: null, loadId: null, requestedRange: null, pending: null, checkIns: {}, error: null }
 
 function clearWrite(state, { arg, requestId }) {
   if (arg.checkIn) {
@@ -62,12 +75,20 @@ function clearWrite(state, { arg, requestId }) {
 const habitsSlice = createSlice({
   name: 'habits',
   initialState,
-  reducers: {
-    setHabitIntention(state, { payload }) { state.intention = payload },
-  },
   extraReducers: (builder) => builder
     .addCase(setSessionUser, () => initialState)
     .addCase(clearSessionUser, () => initialState)
+    .addCase(manageHabitList.pending, (state, { meta }) => { state.pending = { requestId: meta.requestId } })
+    .addCase(manageHabitList.fulfilled, (state, { payload, meta }) => {
+      if (!clearWrite(state, meta)) return
+      const positions = new Map(payload.ids.map((id, index) => [id, index]))
+      if (payload.remove) state.items = state.items.filter(({ id }) => !positions.has(id))
+      else {
+        for (const habit of state.items) if (positions.has(habit.id)) habit.sort_order = positions.get(habit.id)
+        state.items.sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+      }
+    })
+    .addCase(manageHabitList.rejected, (state, { meta }) => { clearWrite(state, meta) })
     .addCase(fetchHabits.pending, (state, { meta }) => {
       state.loadId = meta.requestId
       state.requestedRange = meta.arg
@@ -77,17 +98,9 @@ const habitsSlice = createSlice({
       if (state.loadId !== meta.requestId) return
       state.loadId = null
       state.items = payload.habits
-      state.chunks = payload.chunks
-      state.intention = payload.intention
-      state.hasGuidanceContext = Boolean(payload.has_guidance_context)
-      state.freezeAvailable = Boolean(payload.freeze_available)
-      state.freezeBalance = payload.freeze_balance
-      state.freezeLimit = payload.freeze_limit
-      state.freezeUsedToday = Boolean(payload.freeze_used_today)
       state.month = payload.month
       state.week = payload.week
       state.today = payload.today
-      state.timezone = payload.timezone
     })
     .addCase(fetchHabits.rejected, (state, { payload, meta }) => {
       if (state.loadId !== meta.requestId) return
@@ -124,5 +137,4 @@ const habitsSlice = createSlice({
     }),
 })
 
-export const { setHabitIntention } = habitsSlice.actions
 export default habitsSlice.reducer

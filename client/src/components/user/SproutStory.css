@@ -1,0 +1,179 @@
+#root:has(> .sprout-story) {
+  width: 100%;
+  border: 0;
+}
+
+.sprout-story {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  color: var(--story-text);
+  color-scheme: light;
+  background: radial-gradient(ellipse at 50% 72%, #e0e9da 0%, transparent 57%), var(--story-background);
+}
+
+.sprout-story__scene {
+  --story-mascot-size: clamp(10rem, 54vw, 21rem);
+  width: min(100%, 35rem);
+  display: grid;
+  justify-items: center;
+  gap: 1.5rem;
+}
+
+.sprout-story__scene:has(.sprout-story__form) {
+  --story-mascot-size: clamp(10rem, min(54vw, calc(100dvh - 25.5rem)), 21rem);
+}
+
+.sprout-story__bubble {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  border: 1px solid #c7d4c3;
+  border-radius: 2rem;
+  background: var(--story-paper);
+  box-shadow: 0 10px 30px #253a3012;
+}
+
+.sprout-story__bubble::after {
+  content: '';
+  position: absolute;
+  inset-block-end: -0.65rem;
+  inset-inline-start: calc(50% - .65rem);
+  width: 1.3rem;
+  height: 1.3rem;
+  transform: rotate(45deg);
+  border-right: 1px solid #c7d4c3;
+  border-bottom: 1px solid #c7d4c3;
+  background: inherit;
+}
+
+#root .sprout-story__bubble h1 {
+  color: inherit;
+  font-size: clamp(1.55rem, 4vw, 2.4rem);
+  line-height: 1.12;
+  margin: 0;
+  letter-spacing: -.035em;
+}
+
+#root .sprout-story__bubble p { margin: .65rem 0 0; }
+.sprout-story__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem 1rem;
+  margin-top: 1.15rem;
+}
+.sprout-story__links a { color: var(--primary); text-decoration: underline; text-underline-offset: .16em; }
+.sprout-story :is(a, button).sprout-story__primary {
+  display: inline-block;
+  border-radius: 999px;
+  background: var(--primary);
+  color: white;
+  font-weight: 650;
+  padding: .6rem 1.1rem;
+  text-decoration: none;
+}
+.sprout-story .sprout-story__primary:hover:not(:disabled) { background: #2b5546; }
+.sprout-story .sprout-story__primary:disabled { opacity: .65; }
+.sprout-story :is(a, button, input):focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.sprout-story__form { display: grid; gap: .75rem; margin: 1rem auto 0; width: min(100%, 22rem); }
+.sprout-story__form label { text-align: start; font-weight: 600; }
+.sprout-story__form input {
+  display: block;
+  width: 100%;
+  margin-top: .3rem;
+  padding: .55rem .75rem;
+  border: 1px solid #c7d4c3;
+  border-radius: .65rem;
+  background: var(--story-background);
+}
+.sprout-story__bubble [role='alert'] { color: #8a392c; }
+
+.sprout-story__garden {
+  position: relative;
+  display: grid;
+  width: 100%;
+  justify-items: center;
+  min-height: var(--story-mascot-size);
+}
+
+.sprout-story__garden::before {
+  content: '';
+  position: absolute;
+  inset: auto 16% 0;
+  height: 17%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #76938050, transparent 70%);
+}
+
+.sprout-story__garden .sprout-story__mascot {
+  width: var(--story-mascot-size);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 0;
+}
+
+.sprout-story__leaves { position: absolute; inset: auto auto 11% 8%; width: 15%; height: 32%; }
+.sprout-story__leaves--right { inset: auto 8% 10% auto; transform: scaleX(-1); }
+.sprout-story__leaves i {
+  position: absolute;
+  width: 55%;
+  height: 24%;
+  border-radius: 90% 0 90% 0;
+  background: linear-gradient(150deg, #a9bda1, #769b83);
+  transform: rotate(19deg);
+}
+.sprout-story__leaves i:nth-child(2) { inset: 35% 3% auto auto; transform: rotate(-33deg); }
+.sprout-story__leaves i:nth-child(3) { inset: 67% auto auto 6%; transform: rotate(28deg); }
+
+.sprout-story__weather {
+  position: absolute;
+  inset: -1.25rem 0 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html:has(.sprout-story--rainy) { overflow: hidden; }
+.sprout-story--rainy {
+  box-sizing: border-box;
+  height: 100dvh;
+  min-height: 0;
+  overflow: clip;
+  padding-block: clamp(.5rem, 3dvh, 2.5rem);
+}
+.sprout-story--rainy .sprout-story__scene {
+  --story-mascot-size: min(54vw, 21rem, max(4rem, calc(100dvh - 15rem)));
+  gap: clamp(.55rem, 2dvh, 1.25rem);
+}
+.sprout-story__cloud {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 28%;
+  fill: #c2d1ce;
+}
+.sprout-story__cloud-front { fill: #d5dfda; }
+.sprout-story__rain {
+  position: absolute;
+  inset: 13% 0 1%;
+  opacity: .5;
+  background-image: radial-gradient(ellipse 1.2px 16px at center, #769d9d 75%, transparent);
+  background-size: 2.6rem 2.8rem;
+  transform: skewX(-19deg);
+  mask-image: linear-gradient(transparent, #000 18%, #000 65%, transparent);
+  animation: sprout-story-rain .8s linear infinite;
+}
+@keyframes sprout-story-rain { to { background-position: 0 2.8rem; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sprout-story__rain { animation: none; }
+}
+
+@media (max-height: 32rem) {
+  .sprout-story--rainy .sprout-story__bubble { padding-block: .7rem; }
+  .sprout-story--rainy .sprout-story__links { margin-top: .55rem; }
+}
+

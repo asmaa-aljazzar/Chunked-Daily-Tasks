@@ -41,7 +41,7 @@ export default function TaskDialog({ chunks, date, task, initialChunkId, initial
   }
 
   return (
-    <Modal eyebrow="A small step" title={task ? 'Make an adjustment.' : 'What would you like to do?'} titleAside={<SproutMascot gaze={watching ? -1 : 0} />} onClose={onClose} className="max-w-3xl">
+    <Modal eyebrow="A small step" title={task ? 'Make an adjustment.' : 'What would you like to do?'} mascot={<SproutMascot gaze={watching ? -1 : 0} />} onClose={onClose} className="max-w-3xl">
       <form onSubmit={submit} className="mt-5" onFocus={(event) => {
         setWatching(event.target.name === 'title' || event.target.tagName === 'TEXTAREA')
       }} onBlur={() => setWatching(false)}>

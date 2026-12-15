@@ -90,6 +90,19 @@ export const deleteDayTask = createAsyncThunk('day/deleteTask', async (id, { sig
   }
 }, { condition: (id, { getState }) => getState().day.mutationStatus !== 'loading' && !getState().day.pendingCompletions[id] })
 
+export const updateDayOrder = createAsyncThunk('day/updateOrder', async ({ ids, date, chunkId, taskId, restore }, { signal, rejectWithValue }) => {
+  try {
+    const url = restore ? '/api/tasks/restore' : taskId ? `/api/tasks/${taskId}/checklist/reorder` : '/api/tasks/reorder'
+    const { data } = await api.patch(url, { ids, date, chunk_id: chunkId }, { signal })
+    return data.tasks.map(toTask)
+  } catch (error) {
+    return rejectWithValue(dayRequestError(error, restore ? 'Could not restore those tasks.' : 'Could not save the order.'))
+  }
+}, { condition: ({ ids, taskId }, { getState }) => {
+  const { mutationStatus, pendingCompletions } = getState().day
+  return mutationStatus !== 'loading' && !(taskId ? pendingCompletions[taskId] : ids.some((id) => pendingCompletions[id]))
+} })
+
 export const deleteDayRhythm = createAsyncThunk('day/deleteRhythm', async (id, { signal, rejectWithValue }) => {
   try {
     await api.delete(`/api/day-structures/${id}`, { signal })
@@ -115,24 +128,12 @@ export const reviewDayTasks = createAsyncThunk('day/reviewTasks', async (tasks, 
   return state.mutationStatus !== 'loading' && !tasks.some(({ id }) => state.pendingCompletions[id])
 } })
 
-export const chooseDayStructure = createAsyncThunk('day/chooseStructure', async ({ id, templateKey, name, chunks }, { signal, rejectWithValue }) => {
+export const chooseDayStructure = createAsyncThunk('day/chooseStructure', async (plan, { signal, rejectWithValue }) => {
   try {
-    if (templateKey) {
-      const { data } = await api.post('/api/day-structures/from-template', { template_key: templateKey }, { signal })
-      return toDayStructure(data)
-    }
-    if (chunks) {
-      const { data } = await api.post('/api/day-structures', {
-        name,
-        chunks: chunks.map((chunk) => ({ name: chunk.name.trim(), start_time: chunk.startTime || null, end_time: chunk.endTime || null })),
-      }, { signal })
-      return toDayStructure(data)
-    }
-    await api.patch(`/api/day-structures/${id}/activate`, {}, { signal })
-    const { data } = await api.get('/api/day-structures/active', { signal })
-    return toDayStructure(data.active_day_structure)
+    const { data } = await api.post('/api/day-structures/switch', plan, { signal })
+    return { rhythm: toDayStructure(data.rhythm), tasks: data.tasks.map(toTask) }
   } catch (error) {
-    return rejectWithValue(dayRequestError(error, 'Could not set your day rhythm. Try again.'))
+    return rejectWithValue({ ...dayRequestError(error, 'Could not switch your day rhythm. Try again.'), status: error.response?.status })
   }
 }, { condition: (_, { getState }) => getState().day.mutationStatus !== 'loading' })
 
@@ -142,7 +143,6 @@ const initialState = {
   tasksByDate: {},
   activeDayStructure: null,
   dayStructures: [],
-  rhythmTemplates: [],
   tasks: [],
   overdueDate: null,
   overdueTasks: [],
@@ -155,7 +155,6 @@ const initialState = {
   mutationError: null,
   mutationRequestId: null,
   pendingCompletions: {},
-  completionError: null,
   completionsDuringRead: {},
 }
 export const syncGoalDeletedTasks = createAction('day/syncGoalDeletedTasks')
@@ -194,9 +193,6 @@ const daySlice = createSlice({
     },
     clearDayMutationError(state) {
       state.mutationError = null
-    },
-    clearCompletionError(state) {
-      state.completionError = null
     },
   },
   extraReducers: (builder) => {
@@ -249,7 +245,6 @@ const daySlice = createSlice({
       .addCase(setDayTaskCompletion.pending, (state, action) => {
         const { id, completedAt } = action.meta.arg
         state.pendingCompletions[id] = { completedAt, requestId: action.meta.requestId }
-        state.completionError = null
       })
       .addCase(setDayTaskCompletion.fulfilled, (state, action) => {
         const task = action.payload
@@ -262,7 +257,6 @@ const daySlice = createSlice({
         const { id } = action.meta.arg
         if (state.pendingCompletions[id]?.requestId !== action.meta.requestId) return
         delete state.pendingCompletions[id]
-        state.completionError = action.payload?.message ?? 'Could not update task completion. Try again.'
       })
       .addCase(saveDayTask.fulfilled, (state, action) => {
         if (state.mutationRequestId !== action.meta.requestId) return
@@ -290,10 +284,14 @@ const daySlice = createSlice({
         if (state.mutationRequestId !== action.meta.requestId) return
         syncChangedTasks(state, action.payload.tasks, action.payload.deletedIds)
       })
+      .addCase(updateDayOrder.fulfilled, (state, action) => {
+        if (state.mutationRequestId === action.meta.requestId) syncChangedTasks(state, action.payload)
+      })
       .addCase(chooseDayStructure.fulfilled, (state, action) => {
         if (state.mutationRequestId !== action.meta.requestId) return
-        state.activeDayStructure = action.payload
-        if (action.payload) syncRhythm(state, action.payload)
+        state.activeDayStructure = action.payload.rhythm
+        syncRhythm(state, action.payload.rhythm)
+        syncChangedTasks(state, action.payload.tasks)
       })
       .addCase(saveDayChunks.fulfilled, (state, action) => {
         if (state.mutationRequestId !== action.meta.requestId) return
@@ -309,7 +307,7 @@ const daySlice = createSlice({
         if (rhythm) unassignRemovedChunks(state, rhythm.chunks.map(({ id }) => id))
       })
 
-    for (const thunk of [saveDayTask, deleteDayTask, reviewDayTasks, chooseDayStructure, saveDayChunks, deleteDayRhythm]) {
+    for (const thunk of [saveDayTask, deleteDayTask, reviewDayTasks, updateDayOrder, chooseDayStructure, saveDayChunks, deleteDayRhythm]) {
       builder.addMatcher(thunk.pending.match, (state, action) => {
         state.mutationStatus = 'loading'
         state.mutationError = null
@@ -358,5 +356,5 @@ function unassignRemovedChunks(state, removedIds) {
   for (const cached of Object.values(state.tasksByDate)) cached.tasks = unassign(cached.tasks)
 }
 
-export const { clearCompletionError, clearDayMutationError, selectCachedDay } = daySlice.actions
+export const { clearDayMutationError, selectCachedDay } = daySlice.actions
 export default daySlice.reducer

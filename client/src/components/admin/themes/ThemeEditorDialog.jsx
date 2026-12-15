@@ -1,4 +1,4 @@
-import AdminDialog from '../AdminDialog'
+import AdminDialog, { AdminDialogTitle } from '../AdminDialog'
 
 const colorKeys = ['primary', 'background', 'surface', 'text', 'accent']
 
@@ -27,9 +27,9 @@ export default function ThemeEditorDialog({
       busy={isCreating}
     >
       <div className="mb-5 flex items-center justify-between gap-3">
-        <h2 id="theme-editor-heading" className="m-0! text-xl! text-inherit!">
+        <AdminDialogTitle id="theme-editor-heading" className="m-0! text-xl! text-inherit!">
           {isEditing ? 'Edit theme' : 'Add theme'}
-        </h2>
+        </AdminDialogTitle>
 
         <button
           type="button"
