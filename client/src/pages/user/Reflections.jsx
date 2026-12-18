@@ -12,6 +12,7 @@ import HabitCoachingDialog from '../../features/habits/HabitCoachingDialog'
 import ReflectionDictation from '../../features/habits/ReflectionDictation'
 import ReflectionCalendar from './ReflectionCalendar'
 import ReflectionWriting, { ReflectionInk } from './ReflectionWriting'
+import ReflectionPageTurn from './ReflectionPageTurn'
 import { formatSelection, replaceWriting } from './reflectionInk'
 import api from '../../api'
 import './reflections.css'
@@ -111,7 +112,12 @@ export default function Reflections() {
   const hasContent = containsContent(notebook)
   const needsSave = dirty && (hasContent || Boolean(notebook.id))
   const rightPage = spread && (notebook.id ? location?.position % 2 === 0 : editingRight)
-  const facingId = rightPage ? location?.previous : location?.next
+  const adjacentId = rightPage ? location?.previous : location?.next
+  const facingId = adjacentId && String(adjacentId) !== String(notebook.id) ? adjacentId : null
+  const visibleFacingPage = facingId && String(facingPage?.id) === String(facingId) && facingPage.written_on === date
+    ? facingPage
+    : null
+  const canSwitchFromBlankPaper = spread && !locked && !dictating && Boolean(visibleFacingPage)
   const hasWriting = notebook.content.some((block) => block.text?.trim())
   const blocker = useBlocker(({ currentLocation, nextLocation }) => needsSave && currentLocation.pathname !== nextLocation.pathname)
 
@@ -336,14 +342,14 @@ export default function Reflections() {
     save(true).then(blocker.proceed).catch(blocker.reset)
   }, [blocker, save])
 
-  async function openPage(id, direction = 'forward', right = false, skipFacing = false, draftDate = date, focusParagraph = null) {
+  async function openPage(id, direction = 'forward', right = false, skipFacing = false, draftDate = date, focusParagraph = null, animateWithinSpread = false) {
     if (locked || dictating) return
     setBusy('turn')
     setError('')
     try {
       const current = await save(true) ?? location
       const oldEditor = latestNotebook.current
-      const turningPage = !spread || rightPage === (direction === 'forward') ? oldEditor : facingPage
+      const previousPages = !spread ? [oldEditor] : rightPage ? [visibleFacingPage, oldEditor] : [oldEditor, visibleFacingPage]
       if (id === 'previous-draft') id = current?.returnTo ?? current?.previous ?? previousDraftPage
       let result = id ? await loadPage(id) : null
       if (skipFacing && result) {
@@ -354,7 +360,9 @@ export default function Reflections() {
       latestNotebook.current = result?.page ?? draft(mode, draftDate)
       savedRevision.current = revision.current
       setNotebook(latestNotebook.current)
-      setLocation(result ?? { previous: right ? current?.page?.id : null, returnTo: draftDate === date ? current?.page?.id ?? previousDraftPage : null, total: draftDate === date ? current?.total ?? dayPageCount : 0 })
+      const previousId = oldEditor.id ?? previousDraftPage
+      setLocation(result ?? { previous: right ? previousId : null, returnTo: draftDate === date ? previousId : null, total: draftDate === date ? current?.total ?? dayPageCount : 0 })
+      if (!result && right && oldEditor.id) setFacingPage(oldEditor)
       setActiveBlock(Math.max(0, result?.page.content.findIndex((block) => block.type === 'text') ?? 0))
       setDirty(false)
       setSaveStatus(result ? 'saved' : '')
@@ -362,8 +370,14 @@ export default function Reflections() {
       setEditingRight(right)
       setSelectedInk(null)
       setTypingStyle({})
-      if (direction && matchMedia('(prefers-reduced-motion: reduce)').matches) playSound?.('page-turn')
-      setTurn((value) => ({ key: value.key + 1, direction, page: turningPage }))
+      const savedCount = current?.total ?? dayPageCount
+      const oldPosition = current?.position ?? savedCount + 1
+      const newPosition = result?.position ?? savedCount + 1
+      const sameSpread = spread && oldEditor.written_on === latestNotebook.current.written_on
+        && Math.floor((oldPosition - 1) / 2) === Math.floor((newPosition - 1) / 2)
+      const flipDirection = sameSpread && !animateWithinSpread ? '' : direction
+      if (flipDirection && matchMedia('(prefers-reduced-motion: reduce)').matches) playSound?.('page-turn')
+      setTurn((value) => ({ key: value.key + 1, direction: flipDirection, pages: previousPages }))
       requestAnimationFrame(() => {
         const editor = paper.current
         const field = focusParagraph === null
@@ -376,6 +390,11 @@ export default function Reflections() {
     } finally {
       setBusy('')
     }
+  }
+
+  function switchFromBlankPaper(event) {
+    if (event.target !== event.currentTarget || !canSwitchFromBlankPaper) return
+    openPage(visibleFacingPage.id, rightPage ? 'back' : 'forward', !rightPage, false, date, null, true)
   }
 
   async function changeMode(value) {
@@ -551,7 +570,12 @@ export default function Reflections() {
 
 
           <div className={`reflection-book ${spread ? 'reflection-book-spread' : ''} ${rightPage ? 'reflection-editing-right' : ''}`}>
-            <div key={turn.key} ref={paper} onClick={(event) => { if (event.target === event.currentTarget) continueWriting() }}
+            <div key={`editor-${turn.key}`} ref={paper}
+              data-can-edit={canSwitchFromBlankPaper}
+              onClick={(event) => {
+                if (spread) switchFromBlankPaper(event)
+                else if (event.target === event.currentTarget) continueWriting()
+              }}
               className="reflection-paper" data-font={notebook.font} data-cursor={cursor}
               style={paperStyle(notebook)}>
               <div className="reflection-mic"><ReflectionDictation disabled={locked || !activeText}
@@ -621,10 +645,12 @@ export default function Reflections() {
 
             </div>
             {spread && <div className="reflection-paper reflection-facing"
-              data-font={facingPage?.id === facingId ? facingPage?.font : undefined}
-              style={paperStyle(facingPage?.id === facingId ? facingPage : null)}>
+              data-can-edit={canSwitchFromBlankPaper}
+              onClick={switchFromBlankPaper}
+              data-font={visibleFacingPage?.font}
+              style={paperStyle(visibleFacingPage)}>
               {!facingId && !rightPage && <button type="button" disabled={locked || dictating} onClick={() => openPage(null, '', true)}>Write on this page</button>}
-              {facingId && facingPage?.id === facingId && <>
+              {visibleFacingPage && <>
                 <button type="button" className="reflection-facing-title" onClick={() => openPage(facingId, '', !rightPage)} disabled={locked || dictating}
                   aria-label={`Edit facing page: ${facingPage.title || 'Untitled page'}`}><ReflectionInk text={facingPage.title || 'Untitled page'} ranges={facingPage.title_ink} /></button>
                 {facingPage.content.map((block, i) => block.type === 'text' ?
@@ -639,32 +665,40 @@ export default function Reflections() {
                     <Icon name="left" size={18} strokeWidth={3} />
                   </button>
                   <button type="button" className="reflection-book-next" aria-label="Next page" title="Next page"
-                    disabled={locked || dictating || !notebook.id}
+                    disabled={locked || dictating || !notebook.id || !location?.next || (spread && !rightPage && location.position + 1 >= location.total)}
                     onClick={() => {
                       const hasNext = location.next && (!spread || rightPage || location.position + 1 < location.total)
                       if (hasNext) openPage(location.next, 'forward', false, spread && !rightPage)
-                      else openPage(null, 'forward', spread && !location.next && !rightPage)
                     }}>
                     <Icon name="right" size={18} strokeWidth={3} />
                   </button>
                 </nav>
               <div className="reflection-folio">
-                <span aria-live="polite">{notebook.id ? (spread ? spreadLabel(location) : `Page ${location.position} / ${location.total}`) : `Page ${dayPageCount + 1} · Draft`}</span>
-                <button type="button" className="reflection-spread-toggle" aria-pressed={spread} onClick={() => setSpread((value) => !value)}>
+                <span aria-live="polite">{notebook.id
+                  ? (spread ? spreadLabel(location) : `Page ${location.position} / ${location.total}`)
+                  : rightPage
+                    ? `Pages ${dayPageCount}–${dayPageCount + 1} · Right page is a draft`
+                    : `Page ${dayPageCount + 1} · Draft`}</span>
+                <button type="button" className="reflection-spread-toggle" aria-pressed={spread} onClick={() => {
+                  setTurn((value) => ({ ...value, direction: '' }))
+                  setSpread((value) => !value)
+                }}>
                   {spread ? 'Two-page view' : 'One-page view'}
                 </button>
               </div>
-            {turn.direction && <div key={`turn-${turn.key}`} aria-hidden="true" className="reflection-turn-layer">
-              <div className={`reflection-paper reflection-turn-sheet reflection-turn-${turn.direction}`}
-                data-font={turn.page?.font}
-                style={paperStyle(turn.page)}
-                onAnimationStart={() => playSound?.('page-turn')}>
-                {turn.page?.title && <div className="reflection-title"><ReflectionInk text={turn.page.title} ranges={turn.page.title_ink} /></div>}
-                {turn.page?.content.map((block, index) => block.type === 'text' ?
+            {turn.direction && turn.pages?.length === (spread ? 2 : 1) && <ReflectionPageTurn key={`flip-${turn.key}`} direction={turn.direction} spread={spread} onTurn={() => playSound?.('page-turn')}>
+              {[...turn.pages, ...(spread
+                ? rightPage ? [visibleFacingPage, notebook] : [notebook, visibleFacingPage]
+                : [notebook])].map((page, index) => <div key={index} className="reflection-paper reflection-turn-sheet"
+                data-page-key={page?.id ?? page?.draft_key}
+                data-font={page?.font}
+                style={paperStyle(page)}>
+                {page?.title && <div className="reflection-title"><ReflectionInk text={page.title} ranges={page.title_ink} /></div>}
+                {page?.content.map((block, index) => block.type === 'text' ?
                   <div key={index} className={block.bold ? 'reflection-bold' : undefined}><ReflectionInk text={block.text} ranges={block.ink_ranges} underline={block.underline} /></div> :
                   <figure key={index} data-image-size={block.size ?? 'medium'}><img src={block.src} alt="" /></figure>)}
-              </div>
-            </div>}
+              </div>)}
+            </ReflectionPageTurn>}
           </div>
           {error && <p className="reflection-feedback" role="alert">{error}</p>}
         </div>

@@ -24,6 +24,7 @@ const Goals = lazy(() => import('./pages/user/Goals'))
 const GoalsIndex = lazy(() => import('./pages/user/GoalsIndex'))
 const GoalHistory = lazy(() => import('./features/goals/GoalHistory'))
 const Habits = lazy(() => import('./pages/user/Habits'))
+const FocusRoom = lazy(() => import('./pages/user/FocusRoom'))
 const Reflections = lazy(() => import('./pages/user/Reflections'))
 export default function App() {
   const dispatch = useDispatch()
@@ -63,6 +64,8 @@ export default function App() {
         <Route path="/settings" element={<Settings />} />
         <Route path="/habits" element={<Habits />} />
         <Route path="/reflections" element={<Reflections />} />
+        <Route path="/focus-room" element={<FocusRoom />} />
+        <Route path="/focus-room/:invite" element={<FocusRoom />} />
         <Route path="/goals" element={<Goals />}>
           <Route index element={<GoalsIndex />} />
           <Route path="completed" element={<GoalHistory key="completed" kind="completed" />} />

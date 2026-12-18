@@ -7,6 +7,7 @@ export function toDayStructure(structure) {
     id: structure.id,
     name: structure.name,
     type: structure.type,
+    colorDegree: structure.color_degree,
     chunks: (structure.chunks ?? []).map((chunk) => ({
       id: chunk.id,
       name: chunk.name,

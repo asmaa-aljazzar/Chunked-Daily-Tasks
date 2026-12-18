@@ -7,6 +7,7 @@ const volumeStorageKey = 'chunked:sound-volume'
 const clampVolume = (value) => Math.max(0, Math.min(100, Math.round(value)))
 const crowdDuration = 3
 const crowdFade = 0.65
+const immediateCheckCues = ['habit-paper', 'task-complete', 'habit-gold-great']
 const completionCues = {
   'habit-victory': 0.38,
   'habit-paper': 0.12,
@@ -79,6 +80,8 @@ export default function useSoundEffects() {
   const soundPreferencesRef = useRef(soundPreferences)
   const playing = useRef(new Map())
   const prepared = useRef(new Map())
+  const decodedChecks = useRef(new Map())
+  const checkPlayback = useRef(new Map())
   const instrument = useRef(null)
   const output = useRef(null)
   const writingNoise = useRef(null)
@@ -91,12 +94,26 @@ export default function useSoundEffects() {
       if (!source) continue
       const audio = new Audio(source)
       audio.preload = 'auto'
+      audio.load()
       clips.set(cue, audio)
     }
     prepared.current = clips
+    const controller = new AbortController()
+    if (typeof window.OfflineAudioContext === 'function') {
+      const decoder = new OfflineAudioContext(1, 1, 44100)
+      for (const cue of immediateCheckCues) {
+        fetch(cueSource(cue), { signal: controller.signal })
+          .then((response) => response.arrayBuffer())
+          .then((data) => decoder.decodeAudioData(data))
+          .then((buffer) => { if (!controller.signal.aborted) decodedChecks.current.set(cue, buffer) })
+          .catch(() => {})
+      }
+    }
     return () => {
+      controller.abort()
       stopSounds()
       clips.clear()
+      decodedChecks.current.clear()
     }
   }, [])
 
@@ -127,7 +144,7 @@ export default function useSoundEffects() {
     if (!instrument.current) {
       const context = new AudioContext()
       const gain = context.createGain()
-      gain.gain.value = volumeRef.current / 100
+      gain.gain.value = mutedRef.current ? 0 : volumeRef.current / 100
       gain.connect(context.destination)
       output.current = gain
       instrument.current = context
@@ -149,6 +166,11 @@ export default function useSoundEffects() {
   }
 
   function stopSounds(matches = () => true) {
+    for (const [source, info] of checkPlayback.current) {
+      if (!matches(info)) continue
+      source.stop()
+      checkPlayback.current.delete(source)
+    }
     for (const [audio, info] of playing.current) {
       if (!matches(info)) continue
       audio.pause()
@@ -160,6 +182,17 @@ export default function useSoundEffects() {
     if (mutedRef.current) return
     if (categoryOverride && !soundPreferencesRef.current[categoryOverride]) return
     stopSounds((info) => info.group === group)
+    let checkContext
+    let checkStart
+    if (group === 'check' && typeof window.AudioContext === 'function' && cues.some((cue) => decodedChecks.current.has(cue))) {
+      try {
+        checkContext = getInstrument()
+        if (checkContext.state !== 'running') checkContext.resume().catch(() => {})
+        checkStart = checkContext.currentTime
+      } catch {
+        checkContext = undefined
+      }
+    }
     for (const cue of cues) {
       const category = categoryOverride ?? cuePreferences[cue]
       if (category && !soundPreferencesRef.current[category]) continue
@@ -167,9 +200,25 @@ export default function useSoundEffects() {
       if (!source) continue
       const audio = prepared.current.get(cue) ?? new Audio(source)
       const level = completionCues[cue] ?? 0.5
+      const buffer = checkContext && decodedChecks.current.get(cue)
+      if (buffer) {
+        const clip = checkContext.createBufferSource()
+        const gain = checkContext.createGain()
+        clip.buffer = buffer
+        gain.gain.value = level
+        clip.connect(gain).connect(output.current)
+        checkPlayback.current.set(clip, { group, category })
+        clip.onended = () => {
+          checkPlayback.current.delete(clip)
+          clip.disconnect()
+          gain.disconnect()
+        }
+        clip.start(checkStart)
+        continue
+      }
       const playback = { group, category, level }
       playing.current.set(audio, playback)
-      audio.currentTime = 0
+      if (audio.currentTime > 0) audio.currentTime = 0
       audio.volume = level * volumeRef.current / 100
       audio.play().catch(() => {})
       if (cue === 'habit-fans') {

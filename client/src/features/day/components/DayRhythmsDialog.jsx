@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import Modal from '../../../components/ui/Modal'
 import Icon from '../../../components/ui/Icon'
+import DropdownMenu from '../../../components/ui/DropdownMenu'
+import { degreeNames, rhythmColor } from '../rhythmColors'
 import Pagination from '../../../components/ui/Pagination'
 import usePagination from '../../../hooks/usePagination'
 import { timeRange } from '../dayData'
@@ -10,10 +12,15 @@ const iconAction = 'grid size-8 shrink-0 place-items-center rounded-lg hover:bg-
 const primary = 'min-h-8 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-[var(--theme-on-primary)] hover:brightness-95 disabled:opacity-50'
 
 function RhythmCard({ rhythm, active, onView, saving, children }) {
-  return <article className={`flex min-w-0 flex-col gap-2 rounded-xl border p-3 ${active ? 'border-[var(--theme-control-border)] bg-[var(--theme-tint)]' : 'border-soft'}`}>
+  return <article className={`relative flex min-w-0 flex-col gap-2 rounded-xl border p-3 ${active ? 'border-[var(--theme-control-border)] bg-[var(--theme-tint)]' : 'border-soft'}`}>
     <div className="flex items-start justify-between gap-2">
       <div className="min-w-0">
-        <h4 className="m-0 text-sm font-semibold [overflow-wrap:anywhere]">{rhythm.name}</h4>
+        <h4 style={rhythmColor(rhythm)} className="m-0 inline-block rounded-md px-2 py-1 text-sm font-semibold [overflow-wrap:anywhere]">
+          <button type="button" aria-label={`View chunks for ${rhythm.name}`} disabled={saving} onClick={() => onView(rhythm)}
+            className="text-left after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-[var(--primary)]">
+            {rhythm.name}
+          </button>
+        </h4>
         <p className="mb-0 mt-0.5 text-[11px] text-muted">{rhythm.chunks.length} {rhythm.chunks.length === 1 ? 'chunk' : 'chunks'}</p>
       </div>
       {active && <span className="shrink-0 text-[10px] font-medium text-[var(--theme-ink)]">Active</span>}
@@ -21,14 +28,13 @@ function RhythmCard({ rhythm, active, onView, saving, children }) {
     <ul aria-label="Chunks" className="m-0 flex flex-wrap gap-1 p-0">
       {rhythm.chunks.slice(0, 5).map((chunk, index) => <li key={chunk.id ?? index} className="max-w-full truncate rounded-md bg-[var(--theme-tint)] px-2 py-0.5 text-[11px] text-[var(--theme-text)]" title={chunk.name}>{chunk.name}</li>)}
     </ul>
-    <div className="mt-auto flex flex-wrap items-center gap-1 pt-1">
+    <div className="pointer-events-none relative mt-auto flex flex-wrap items-center gap-1 pt-1 [&>*]:pointer-events-auto">
       {children}
-      {rhythm.chunks.length > 5 && <button type="button" disabled={saving} onClick={() => onView(rhythm)} className="min-h-8 rounded-lg px-2 text-xs text-[var(--theme-ink)] hover:bg-[var(--theme-tint)]">View all {rhythm.chunks.length} chunks</button>}
     </div>
   </article>
 }
 
-export default function DayRhythmsDialog({ rhythms, templates, templatesError, activeId, onChoose, onEdit, onCreate, onSuggest, onDelete, onClearError, onClose, saving, error }) {
+export default function DayRhythmsDialog({ rhythms, templates, templatesError, activeId, onChoose, onEdit, onColor, onCreate, onSuggest, onDelete, onClearError, onClose, saving, error }) {
   const [deleting, setDeleting] = useState(null)
   const [selectedTemplateKey, setSelectedTemplateKey] = useState(null)
   const [viewing, setViewing] = useState(null)
@@ -79,6 +85,12 @@ export default function DayRhythmsDialog({ rhythms, templates, templatesError, a
         {savedPage.items.map((rhythm) => <RhythmCard key={rhythm.id} rhythm={rhythm} active={rhythm.id === activeId} onView={setViewing} saving={saving}>
           {rhythm.id !== activeId && <button type="button" className={primary} disabled={saving} aria-label={`Use ${rhythm.name}`} onClick={() => onChoose({ id: rhythm.id })}>Use rhythm</button>}
           <button type="button" className={iconAction} disabled={saving} title="Edit chunks" aria-label={`Edit ${rhythm.name} chunks`} onClick={() => onEdit(rhythm.id)}><Icon name="pencil" /></button>
+          <DropdownMenu portal label={`Color for ${rhythm.name}`} trigger={<Icon name="droplet" size={16} />} triggerClassName={iconAction}
+            menuClassName="grid w-44 gap-1"
+            items={['Automatic', ...degreeNames].map((label, index) => {
+              const degree = index === 0 ? null : index - 1
+              return { label, style: rhythmColor({ ...rhythm, colorDegree: degree }), disabled: saving, onSelect: () => onColor(rhythm.id, degree) }
+            })} />
           <button type="button" className={`${iconAction} text-[var(--theme-danger)] hover:bg-[var(--theme-danger-tint)]`} disabled={saving} title="Delete rhythm" aria-label={`Delete ${rhythm.name} rhythm`}
             onClick={() => { onClearError(); setDeleting(rhythm) }}><Icon name="trash" /></button>
         </RhythmCard>)}
@@ -89,7 +101,7 @@ export default function DayRhythmsDialog({ rhythms, templates, templatesError, a
       <h3 id="default-rhythms-heading" className="text-sm font-semibold">Default rhythms</h3>
       {templatesError && <p role="alert" className="text-xs text-[var(--theme-danger)]">Could not load default rhythms. Close and reopen Day rhythms to retry.</p>}
       <div role="group" aria-label="Choose a default rhythm to preview" className="mt-2 flex flex-wrap gap-2">
-        {templatePage.items.map((template) => <button key={template.key} type="button" aria-pressed={selectedTemplateKey === template.key}
+        {templatePage.items.map((template) => <button key={template.key} type="button" style={rhythmColor(template)} aria-pressed={selectedTemplateKey === template.key}
           onClick={() => setSelectedTemplateKey(template.key)} className={`${action} ${selectedTemplateKey === template.key ? 'bg-[var(--theme-tint)] ring-1 ring-[var(--primary)]' : ''}`}>{template.name}</button>)}
       </div>
       <Pagination {...templatePage.controls} label="Default rhythms" />

@@ -1,3 +1,4 @@
+import { clearModalDraft, modalDraftKey, useModalDraft } from '../../hooks/useModalDraft'
 import CountUp from '../../components/ui/CountUp'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useOutletContext } from 'react-router'
@@ -24,7 +25,13 @@ export default function GoalsLayout() {
   const writeInFlight = useRef(false)
   const day = useSelector((state) => state.day)
   const [editing, setEditing] = useState(null)
-  const [taskGoal, setTaskGoal] = useState(null)
+  const userId = useSelector((state) => state.auth.user?.id)
+  const draftKey = modalDraftKey(userId, 'goal-task')
+  const [taskGoal, setTaskGoal] = useModalDraft(draftKey, 'taskGoal', null)
+  function closeTaskDraft() {
+    clearModalDraft(draftKey && draftKey + ':fields')
+    setTaskGoal(null)
+  }
   const [ideasGoal, setIdeasGoal] = useState(null)
   const [detailId, setDetailId] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
@@ -39,7 +46,7 @@ export default function GoalsLayout() {
   }, [dispatch, taskGoal, today])
   async function createTask(task) {
     const action = await dispatch(saveDayTask(task))
-    if (saveDayTask.fulfilled.match(action)) setTaskGoal(null)
+    if (saveDayTask.fulfilled.match(action)) closeTaskDraft()
   }
   async function runGoalWrite(action, showError = true) {
     if (writeInFlight.current) return null
@@ -99,7 +106,7 @@ export default function GoalsLayout() {
     {status === 'loading' && goals.length === 0 ? <PageLoading label="Loading your goals" compact /> : <Outlet context={context} />}
     {detailGoal && <GoalDetailsDialog key={detailGoal.id} goal={detailGoal} busy={busy} onClose={() => setDetailId(null)} onEdit={context.onEdit} onTask={context.onTask} onIdeas={context.onIdeas} onComplete={completeGoal} onDelete={context.onDelete} />}
     {editing && <GoalDialog key={editing.id ?? 'new'} goal={editing === 'new' ? null : editing} saving={saving} onSave={updateGoal} onClose={() => { setEditing(null); setListVersion((value) => value + 1) }} />}
-    {taskGoal && <TaskDialog initialGoalId={taskGoal.id} chunks={day.activeDayStructure?.chunks ?? []} date={today} onClose={() => { if (!busy) setTaskGoal(null) }} onSave={createTask} isSaving={day.mutationStatus === 'loading'} error={day.mutationError} />}
+    {taskGoal && <TaskDialog draftKey={draftKey && draftKey + ':fields'} initialGoalId={taskGoal.id} chunks={day.activeDayStructure?.chunks ?? []} date={today} onClose={() => { if (!busy) closeTaskDraft() }} onSave={createTask} isSaving={day.mutationStatus === 'loading'} error={day.mutationError} />}
     {ideasGoal && <GoalTaskIdeasDialog date={today} initialGoalId={ideasGoal.id} onClose={() => setIdeasGoal(null)} />}
     {deleteTarget && <GoalDeleteDialog goal={deleteTarget} goals={goals} busy={saving} error={saveError}
       onCancel={() => { setDeleteTarget(null); setSaveError(null) }} onDelete={removeGoal} />}

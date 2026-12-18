@@ -1,3 +1,4 @@
+import { useModalDraft } from '../../../hooks/useModalDraft'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Modal from '../../../components/ui/Modal'
@@ -7,6 +8,7 @@ import ChunkFormDialog from './ChunkFormDialog'
 import ChunkSuggestionDialog from './ChunkSuggestionDialog'
 import { chunkTimeErrors } from '../chunkTimes'
 import { timeRange } from '../dayData'
+import { degreeNames, rhythmColor } from '../rhythmColors'
 
 const pageSize = 6
 
@@ -21,15 +23,16 @@ function ChunkCardTitle({ chunk, index }) {
   </>
 }
 
-export default function ChunkEditorDialog({ structure, template, onClose, onSave, isSaving, error }) {
+export default function ChunkEditorDialog({ draftKey, structure, template, onClose, onSave, isSaving, error }) {
   const creating = structure.id == null
-  const [name, setName] = useState(structure.name)
-  const [chunks, setChunks] = useState(() => structure.chunks.map((chunk) => ({
+  const [name, setName] = useModalDraft(draftKey, 'name', structure.name)
+  const [colorDegree, setColorDegree] = useModalDraft(draftKey, 'colorDegree', structure.colorDegree ?? null)
+  const [chunks, setChunks] = useModalDraft(draftKey, 'chunks', () => structure.chunks.map((chunk) => ({
     ...chunk, key: chunk.key ?? String(chunk.id), startTime: chunk.startTime?.slice(0, 5) ?? '', endTime: chunk.endTime?.slice(0, 5) ?? '',
   })))
-  const [editing, setEditing] = useState(null)
-  const [requestedPage, setRequestedPage] = useState(1)
-  const [changed, setChanged] = useState(false)
+  const [editing, setEditing] = useModalDraft(draftKey, 'editing', null)
+  const [requestedPage, setRequestedPage] = useModalDraft(draftKey, 'requestedPage', 1)
+  const [changed, setChanged] = useModalDraft(draftKey, 'changed', false)
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
   const [drag, setDrag] = useState(null)
@@ -110,10 +113,10 @@ export default function ChunkEditorDialog({ structure, template, onClose, onSave
   }
   function submit(event) {
     event.preventDefault()
-    if (!isSaving && chunks.length && (!creating || name.trim()) && Object.keys(errors).length === 0) onSave(chunks, name.trim())
+    if (!isSaving && chunks.length && (!creating || name.trim()) && Object.keys(errors).length === 0) onSave(chunks, name.trim(), colorDegree)
   }
 
-  if (editing) return <ChunkFormDialog key={editing.key} chunk={editing} chunks={chunks} onClose={() => setEditing(null)} onCommit={commit} />
+  if (editing) return <ChunkFormDialog draftKey={draftKey && draftKey + ':chunk:' + editing.key} key={editing.key} chunk={editing} chunks={chunks} onClose={() => setEditing(null)} onCommit={commit} />
   if (showSuggestions) return <ChunkSuggestionDialog structureId={structure.id} chunks={chunks} onApply={applySuggestions} onClose={() => setShowSuggestions(false)} />
   if (confirmReset) return <Modal title="Reset chunks?" titleClassName="m-0 text-xl font-semibold" onClose={() => setConfirmReset(false)} className="max-w-md">
     <p className="mt-3 text-sm text-muted">Restore the default chunks and times for {template.name}. When you save, tasks in removed chunks will become unassigned.</p>
@@ -135,6 +138,17 @@ export default function ChunkEditorDialog({ structure, template, onClose, onSave
         <input required maxLength={255} value={name} onChange={(event) => setName(event.target.value)} disabled={isSaving}
           className="mt-1 block w-full rounded-lg border border-soft px-3 py-2 text-sm font-normal" />
       </label>}
+      {creating && <fieldset className="mb-4" disabled={isSaving}>
+        <legend className="mb-2 text-xs font-semibold">Rhythm color</legend>
+        <div className="flex flex-wrap gap-2">
+          {[null, ...degreeNames.keys()].map((degree) => <button type="button" key={degree ?? 'auto'}
+            aria-pressed={colorDegree === degree} onClick={() => setColorDegree(degree)}
+            className="rounded-full border border-soft px-3 py-1.5 text-xs aria-pressed:border-current aria-pressed:font-semibold"
+            style={rhythmColor({ colorDegree: degree })}>
+            {degree === null ? 'Automatic' : degreeNames[degree]}
+          </button>)}
+        </div>
+      </fieldset>}
       <p id="chunk-reorder-help" className="sr-only">Drag to reorder, or use the arrow keys. Use Home or End to move to the first or last position.</p>
       <p role="status" className="sr-only">{announcement}</p>
       <div className="grid items-start gap-3 sm:grid-cols-2">
@@ -192,7 +206,10 @@ export default function ChunkEditorDialog({ structure, template, onClose, onSave
       <Pagination {...controls} label="Chunk cards" />
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-soft pt-4">
         <div className="flex flex-wrap gap-1">
-          <button type="button" onClick={onClose} disabled={isSaving} className="min-h-10 rounded-lg px-3 text-xs text-muted hover:bg-[var(--theme-tint)] disabled:opacity-50">Cancel</button>
+          <button type="button" onClick={onClose} disabled={isSaving}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-xs text-muted hover:bg-[var(--theme-tint)] disabled:opacity-50">
+            <Icon name="left" size={14} /> Back to rhythms
+          </button>
           {template && <button type="button" onClick={() => setConfirmReset(true)} disabled={isSaving} className="min-h-10 rounded-lg px-3 text-xs text-[var(--theme-ink)] hover:bg-[var(--theme-tint)] disabled:opacity-50">Reset to defaults</button>}
         </div>
         <div className="flex flex-wrap items-center gap-3">{changed && <span role="status" className="text-[11px] text-muted">Unsaved changes</span>}<button type="submit" disabled={isSaving || (creating && !name.trim()) || Object.keys(errors).length > 0} className="min-h-10 rounded-lg bg-[var(--primary)] px-4 text-xs font-semibold text-[var(--theme-on-primary)] hover:bg-[var(--theme-ink)] disabled:opacity-50">{isSaving ? 'Saving…' : creating ? 'Save rhythm' : 'Save changes'}</button></div>

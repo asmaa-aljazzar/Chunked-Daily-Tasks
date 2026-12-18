@@ -90,8 +90,12 @@ class RhythmSwitchController extends Controller
 
     private function outgoingTasks(User $user)
     {
-        return $user->tasks()->whereNull('completed_at')->whereIn('chunk_id',
-            $user->dayStructures()->whereKey($user->active_day_structure_id)->first()?->chunks()->select('id') ?? []);
+        $activeRhythm = $user->active_day_structure_id === null
+            ? null
+            : $user->dayStructures()->find($user->active_day_structure_id);
+
+        return $user->tasks()->whereNull('completed_at')
+            ->whereIn('chunk_id', $activeRhythm?->chunks()->select('id') ?? []);
     }
 
     private function plan(Request $request, ?User $user = null): array
@@ -102,6 +106,7 @@ class RhythmSwitchController extends Controller
             'id' => 'sometimes|required|integer|min:1',
             'template_key' => ['sometimes', 'required', Rule::in(array_keys(config('chunked.day_templates', [])))],
             'name' => 'required_without_all:id,template_key|string|max:255',
+            'color_degree' => 'sometimes|nullable|integer|min:0|max:3',
             'chunks' => 'required_without_all:id,template_key|array|list|min:1|max:30',
             'chunks.*.name' => 'required|string|max:255',
             'chunks.*.start_time' => 'nullable|date_format:H:i',
@@ -121,7 +126,7 @@ class RhythmSwitchController extends Controller
             $destination = ['name' => $template['name'], 'type' => $data['template_key']];
             $source = array_values($template['chunks']);
         } else {
-            $destination = ['name' => $data['name'], 'type' => 'custom'];
+            $destination = ['name' => $data['name'], 'type' => 'custom', 'color_degree' => $data['color_degree'] ?? null];
             $source = $data['chunks'];
             ChunkTimes::validate($source);
         }

@@ -125,12 +125,13 @@ class DayStructureController extends Controller
             ->findOrFail($day_structure);
 
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'color_degree' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:3'],
         ]);
 
         $rhythm->update($data);
 
-        return response()->json($rhythm);
+        return response()->json($rhythm->load('chunks'));
     }
 
     /**

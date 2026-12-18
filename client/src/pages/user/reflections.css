@@ -251,15 +251,10 @@
 .reflection-book-spread { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .reflection-book-spread > .reflection-paper:first-child { border-start-end-radius: 0; border-end-end-radius: 0; }
 .reflection-facing { --binding-width: .8rem; cursor: default; border-start-start-radius: 0; border-end-start-radius: 0; overflow-wrap: anywhere; }
+.reflection-paper[data-can-edit="true"] { cursor: pointer; }
 .reflection-facing p { margin: 0; white-space: pre-wrap; }
 .reflection-facing .reflection-bold { font-weight: 700; }
 .reflection-facing button.reflection-facing-title { font-family: inherit; font-size: 1.35em; font-weight: 700; padding: 0; text-align: start; align-self: start; color: inherit; }
-@media (prefers-reduced-motion: no-preference) {
-  .reflection-turn-forward { animation: reflection-quick-turn .19s ease-out both; }
-  .reflection-turn-back { animation: reflection-quick-back .19s ease-out both; }
-}
-@keyframes reflection-quick-turn { from { transform: rotateY(-12deg); opacity: .8; } to { transform: rotateY(0); opacity: 1; } }
-@keyframes reflection-quick-back { from { transform: rotateY(12deg); opacity: .8; } to { transform: rotateY(0); opacity: 1; } }
 @media (max-width: 44rem) {
   .reflection-book-spread .reflection-paper { padding-inline-end: .45rem; }
   .reflection-book-spread .reflection-title { font-size: 1.1em; }
@@ -368,31 +363,26 @@
 @media (prefers-reduced-motion: no-preference) {
   .reflection-turn-layer {
     display: block; position: absolute; z-index: 5; pointer-events: none;
-    inset: 0; border-radius: inherit; overflow: clip; perspective: 1100px;
+    inset: 0; border-radius: inherit; overflow: clip; contain: strict; background: var(--desk-paper);
   }
   .reflection-turn-layer .reflection-turn-sheet {
     position: absolute; inset: 0; min-height: 0; overflow: hidden; border-radius: inherit;
     transform-origin: left center; background-color: var(--desk-paper);
     box-shadow: 3px 2px 18px var(--desk-shadow);
-    animation: reflection-sheet-forward .42s cubic-bezier(.3,.12,.36,1) both;
   }
-  .reflection-turn-layer .reflection-turn-back {
-    transform-origin: right center; animation-name: reflection-sheet-backward;
+  .reflection-turn-snapshot { position: absolute; inset: 0; }
+  .reflection-book-spread .reflection-turn-snapshot { right: 50%; }
+  .reflection-book-spread .reflection-turn-snapshot > :nth-child(2) { left: 100%; right: -100%; }
+  .reflection-turn-snapshot > :nth-child(n + 2),
+  .reflection-book-spread .reflection-turn-snapshot > :nth-child(n + 3),
+  .reflection-turn-layer[data-flipping] .reflection-turn-snapshot { visibility: hidden; }
+  .reflection-book-spread .reflection-turn-layer:not([data-flipping]) .reflection-turn-snapshot > :nth-child(2) { visibility: visible; }
+  .reflection-flip-frame {
+    position: absolute; inset: 0; width: 100%; height: 100%; border: 0; visibility: hidden;
   }
-  .reflection-book-spread .reflection-turn-forward { left: 50%; }
-  .reflection-book-spread .reflection-turn-back { right: 50%; }
+  .reflection-turn-layer[data-flipping] .reflection-flip-frame { visibility: visible; }
   .reflection-turn-sheet > div { white-space: pre-wrap; overflow-wrap: anywhere; }
   .reflection-turn-sheet .reflection-bold { font-weight: 700; }
-}
-@keyframes reflection-sheet-forward {
-  0% { opacity: 1; transform: rotateY(0); }
-  64% { opacity: .95; transform: rotateY(-98deg); }
-  100% { opacity: 0; transform: rotateY(-176deg); }
-}
-@keyframes reflection-sheet-backward {
-  0% { opacity: 1; transform: rotateY(0); }
-  64% { opacity: .95; transform: rotateY(98deg); }
-  100% { opacity: 0; transform: rotateY(176deg); }
 }
 
 .reflection-paper[data-font] {
@@ -561,6 +551,7 @@
 .chunked-user-shell.app-shell:has(.reflections) .main-canvas {
   flex: 1;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior-y: contain;
   scrollbar-width: none;
@@ -588,13 +579,14 @@
 
 .reflection-book {
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   min-width: 0;
   flex: 1;
   min-height: 0;
 }
 
 .reflection-book:not(.reflection-book-spread) { grid-template-columns: minmax(0, 1fr); }
-.reflection-book > .reflection-paper { min-height: 0; min-width: 0; }
+.reflection-book > .reflection-paper { grid-row: 1; min-height: 0; min-width: 0; }
 .reflection-paper .reflection-writing textarea { min-width: 0; overflow-wrap: anywhere; }
 .reflection-writing-ink { overflow-wrap: anywhere; }
 .reflection-emoji-menu {

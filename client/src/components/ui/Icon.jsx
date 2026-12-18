@@ -22,6 +22,7 @@ const drawings = {
   undo: <path d="M9 14 4 9l5-5M4 9h10a5 5 0 0 1 0 10h-2" />,
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   play: <path d="m8 5 11 7-11 7V5Z" />,
+  pause: <path d="M9 5v14m6-14v14" />,
   stop: <rect x="6" y="6" width="12" height="12" rx="2" />,
   microphone: <><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M6 11v1a6 6 0 0 0 12 0v-1m-6 7v3m-3 0h6" /></>,
   plus: <path d="M12 5v14M5 12h14" />,

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Navigate, Outlet, useNavigate } from 'react-router'
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { useDispatch, useSelector } from 'react-redux'
 import { Toaster, toast } from 'sonner'
 import api from '../../api'
@@ -12,6 +12,7 @@ import NavigationGrip from '../../components/user/NavigationGrip'
 import ActivityStreak from '../../components/user/ActivityStreak'
 import { clearSessionUser } from '../../features/auth/authSlice'
 import { ThemeProvider, useTheme } from '../../features/theme/ThemeContext'
+import { BirthdayProvider, useBirthday } from '../../features/birthday/BirthdayProvider'
 import useSoundEffects from '../../hooks/useSoundEffects'
 import useActivityStreak from '../../hooks/useActivityStreak'
 import CompletionConfetti from '../../components/user/CompletionConfetti'
@@ -30,12 +31,14 @@ function primaryForeground(hex) {
 export default function UserLayout() {
   const { status, user } = useSelector((state) => state.auth)
   return <ThemeProvider key={user?.id ?? 'guest'} user={user}>
-    <UserWorkspace status={status} user={user} />
+    <BirthdayProvider user={user}><UserWorkspace status={status} user={user} /></BirthdayProvider>
   </ThemeProvider>
 }
 
 function UserWorkspace({ status, user }) {
+  const { profile: birthdayProfile } = useBirthday()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const dispatch = useDispatch()
   const signingOut = useRef(false)
   const [signOutError, setSignOutError] = useState(false)
@@ -194,7 +197,7 @@ function UserWorkspace({ status, user }) {
 
   if (status === 'checking' || status === 'idle') return <SessionStatus />
   if (status === 'error') return <SessionStatus failed />
-  if (!user) return <Navigate to="/login" replace />
+  if (!user) return <Navigate to="/login" replace state={{ focusInvite: pathname }} />
   if (!user.email_verified_at) return <Navigate to="/login" replace />
 
   const languageIndicator = <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted" aria-label="Language: English">
@@ -224,7 +227,7 @@ function UserWorkspace({ status, user }) {
     ]} />
 
   return (
-    <div className="chunked-user-shell app-shell grain flex" data-theme-mode={themeMode}>
+    <div className="chunked-user-shell app-shell grain flex" data-theme-mode={themeMode} data-birthday-mode={birthdayProfile?.mode || undefined}>
       <Toaster position="bottom-right" toastOptions={{ className: 'surface border-soft rounded-xl' }} />
       <CompletionConfetti celebration={celebration} />
       {!horizontal && collapsed && <>

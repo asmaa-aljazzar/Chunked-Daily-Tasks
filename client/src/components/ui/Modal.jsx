@@ -27,13 +27,16 @@ function animateExit(backdrop) {
     shell.append(snapshot)
     document.body.append(shell)
     if (panel?.firstElementChild) panel.firstElementChild.scrollTop = scrollTop
-    panel?.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-12px)' }], exitTiming)
+    const drawer = panel?.classList.contains('focus-media__drawer')
+    panel?.animate(drawer
+      ? [{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }]
+      : [{ transform: 'translateY(0)' }, { transform: 'translateY(-12px)' }], exitTiming)
     snapshot.animate([{ opacity: 1 }, { opacity: 0 }], exitTiming).finished
       .then(() => shell.remove(), () => shell.remove())
   })
 }
 
-export default function Modal({ eyebrow, title, titleAside, mascot = <SproutMascot />, titleClassName = 'mt-2 text-3xl font-normal text-[var(--theme-text,#253a30)]', onClose, children, className = '', rightInset }) {
+export default function Modal({ eyebrow, title, titleAside, mascot = <SproutMascot />, titleClassName = 'mt-2 text-3xl font-normal text-[var(--theme-text,#253a30)]', onClose, children, footer, className = '', rightInset }) {
   const titleId = useId()
   const dialogRef = useRef(null)
   const backdropRef = useRef(null)
@@ -98,6 +101,7 @@ export default function Modal({ eyebrow, title, titleAside, mascot = <SproutMasc
         </div>
         {children}
         </div>
+        {footer && <footer className="shrink-0 border-t border-soft px-3 py-3 sm:px-5">{footer}</footer>}
       </section>
     </div>
     </div>,

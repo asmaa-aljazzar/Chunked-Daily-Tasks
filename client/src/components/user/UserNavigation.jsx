@@ -7,7 +7,7 @@ const navigation = [
   { label: 'Goals', icon: 'goals', href: '/goals' },
   { label: 'Habits', icon: 'repeat', href: '/habits' },
   { label: 'Reflections', icon: 'book', href: '/reflections' },
-  { label: 'Focus Room', detail: 'Current chunk', icon: 'play' },
+  { label: 'Focus Room', detail: 'Current chunk', icon: 'play', href: '/focus-room' },
 ]
 
 export default function UserNavigation({ onNavigate, horizontal = false }) {

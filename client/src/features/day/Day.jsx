@@ -1,3 +1,4 @@
+import { clearModalDraft, modalDraftKey, useModalDraft } from '../../hooks/useModalDraft'
 import offerTaskUndo from './offerTaskUndo'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector, useStore } from 'react-redux'
@@ -24,7 +25,7 @@ import { fetchHabits } from '../habits/habitsSlice'
 import { habitOccurs, habitProgress } from '../habits/habitTracking'
 import { localDateKey, readDateKey, shiftedDate } from './dayData'
 import { chunkAtTime } from './chunkTimes'
-import { chooseDayStructure, clearDayMutationError, deleteDayRhythm, deleteDayTask, fetchDay, reviewDayTasks, updateDayOrder, saveDayTask, saveDayChunks, selectCachedDay, setDayTaskCompletion, setTaskChecklistCompletion } from './daySlice'
+import { chooseDayStructure, clearDayMutationError, deleteDayRhythm, deleteDayTask, fetchDay, reviewDayTasks, updateDayOrder, saveDayTask, saveDayChunks, saveRhythmColor, selectCachedDay, setDayTaskCompletion, setTaskChecklistCompletion } from './daySlice'
 import { loadRhythmTemplates } from './dayApi'
 import useCurrentChunk from './hooks/useCurrentChunk'
 
@@ -54,6 +55,8 @@ export default function Day() {
   const { celebrateActivity, celebrateTask, celebrateDay, playSound, playCheckSound, activity, navPosition = 'sidebar' } = useOutletContext()
   const { activeDayStructure, dayStructures, tasks, overdueDate, overdueTasks, unscheduledTasks, loadedDate, initialized, tasksStatus, error, mutationStatus, mutationError, pendingCompletions } = useSelector((state) => state.day)
   const userId = useSelector((state) => state.auth.user?.id)
+  const taskDraftKey = modalDraftKey(userId, 'day-task')
+  const rhythmDraftKey = modalDraftKey(userId, 'rhythm')
   const dismissalKey = `chunked:overdue-dismissal:${userId}`
   const [dismissal, setDismissal] = useState(() => readDismissal(dismissalKey))
   const chunks = activeDayStructure?.chunks ?? empty
@@ -69,10 +72,10 @@ export default function Day() {
   const isToday = selectedDate === today
   const refresh = isToday ? now : null
   const [focusChunkId, setFocusChunkId] = useState(null)
-  const [showAdd, setShowAdd] = useState(false)
+  const [showAdd, setShowAdd] = useModalDraft(taskDraftKey, 'showAdd', false)
   const [chunksCollapsed, setChunksCollapsed] = useState(false)
-  const [editingTask, setEditingTask] = useState(null)
-  const [taskFormChunkId, setTaskFormChunkId] = useState(null)
+  const [editingTask, setEditingTask] = useModalDraft(taskDraftKey, 'editingTask', null)
+  const [taskFormChunkId, setTaskFormChunkId] = useModalDraft(taskDraftKey, 'taskFormChunkId', null)
   const [reviewTask, setReviewTask] = useState(null)
   const [otherReview, setOtherReview] = useState(null)
   const showingOverdueReview = isToday && searchParams.get('review') === 'overdue'
@@ -80,11 +83,11 @@ export default function Day() {
   const [rhythmTemplates, setRhythmTemplates] = useState(empty)
   const [rhythmTemplatesError, setRhythmTemplatesError] = useState(false)
   const [completionError, setCompletionError] = useState(null)
-  const [showRhythms, setShowRhythms] = useState(false)
   const [rhythmSwitch, setRhythmSwitch] = useState(null)
-  const [editingRhythmId, setEditingRhythmId] = useState(null)
+  const [editingRhythmId, setEditingRhythmId] = useModalDraft(rhythmDraftKey, 'editingRhythmId', null)
   const [suggestingRhythm, setSuggestingRhythm] = useState(false)
-  const [newRhythmDraft, setNewRhythmDraft] = useState(null)
+  const [newRhythmDraft, setNewRhythmDraft] = useModalDraft(rhythmDraftKey, 'newRhythmDraft', null)
+  const [showRhythms, setShowRhythms] = useState(() => Boolean(editingRhythmId || newRhythmDraft))
   const editingRhythm = newRhythmDraft ?? dayStructures.find(({ id }) => id === editingRhythmId)
   const editingTemplate = editingRhythm && rhythmTemplates.find((template) =>
     template.key === editingRhythm.type || (editingRhythm.type === 'custom' && template.name === editingRhythm.name))
@@ -224,23 +227,24 @@ export default function Day() {
     if (saveDayTask.fulfilled.match(result)) setReviewTask(null)
   }
 
-  async function saveChunks(chunksToSave, name) {
+  async function saveChunks(chunksToSave, name, colorDegree) {
     if (newRhythmDraft) {
       const chunks = chunksToSave.map((chunk) => ({
         name: chunk.name.trim(), start_time: chunk.startTime || null, end_time: chunk.endTime || null,
       }))
-      setNewRhythmDraft({ ...newRhythmDraft, name, chunks: chunksToSave })
+      setNewRhythmDraft({ ...newRhythmDraft, name, colorDegree, chunks: chunksToSave })
       dispatch(clearDayMutationError())
-      setRhythmSwitch({ name, chunks })
+      setRhythmSwitch({ name, chunks, color_degree: colorDegree })
       return
     }
     const result = await dispatch(saveDayChunks({ structureId: editingRhythm.id, chunks: chunksToSave }))
-    if (saveDayChunks.fulfilled.match(result)) setEditingRhythmId(null)
+    if (saveDayChunks.fulfilled.match(result)) closeChunkEditor()
   }
 
   function closeChunkEditor() {
     if (isSaving) return
     setEditingRhythmId(null)
+    clearModalDraft(rhythmDraftKey && rhythmDraftKey + ':fields')
     setNewRhythmDraft(null)
     dispatch(clearDayMutationError())
   }
@@ -260,6 +264,7 @@ export default function Day() {
 
   function closeTaskForm() {
     if (isSaving) return
+    clearModalDraft(taskDraftKey && taskDraftKey + ':fields')
     setShowAdd(false)
     setEditingTask(null)
     dispatch(clearDayMutationError())
@@ -275,14 +280,17 @@ export default function Day() {
     setCompletionError(null)
     if (!completedAt) setCelebration(null)
     const request = dispatch(setDayTaskCompletion({ id: task.id, completedAt, plannedDate: moveToToday ? today : undefined }))
-    if (completedAt && store.getState().day.pendingCompletions[task.id]?.requestId === request.requestId) celebrateTask(origin)
+    if (completedAt && store.getState().day.pendingCompletions[task.id]?.requestId === request.requestId) {
+      celebrateTask(origin)
+      shineTask(task.id)
+      setSproutReaction({ date: moveToToday ? today : task.plannedDate, id: request.requestId, mood: 'happy' })
+    }
     const result = await request
     if (setDayTaskCompletion.rejected.match(result) && !result.meta.condition) {
       setCompletionError(result.payload?.message ?? 'Could not update task completion. Try again.')
     }
     if (!setDayTaskCompletion.fulfilled.match(result) || !completedAt) return
     const date = result.payload.plannedDate
-    shineTask(task.id)
     celebrateActivity(date, activity?.completed_today)
 
     if (moveToToday) {
@@ -296,8 +304,8 @@ export default function Day() {
     if (day.loadedDate !== date) return
 
     const allDone = day.tasks.length > 0 && day.tasks.every((item) => item.completedAt && !day.pendingCompletions[item.id])
-    setSproutReaction({ date, id: result.meta.requestId, mood: allDone ? 'party' : 'happy' })
     if (allDone) {
+      setSproutReaction({ date, id: result.meta.requestId, mood: 'party' })
       setCelebration({ date, id: result.meta.requestId })
       if (date === today) celebrateDay()
     }
@@ -308,7 +316,13 @@ export default function Day() {
       taskId: task.id, itemId: checklistItem.id, completed,
       completedAt: completed ? new Date().toISOString() : null,
     }))
-    if (completed && store.getState().day.pendingCompletions[task.id]?.steps?.[checklistItem.id]?.requestId === request.requestId) celebrateTask(origin)
+    if (completed && store.getState().day.pendingCompletions[task.id]?.steps?.[checklistItem.id]?.requestId === request.requestId) {
+      celebrateTask(origin)
+      if (task.checklistItems.every((item) => item.id === checklistItem.id || item.completedAt)) {
+        shineTask(task.id)
+        setSproutReaction({ date: task.plannedDate, id: request.requestId, mood: 'happy' })
+      }
+    }
     const result = await request
     if (!setTaskChecklistCompletion.fulfilled.match(result)) {
       if (!result.meta.condition) toast.error(result.payload?.message ?? 'Could not save this step. Try again.')
@@ -316,13 +330,12 @@ export default function Day() {
     }
     const updatedTask = result.payload
     if (completed && updatedTask.completedAt && !store.getState().day.pendingCompletions[task.id]) {
-      shineTask(task.id)
       celebrateActivity(updatedTask.plannedDate, activity?.completed_today)
       const currentDay = store.getState().day
       if (currentDay.loadedDate !== updatedTask.plannedDate) return
       const allDone = currentDay.tasks.length > 0 && currentDay.tasks.every((item) => item.completedAt && !currentDay.pendingCompletions[item.id])
-      setSproutReaction({ date: updatedTask.plannedDate, id: result.meta.requestId, mood: allDone ? 'party' : 'happy' })
       if (allDone) {
+        setSproutReaction({ date: updatedTask.plannedDate, id: result.meta.requestId, mood: 'party' })
         setCelebration({ date: updatedTask.plannedDate, id: result.meta.requestId })
         if (updatedTask.plannedDate === today) celebrateDay()
       }
@@ -355,6 +368,7 @@ export default function Day() {
   async function saveTask(task) {
     const result = await dispatch(saveDayTask(task))
     if (saveDayTask.fulfilled.match(result)) {
+      clearModalDraft(taskDraftKey && taskDraftKey + ':fields')
       setShowAdd(false)
       setEditingTask(null)
     }
@@ -449,7 +463,7 @@ export default function Day() {
           onClick={() => dispatch(fetchHabits(selectedMonth))} className="underline">Retry</button></p>}
         <div className={`grid items-stretch gap-4 ${chunksCollapsed ? 'lg:grid-cols-[minmax(0,1fr)_3.5rem]' : 'lg:grid-cols-[minmax(0,1fr)_290px]'}`}>
           <aside className="min-w-0 lg:col-start-2 lg:row-start-1">
-            <DayChunkSelector key={activeDayStructure?.id ?? 'none'} rhythmName={activeDayStructure?.name} chunks={chunks} tasks={[...todayTasks, ...dayHabits]}
+            <DayChunkSelector key={activeDayStructure?.id ?? 'none'} rhythm={activeDayStructure} chunks={chunks} tasks={[...todayTasks, ...dayHabits]}
               focusChunkId={showingUnassigned || showingAll ? undefined : focusChunk?.id} currentChunkId={isToday ? currentChunk?.id : undefined}
               onSelect={selectChunk} loading={tasksLoading} initialized={initialized} onEdit={initialized ? openRhythms : undefined}
               collapsed={chunksCollapsed} onToggleCollapsed={() => setChunksCollapsed((value) => !value)}
@@ -486,7 +500,7 @@ export default function Day() {
         </div>
       </section>
 
-      {(showAdd || editingTask) && <TaskDialog key={editingTask?.id ?? 'new-task'} chunks={chunks} date={selectedDate} task={editingTask} initialChunkId={taskFormChunkId} onClose={closeTaskForm} onSave={saveTask} isSaving={isSaving} error={mutationError} />}
+      {(showAdd || editingTask) && <TaskDialog draftKey={taskDraftKey && taskDraftKey + ':fields'} key={editingTask?.id ?? 'new-task'} chunks={chunks} date={selectedDate} task={editingTask} initialChunkId={taskFormChunkId} onClose={closeTaskForm} onSave={saveTask} isSaving={isSaving} error={mutationError} />}
       {futureTaskPrompt && <Modal title="Move task to today?" titleClassName="text-xl font-semibold" className="max-w-md"
         onClose={closeFutureTaskPrompt}>
         <p className="mt-3 text-sm text-muted">Move <strong>{futureTaskPrompt.title}</strong> to today, keep its chunk, and mark it complete?</p>
@@ -498,7 +512,7 @@ export default function Day() {
         </div>
       </Modal>}
       <TaskReviewDialog key={reviewTask?.id ?? 'no-task-review'} task={reviewTask} chunks={chunks} onClose={closeReview} onMove={moveTask} onRemove={removeTask} onUnassign={(task) => moveTask(task, null)} onApplySuggestion={(suggestion) => applyTaskSuggestion(reviewTask, suggestion)} onTogglePin={togglePin} isSaving={isSaving} error={mutationError} />
-      {editingRhythm && !rhythmSwitch && <ChunkEditorDialog key={editingRhythm.id ?? 'new-rhythm'} structure={editingRhythm} template={editingTemplate} onClose={closeChunkEditor} onSave={saveChunks} isSaving={isSaving} error={mutationError} />}
+      {editingRhythm && !rhythmSwitch && <ChunkEditorDialog draftKey={rhythmDraftKey && rhythmDraftKey + ':fields'} key={editingRhythm.id ?? 'new-rhythm'} structure={editingRhythm} template={editingTemplate} onClose={closeChunkEditor} onSave={saveChunks} isSaving={isSaving} error={mutationError} />}
       {suggestingRhythm && <ChunkSuggestionDialog chunks={empty} onClose={() => setSuggestingRhythm(false)} onApply={(chosen) => {
         setNewRhythmDraft({ id: null, name: '', chunks: chosen })
         setSuggestingRhythm(false)
@@ -509,7 +523,6 @@ export default function Day() {
         onClearError={() => dispatch(clearDayMutationError())}
         onSuggest={() => { dispatch(clearDayMutationError()); setSuggestingRhythm(true) }}
         onCreate={() => {
-          setShowRhythms(false)
           setNewRhythmDraft({ id: null, name: '', chunks: [] })
           dispatch(clearDayMutationError())
         }}
@@ -517,6 +530,7 @@ export default function Day() {
           dispatch(clearDayMutationError())
           setRhythmSwitch(choice.templateKey ? { template_key: choice.templateKey } : { id: choice.id })
         }}
+        onColor={(id, degree) => dispatch(saveRhythmColor({ id, degree }))}
         onEdit={(id) => { dispatch(clearDayMutationError()); setEditingRhythmId(id) }}
         onClose={() => { setShowRhythms(false); dispatch(clearDayMutationError()) }} />}
       {rhythmSwitch && <RhythmSwitchDialog choice={rhythmSwitch} saving={isSaving} saveError={mutationError}
@@ -526,6 +540,7 @@ export default function Day() {
           if (chooseDayStructure.fulfilled.match(result)) {
             setRhythmSwitch(null)
             setShowRhythms(false)
+            clearModalDraft(rhythmDraftKey && rhythmDraftKey + ':fields')
             setNewRhythmDraft(null)
           }
         }} />}

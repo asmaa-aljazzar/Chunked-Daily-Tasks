@@ -89,11 +89,11 @@ export default function DropdownMenu({ label, items, portal = false, portalScope
         <Icon name={icon} size={16} />
       </button>)}
     </div>}
-    {items.map((item) => <button key={item.label} type="button" role="menuitem" disabled={item.disabled} onClick={() => {
+    {items.map((item) => <button key={item.label} type="button" role="menuitem" disabled={item.disabled} style={item.style} onClick={() => {
       triggerRef.current?.focus({ preventScroll: true })
       setOpen(false)
       item.onSelect()
-    }} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs disabled:opacity-50 ${item.danger ? 'text-[var(--theme-danger,#a34f43)] hover:bg-[var(--theme-danger-tint,#f6e9e4)] focus:bg-[var(--theme-danger-tint,#f6e9e4)]' : 'text-[var(--theme-text,#253a30)] hover:bg-[var(--theme-tint,#eeeee5)] focus:bg-[var(--theme-tint,#eeeee5)]'}`}>
+    }} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs disabled:opacity-50 ${item.style ? 'hover:ring-1 focus-visible:ring-2 ring-inset ring-[var(--primary)]' : ''} ${item.danger ? 'text-[var(--theme-danger,#a34f43)] hover:bg-[var(--theme-danger-tint,#f6e9e4)] focus:bg-[var(--theme-danger-tint,#f6e9e4)]' : 'text-[var(--theme-text,#253a30)] hover:bg-[var(--theme-tint,#eeeee5)] focus:bg-[var(--theme-tint,#eeeee5)]'}`}>
       {item.icon && <Icon name={item.icon} size={13} />}{item.label}
     </button>)}
   </div>

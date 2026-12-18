@@ -8,6 +8,7 @@ import { fetchDay } from '../../features/day/daySlice'
 import { localDateKey } from '../../features/day/dayData'
 import { fetchGoals } from '../../features/goals/goalsSlice'
 import { fetchHabits } from '../../features/habits/habitsSlice'
+import FocusAnalytics from '../../features/focus/FocusAnalytics'
 
 const links = [
   { to: '/day', label: 'Plan your day', detail: 'See today’s tasks and rhythm.' },
@@ -66,6 +67,7 @@ export default function Dashboard() {
         <p className="mb-0 mt-2 text-2xl font-semibold tabular-nums"><CountUp value={activeGoals} /></p>
       </article>
     </section>
+    <FocusAnalytics />
     <section aria-label="Get started" className="mt-6 grid gap-3 sm:grid-cols-3">
       {links.map(({ to, label, detail }) => <Link key={to} to={to} className="rounded-2xl border border-soft bg-[var(--theme-surface)] p-4 text-inherit no-underline transition-colors hover:bg-[var(--theme-tint)]">
         <h2 className="m-0 text-sm font-semibold">{label}</h2>

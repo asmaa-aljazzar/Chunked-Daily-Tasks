@@ -28,6 +28,15 @@ export const saveDayChunks = createAsyncThunk('day/saveChunks', async ({ structu
   }
 }, { condition: (_, { getState }) => getState().day.mutationStatus !== 'loading' })
 
+export const saveRhythmColor = createAsyncThunk('day/saveRhythmColor', async ({ id, degree }, { signal, rejectWithValue }) => {
+  try {
+    const { data } = await api.patch(`/api/day-structures/${id}`, { color_degree: degree }, { signal })
+    return toDayStructure(data)
+  } catch (error) {
+    return rejectWithValue(dayRequestError(error, 'Could not save the rhythm color.'))
+  }
+}, { condition: (_, { getState }) => getState().day.mutationStatus !== 'loading' })
+
 // Task completion has its own per-task pending state, separate from form saves.
 export const setDayTaskCompletion = createAsyncThunk('day/setTaskCompletion', async ({ id, completedAt, plannedDate }, { signal, rejectWithValue }) => {
   try {
@@ -299,6 +308,11 @@ const daySlice = createSlice({
         if (state.activeDayStructure?.id === action.payload.structure.id) state.activeDayStructure = action.payload.structure
         unassignRemovedChunks(state, action.payload.removedIds)
       })
+      .addCase(saveRhythmColor.fulfilled, (state, action) => {
+        if (state.mutationRequestId !== action.meta.requestId) return
+        syncRhythm(state, action.payload)
+        if (state.activeDayStructure?.id === action.payload.id) state.activeDayStructure = action.payload
+      })
       .addCase(deleteDayRhythm.fulfilled, (state, action) => {
         if (state.mutationRequestId !== action.meta.requestId) return
         const rhythm = state.dayStructures.find(({ id }) => id === action.payload)
@@ -307,7 +321,7 @@ const daySlice = createSlice({
         if (rhythm) unassignRemovedChunks(state, rhythm.chunks.map(({ id }) => id))
       })
 
-    for (const thunk of [saveDayTask, deleteDayTask, reviewDayTasks, updateDayOrder, chooseDayStructure, saveDayChunks, deleteDayRhythm]) {
+    for (const thunk of [saveDayTask, deleteDayTask, reviewDayTasks, updateDayOrder, chooseDayStructure, saveDayChunks, saveRhythmColor, deleteDayRhythm]) {
       builder.addMatcher(thunk.pending.match, (state, action) => {
         state.mutationStatus = 'loading'
         state.mutationError = null

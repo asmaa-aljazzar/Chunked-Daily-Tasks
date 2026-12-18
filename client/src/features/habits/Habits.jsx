@@ -1,3 +1,4 @@
+import { clearModalDraft, modalDraftKey, useModalDraft } from '../../hooks/useModalDraft'
 import CountUp from '../../components/ui/CountUp'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector, useStore } from 'react-redux'
@@ -57,7 +58,8 @@ export default function Habits() {
   }, [dispatch, store, userId])
   const [period, setPeriod] = useState('month')
   const [browsedDate, setBrowsedDate] = useState(null)
-  const [editor, setEditor] = useState(null)
+  const draftKey = modalDraftKey(userId, 'habit')
+  const [editor, setEditor] = useModalDraft(draftKey, 'editor', null)
   const [log, setLog] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deletingHabit, setDeletingHabit] = useState(false)
@@ -317,8 +319,8 @@ export default function Habits() {
       </ul>
       <Pagination {...archivedList.controls} label="Archived habits" />
     </details>}
-    {editor && <HabitDialog key={editor.id ?? 'new'} habit={editor === 'new' ? null : editor} chunks={chunks} busy={busy || Boolean(checkIns[editor.id])}
-      period={period} focusGoal={showHabitGoals} onClose={() => setEditor(null)} />}
+    {editor && <HabitDialog draftKey={draftKey && draftKey + ':fields'} key={editor.id ?? 'new'} habit={editor === 'new' ? null : editor} chunks={chunks} busy={busy || Boolean(checkIns[editor.id])}
+      period={period} focusGoal={showHabitGoals} onClose={() => { clearModalDraft(draftKey && draftKey + ':fields'); setEditor(null) }} />}
     {logHabit && <HabitProgressDialog key={`${log.id}-${log.date}`} habit={logHabit} date={log.date} busy={busy || Boolean(checkIns[log.id])}
       onClose={() => setLog(null)} onRecord={(progress) => celebrateHabit(progress, log.origin)} />}
     {showFreeze && freezeDate === today && <Modal title={freezeUsedToday ? 'Undo today’s freeze?' : canFreeze && freezeChoices.length ? 'Use freeze for today' : 'Habit freezes'}

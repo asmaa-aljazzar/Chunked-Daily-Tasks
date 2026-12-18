@@ -1,12 +1,12 @@
-import { useState } from 'react'
+import { clearModalDraft, useModalDraft } from '../../../hooks/useModalDraft'
 import Modal from '../../../components/ui/Modal'
 import TextField from '../../../components/ui/TextField'
 import { chunkTimeErrors } from '../chunkTimes'
 
-export default function ChunkFormDialog({ chunk, chunks, onClose, onCommit }) {
-  const [name, setName] = useState(chunk.name)
-  const [startTime, setStartTime] = useState(chunk.startTime)
-  const [endTime, setEndTime] = useState(chunk.endTime)
+export default function ChunkFormDialog({ draftKey, chunk, chunks, onClose, onCommit }) {
+  const [name, setName] = useModalDraft(draftKey, 'name', chunk.name)
+  const [startTime, setStartTime] = useModalDraft(draftKey, 'startTime', chunk.startTime)
+  const [endTime, setEndTime] = useModalDraft(draftKey, 'endTime', chunk.endTime)
   const isNew = !chunks.some((item) => item.key === chunk.key)
   const candidate = { ...chunk, name: name.trim(), startTime, endTime }
   const proposed = isNew ? [...chunks, candidate] : chunks.map((item) => item.key === chunk.key ? candidate : item)
@@ -16,10 +16,16 @@ export default function ChunkFormDialog({ chunk, chunks, onClose, onCommit }) {
   function submit(event) {
     event.preventDefault()
     if (!candidate.name || timeError) return
+    clearModalDraft(draftKey)
     onCommit(candidate)
   }
 
-  return <Modal title={isNew ? 'Add chunk' : 'Edit chunk'} titleClassName="m-0 text-xl font-semibold" onClose={onClose} className="max-w-md">
+  function discard() {
+    clearModalDraft(draftKey)
+    onClose()
+  }
+
+  return <Modal title={isNew ? 'Add chunk' : 'Edit chunk'} titleClassName="m-0 text-xl font-semibold" onClose={discard} className="max-w-md">
     <form onSubmit={submit} className="mt-5 space-y-4">
       <TextField label="Name" value={name} maxLength={255} required autoFocus onChange={(event) => setName(event.target.value)} />
       <details>
@@ -32,7 +38,7 @@ export default function ChunkFormDialog({ chunk, chunks, onClose, onCommit }) {
       </details>
       {timeError && <p role="alert" className="text-xs text-[var(--theme-danger)]">{timeError}</p>}
       <div className="flex items-center justify-between gap-3 border-t border-soft pt-3">
-        <button type="button" onClick={onClose} className="min-h-10 rounded-lg px-3 text-xs text-muted hover:bg-[var(--theme-tint)]">Cancel</button>
+        <button type="button" onClick={discard} className="min-h-10 rounded-lg px-3 text-xs text-muted hover:bg-[var(--theme-tint)]">Cancel</button>
         <button type="submit" disabled={!name.trim() || Boolean(timeError)} className="min-h-10 rounded-lg bg-[var(--primary)] px-4 text-xs font-semibold text-[var(--theme-on-primary)] hover:bg-[var(--theme-ink)] disabled:opacity-50">{isNew ? 'Add to list' : 'Update list'}</button>
       </div>
     </form>

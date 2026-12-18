@@ -1,3 +1,4 @@
+import { rhythmColor } from '../rhythmColors'
 import Icon from '../../../components/ui/Icon'
 import CountUp from '../../../components/ui/CountUp'
 import usePagination from '../../../hooks/usePagination'
@@ -18,7 +19,7 @@ function CompletionCount({ tasks, loading }) {
   </span>
 }
 
-export default function DayChunkSelector({ rhythmName, chunks, tasks, focusChunkId, currentChunkId, onSelect, onEdit, loading = false, initialized = true, showingUnassigned, onSelectUnassigned, showingAll, onSelectAll, collapsed, onToggleCollapsed }) {
+export default function DayChunkSelector({ rhythm, chunks, tasks, focusChunkId, currentChunkId, onSelect, onEdit, loading = false, initialized = true, showingUnassigned, onSelectUnassigned, showingAll, onSelectAll, collapsed, onToggleCollapsed }) {
   const { items: visibleChunks, controls } = usePagination(chunks, 5)
   if (collapsed) return <section aria-label="Day chunks" className="relative flex min-h-12 items-center gap-1 rounded-xl border border-soft bg-[var(--theme-surface)] p-2 lg:h-full lg:items-start">
     <div className="flex min-w-0 flex-1 items-center gap-1 lg:absolute lg:inset-2 lg:flex-col">
@@ -40,7 +41,7 @@ export default function DayChunkSelector({ rhythmName, chunks, tasks, focusChunk
   </section>
   return <section aria-busy={!initialized} className="h-full min-w-0 rounded-xl border border-soft bg-[var(--theme-surface)] p-4 sm:p-5">
     <header className="flex h-[6rem] items-center justify-between gap-3 border-b border-soft pb-3 sm:h-[4rem]">
-      <div className="min-w-0"><h3 className="m-0 text-base font-semibold">Day chunks</h3><p className="mb-0 mt-1 min-h-4 truncate text-[11px] text-muted">{initialized && <>{rhythmName && `${rhythmName} · `}<CountUp value={chunks.length} /> {chunks.length === 1 ? 'chunk' : 'chunks'}</>}</p></div>
+      <div className="min-w-0"><h3 className="m-0 text-base font-semibold">Day chunks</h3><p className="mb-0 mt-1 min-h-4 truncate text-[11px] text-muted">{initialized && <>{rhythm && <><span className="rounded-md px-1.5 py-0.5 font-semibold text-[var(--theme-text)]" style={rhythmColor(rhythm)}>{rhythm.name}</span> · </>}<CountUp value={chunks.length} /> {chunks.length === 1 ? 'chunk' : 'chunks'}</>}</p></div>
       <div className="flex shrink-0 items-center gap-1">
         <button type="button" onClick={onEdit} disabled={!onEdit} aria-label="Manage day rhythms" title="Manage day rhythms" className="rounded-lg p-1.5 text-[var(--primary)] hover:bg-[var(--theme-tint)] disabled:opacity-40"><Icon name="sliders" size={15} /></button>
         <button type="button" onClick={onToggleCollapsed} aria-label="Collapse day chunks" title="Collapse day chunks" className="rounded-lg p-1.5 hover:bg-[var(--theme-tint)]"><Icon name="right" /></button>

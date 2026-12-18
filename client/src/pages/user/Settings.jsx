@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import api from '../../api'
+import { BirthdayProfile } from '../../features/birthday/BirthdayProvider'
 import { themeFromResponse, useTheme } from '../../features/theme/ThemeContext'
 import ThemePickerDialog from '../../components/user/ThemePickerDialog'
 import ThemePalettePreview from '../../components/user/ThemePalettePreview'
@@ -86,6 +87,10 @@ export default function Settings() {
         {showThemes && <ThemePickerDialog themes={themes} themeId={themeId} mode={themeMode} saving={themeSaving || themeLoading}
           error={themeError} onClose={() => { if (!themeSaving) { setThemeLoading(false); setShowThemes(false) } }}
           onSelect={selectTheme} />}
+      </section>
+      <section className="grid gap-3 py-4">
+        <h2 className="m-0 text-sm font-semibold">Birthday</h2>
+        <BirthdayProfile />
       </section>
       <section className="py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
