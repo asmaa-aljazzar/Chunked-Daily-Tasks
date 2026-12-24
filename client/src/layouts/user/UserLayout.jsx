@@ -7,12 +7,14 @@ import Icon from '../../components/ui/Icon'
 import AiUsageIndicator from '../../components/ui/AiUsageIndicator'
 import SessionStatus from '../../components/auth/SessionStatus'
 import UserNavigation from '../../components/user/UserNavigation'
+import { sessionReviewMode } from '../../features/focus/sessionReview'
 import Wordmark from '../../components/user/Wordmark'
 import NavigationGrip from '../../components/user/NavigationGrip'
 import ActivityStreak from '../../components/user/ActivityStreak'
 import { clearSessionUser } from '../../features/auth/authSlice'
 import { ThemeProvider, useTheme } from '../../features/theme/ThemeContext'
 import { BirthdayProvider, useBirthday } from '../../features/birthday/BirthdayProvider'
+import { LocationPreferencesProvider } from '../../features/day/components/LocationPreferences'
 import useSoundEffects from '../../hooks/useSoundEffects'
 import useActivityStreak from '../../hooks/useActivityStreak'
 import CompletionConfetti from '../../components/user/CompletionConfetti'
@@ -31,7 +33,7 @@ function primaryForeground(hex) {
 export default function UserLayout() {
   const { status, user } = useSelector((state) => state.auth)
   return <ThemeProvider key={user?.id ?? 'guest'} user={user}>
-    <BirthdayProvider user={user}><UserWorkspace status={status} user={user} /></BirthdayProvider>
+    <BirthdayProvider user={user}><LocationPreferencesProvider user={user}><UserWorkspace status={status} user={user} /></LocationPreferencesProvider></BirthdayProvider>
   </ThemeProvider>
 }
 
@@ -199,6 +201,7 @@ function UserWorkspace({ status, user }) {
   if (status === 'error') return <SessionStatus failed />
   if (!user) return <Navigate to="/login" replace state={{ focusInvite: pathname }} />
   if (!user.email_verified_at) return <Navigate to="/login" replace />
+  if (sessionReviewMode && pathname !== '/focus-room' && !pathname.startsWith('/focus-room/')) return <Navigate to="/focus-room" replace />
 
   const languageIndicator = <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted" aria-label="Language: English">
     <Icon name="globe" size={13} />English
@@ -222,7 +225,7 @@ function UserWorkspace({ status, user }) {
         onSelect: () => changeThemeMode(themeMode === 'dark' ? 'light' : 'dark') },
     ]}
     items={[
-      { label: 'Settings', icon: 'settings', onSelect: () => { setEdgeOpen(false); navigate('/settings') } },
+      { label: 'Settings', icon: 'settings', disabled: sessionReviewMode, onSelect: () => { setEdgeOpen(false); navigate('/settings') } },
       { label: 'Sign out', icon: 'logout', disabled: isSigningOut, onSelect: signOut },
     ]} />
 

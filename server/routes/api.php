@@ -41,6 +41,8 @@ Route::middleware(['auth:sanctum', 'userOnly', 'verified'])->group(function () {
     Route::get('/user/themes', [\App\Http\Controllers\Settings\UserSettingController::class, 'themes']);
     Route::patch('/user/settings/theme', [\App\Http\Controllers\Settings\UserSettingController::class, 'updateTheme']);
     Route::patch('/user/settings/navigation', [\App\Http\Controllers\Settings\UserSettingController::class, 'updateNavigation']);
+    Route::get('/user/settings/local-times', [\App\Http\Controllers\Settings\LocalTimePreferenceController::class, 'show']);
+    Route::patch('/user/settings/local-times', [\App\Http\Controllers\Settings\LocalTimePreferenceController::class, 'update']);
     Route::prefix('reflections')->controller(ReflectionController::class)->group(function () {
         Route::get('/', 'index');
         Route::get('/calendar', 'calendar');

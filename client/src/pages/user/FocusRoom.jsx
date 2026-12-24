@@ -8,7 +8,8 @@ import SproutMascot from '../../components/user/SproutMascot'
 import useCurrentChunk from '../../features/day/hooks/useCurrentChunk'
 import { clearDayMutationError, fetchDay, saveDayTask, setDayTaskCompletion, setTaskChecklistCompletion } from '../../features/day/daySlice'
 import TaskDialog from '../../features/day/components/TaskDialog'
-import TaskStepCheckbox from '../../features/day/components/TaskStepCheckbox'
+import FocusTaskItem from '../../features/focus/FocusTaskItem'
+import { sessionReviewMode } from '../../features/focus/sessionReview'
 import useFocusTimer, { phases } from '../../features/focus/useFocusTimer'
 import SharedFocusRoom, { StudyTogether } from '../../features/focus/SharedFocusRoom'
 import FocusMedia from '../../features/focus/FocusMedia'
@@ -195,31 +196,18 @@ function SoloFocusRoom({ openMedia, backdrop, backdropActive, backdropColor, sou
               {chunks.map((chunk) => <option key={chunk.id} value={chunk.id}>{chunk.name}</option>)}
             </optgroup>
           </Select>
-          <Link className="whitespace-nowrap" to="/day"><Icon name="compass" size={16} /> Open Day</Link>
+          <Link className={`whitespace-nowrap ${sessionReviewMode ? 'cursor-not-allowed opacity-40' : ''}`} to="/day"
+            aria-disabled={sessionReviewMode || undefined} tabIndex={sessionReviewMode ? -1 : undefined}
+            onClick={(event) => { if (sessionReviewMode) event.preventDefault() }}><Icon name="compass" size={16} /> Open Day</Link>
         </div>
         {taskError && <p role="alert" className="text-[var(--theme-danger)]">{taskError}</p>}
         {loadError ? <p>Couldn’t load your tasks.</p>
           : visibleTasks.length > 0 ? <ul className="focus-room__tasks">{visibleTasks.map((task) => {
             const pending = pendingCompletions[task.id]
             const completed = isTaskComplete(task, pending)
-            const checklist = task.checklistItems ?? empty
-            const blocked = !completed && checklist.some((item) => !item.completedAt)
-            return <li key={task.id} className={`grid gap-1 rounded-lg px-2 py-1.5 ${shiningTaskId === task.id ? 'task-shine-once' : ''}`}
-              onAnimationEnd={(event) => {
-                if (event.target === event.currentTarget) setShiningTaskId((id) => id === task.id ? null : id)
-              }}>
-              <label className="flex items-start gap-2">
-                <TaskStepCheckbox checked={completed} disabled={mutationBusy || Boolean(pending) || blocked}
-                  onChange={(event) => saveCompletion(task, event.target.checked, event.currentTarget)} />
-                <span className={completed ? 'text-muted line-through' : undefined}>{task.title}</span>
-              </label>
-              {checklist.map((item) => <label key={item.id} className="flex items-start gap-2 ps-7 text-xs">
-                <TaskStepCheckbox checked={Boolean(pending?.steps?.[item.id] ? pending.steps[item.id].completedAt : item.completedAt)}
-                  disabled={mutationBusy || Boolean(pending)}
-                  onChange={(event) => saveCompletion(task, event.target.checked, event.currentTarget, item)} />
-                <span>{item.title}</span>
-              </label>)}
-            </li>
+            return <FocusTaskItem key={task.id} task={task} pending={pending} completed={completed} busy={mutationBusy}
+              shining={shiningTaskId === task.id} onToggle={saveCompletion}
+              onShineEnd={() => setShiningTaskId((id) => id === task.id ? null : id)} />
           })}</ul>
             : focusChunk ? <p>No tasks in this chunk.</p>
               : chunks.length === 0 && <p>No chunks available. Open Day to set up a rhythm.</p>}

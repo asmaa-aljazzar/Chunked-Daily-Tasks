@@ -118,6 +118,8 @@ export default function Reflections() {
     ? facingPage
     : null
   const canSwitchFromBlankPaper = spread && !locked && !dictating && Boolean(visibleFacingPage)
+  const canCreateRightPage = spread && !rightPage && !facingId && !locked && !dictating
+  const canCreateNextPage = !locked && !dictating && Boolean(notebook.id) && !location?.next
   const hasWriting = notebook.content.some((block) => block.text?.trim())
   const blocker = useBlocker(({ currentLocation, nextLocation }) => needsSave && currentLocation.pathname !== nextLocation.pathname)
 
@@ -393,8 +395,9 @@ export default function Reflections() {
   }
 
   function switchFromBlankPaper(event) {
-    if (event.target !== event.currentTarget || !canSwitchFromBlankPaper) return
-    openPage(visibleFacingPage.id, rightPage ? 'back' : 'forward', !rightPage, false, date, null, true)
+    if (event.target !== event.currentTarget) return
+    if (canSwitchFromBlankPaper) openPage(visibleFacingPage.id, rightPage ? 'back' : 'forward', !rightPage, false, date, null, true)
+    else if (event.currentTarget.classList.contains('reflection-facing') && canCreateRightPage) openPage(null, 'forward', true)
   }
 
   async function changeMode(value) {
@@ -645,11 +648,11 @@ export default function Reflections() {
 
             </div>
             {spread && <div className="reflection-paper reflection-facing"
-              data-can-edit={canSwitchFromBlankPaper}
+              data-can-edit={canSwitchFromBlankPaper || canCreateRightPage}
               onClick={switchFromBlankPaper}
               data-font={visibleFacingPage?.font}
               style={paperStyle(visibleFacingPage)}>
-              {!facingId && !rightPage && <button type="button" disabled={locked || dictating} onClick={() => openPage(null, '', true)}>Write on this page</button>}
+              {!facingId && !rightPage && <button type="button" disabled={locked || dictating} onClick={() => openPage(null, 'forward', true)}>Write on this page</button>}
               {visibleFacingPage && <>
                 <button type="button" className="reflection-facing-title" onClick={() => openPage(facingId, '', !rightPage)} disabled={locked || dictating}
                   aria-label={`Edit facing page: ${facingPage.title || 'Untitled page'}`}><ReflectionInk text={facingPage.title || 'Untitled page'} ranges={facingPage.title_ink} /></button>
@@ -665,10 +668,12 @@ export default function Reflections() {
                     <Icon name="left" size={18} strokeWidth={3} />
                   </button>
                   <button type="button" className="reflection-book-next" aria-label="Next page" title="Next page"
-                    disabled={locked || dictating || !notebook.id || !location?.next || (spread && !rightPage && location.position + 1 >= location.total)}
+                    disabled={locked || dictating || (!canCreateRightPage && !canCreateNextPage && (!notebook.id || !location?.next || (spread && !rightPage && location.position + 1 >= location.total)))}
                     onClick={() => {
-                      const hasNext = location.next && (!spread || rightPage || location.position + 1 < location.total)
+                      const hasNext = location?.next && (!spread || rightPage || location.position + 1 < location.total)
                       if (hasNext) openPage(location.next, 'forward', false, spread && !rightPage)
+                      else if (canCreateRightPage) openPage(null, 'forward', true)
+                      else if (canCreateNextPage) openPage(null, 'forward', false)
                     }}>
                     <Icon name="right" size={18} strokeWidth={3} />
                   </button>

@@ -212,8 +212,33 @@ html:has(.focus-room--compact) { overflow: hidden; }
 .focus-room__chunk h2 { font-size: 1.1rem; }
 .focus-room__chunk p, .focus-room__chunk li { font-size: .85rem; }
 .focus-room__chunk ul { display: grid; gap: .35rem; padding-inline-start: 1.2rem; list-style: disc; }
-.focus-room__chunk .focus-room__tasks { padding-inline-start: 0; list-style: none; }
-.focus-room__chunk:has(> .focus-room__task-header) { width: min(15.5rem, calc(100% - 1.8rem)); }
+.focus-room__chunk .focus-room__tasks {
+  max-height: min(22rem, 45dvh);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding-inline-start: 0;
+  list-style: none;
+}
+.focus-room__task {
+  display: grid;
+  grid-template-columns: 19px minmax(0, 1fr);
+  align-items: start;
+  gap: .55rem;
+  padding: .65rem;
+  border: 1px solid var(--theme-control-border);
+  border-radius: .75rem;
+  background: var(--theme-background);
+}
+.focus-room__task summary { font-weight: 600; }
+.focus-room__chunk .focus-room__checklist {
+  gap: .65rem;
+  margin-top: .65rem;
+  padding: .1rem 0 .1rem .65rem;
+  border-inline-start: 1px solid var(--theme-control-border);
+  list-style: none;
+}
+.focus-room__chunk .focus-room__checklist li { font-size: .75rem; }
+.focus-room__chunk:has(> .focus-room__task-header) { width: min(18.5rem, calc(100% - 1.8rem)); }
 .focus-room__task-header .focus-room__current-select {
   --select-surface: var(--theme-tint);
   --select-text: var(--theme-ink);
@@ -504,7 +529,7 @@ body:has(.dialog-backdrop:not([aria-hidden="true"])) .focus-media__youtube-host 
   max-height: min(25rem, calc(100dvh - 10rem));
 }
 .focus-room__desk:has(> .focus-media__youtube-scene) .focus-room__chunk-anchor > .focus-room__chunk:has(> .focus-room__task-header) {
-  width: min(15.5rem, calc(100vw - 2rem));
+  width: min(18.5rem, calc(100vw - 2rem));
 }
 .focus-room__desk:has(> .focus-media__youtube-scene) .focus-room__stage-timer {
   order: 3;

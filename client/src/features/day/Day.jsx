@@ -458,6 +458,7 @@ export default function Day() {
       </div>}
 
       <section className="mt-5 lg:mt-3" aria-label="Day tasks">
+        {activeDayStructure?.timingError && <p role="status" className="mb-3 text-xs text-muted">{activeDayStructure.timingError}</p>}
         {completionError && !futureTaskPrompt && <p role="alert" className="mb-3 text-sm text-[var(--theme-danger)]">{completionError}</p>}
         {habitsError && <p role="alert" className="mb-3 text-xs text-muted">{habitsError.message} <button type="button"
           onClick={() => dispatch(fetchHabits(selectedMonth))} className="underline">Retry</button></p>}
@@ -528,7 +529,7 @@ export default function Day() {
         }}
         onChoose={(choice) => {
           dispatch(clearDayMutationError())
-          setRhythmSwitch(choice.templateKey ? { template_key: choice.templateKey } : { id: choice.id })
+          setRhythmSwitch(choice.templateKey ? { template_key: choice.templateKey, ...(choice.useLocalTimes ? { use_local_times: true, include_duha: Boolean(choice.includeDuha) } : {}) } : { id: choice.id })
         }}
         onColor={(id, degree) => dispatch(saveRhythmColor({ id, degree }))}
         onEdit={(id) => { dispatch(clearDayMutationError()); setEditingRhythmId(id) }}

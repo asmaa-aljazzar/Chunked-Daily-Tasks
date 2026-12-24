@@ -17,7 +17,7 @@ class DayStructureController extends Controller
             ->with(['chunks' => fn ($query) => $query->orderBy('sort_order')->orderBy('id')])
             ->find($user->active_day_structure_id);
 
-        return response()->json(['active_day_structure' => $rhythm]);
+        return response()->json(['active_day_structure' => app(\App\Services\LocalRhythmTimes::class)->resolve($rhythm, \App\Support\ActivityDays::today($user)->toDateString(), $user->settings?->local_time_location)]);
     }
 
     /**
@@ -25,14 +25,17 @@ class DayStructureController extends Controller
      */
     public function index(Request $request)
     {
+        $data = $request->validate(['date' => 'sometimes|required|date_format:Y-m-d']);
         $user = $request->user();
         $structures = $user->dayStructures()
             ->with(['chunks' => fn ($query) => $query->orderBy('sort_order')->orderBy('id')])
             ->get();
-        $active = $structures->firstWhere('id', $user->active_day_structure_id);
+        $date = $data['date'] ?? \App\Support\ActivityDays::today($user)->toDateString();
+        $resolved = $structures->map(fn ($rhythm) => app(\App\Services\LocalRhythmTimes::class)->resolve($rhythm, $date, $user->settings?->local_time_location));
+        $active = $resolved->firstWhere('id', $user->active_day_structure_id);
 
         return response()->json([
-            'day_structures' => $structures,
+            'day_structures' => $resolved,
             'active_day_structure' => $active,
             'active_day_structure_id' => $user->active_day_structure_id,
         ]);

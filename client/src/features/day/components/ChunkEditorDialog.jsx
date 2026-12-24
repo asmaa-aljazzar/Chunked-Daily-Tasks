@@ -132,6 +132,7 @@ export default function ChunkEditorDialog({ draftKey, structure, template, onClo
       <div className="flex flex-wrap gap-2">{!creating && <button type="button" onClick={() => setShowSuggestions(true)} disabled={isSaving} className="min-h-10 rounded-lg border border-soft px-3 py-2 text-xs font-medium text-[var(--primary)] hover:bg-[var(--theme-tint)] disabled:opacity-50">Suggest chunks</button>}<button type="button" onClick={addChunk} disabled={isSaving || chunks.length >= 30} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-[var(--theme-on-primary)] hover:bg-[var(--theme-ink)] disabled:opacity-50"><Icon name="plus" size={14} />Add chunk</button></div>
     </div>
     {!creating && <p className="mt-3 text-[11px] text-muted">Applies to every date. Removed chunks leave their tasks unassigned.</p>}
+    {structure.localTimes && <p className="mt-2 text-xs text-muted">Saving manual chunk edits turns off automatic local times for this rhythm.</p>}
     {error && <p role="alert" className="mt-3 text-xs text-[var(--theme-danger)]">{error.message}</p>}
     <form ref={formRef} onSubmit={submit} className={`mt-4 ${drag ? 'cursor-grabbing select-none' : ''}`}>
       {creating && <label className="mb-4 block text-xs font-semibold">Rhythm name

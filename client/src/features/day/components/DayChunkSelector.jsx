@@ -55,11 +55,12 @@ export default function DayChunkSelector({ rhythm, chunks, tasks, focusChunkId, 
       </div>)}
       {initialized && visibleChunks.map((chunk) => {
         const focused = String(chunk.id) === String(focusChunkId)
+        const current = String(chunk.id) === String(currentChunkId)
         const chunkTasks = tasks.filter((task) => String(task.chunkId) === String(chunk.id))
-        return <button type="button" key={chunk.id} title={chunk.name} onClick={() => onSelect(chunk.id)} className={`${row} ${rowState(focused)}`} aria-pressed={focused}>
-          <span className={`size-2 shrink-0 rounded-full ${focused ? 'bg-[var(--primary)]' : 'bg-[var(--theme-control-border)]'}`} />
+        return <button type="button" key={chunk.id} title={chunk.name} onClick={() => onSelect(chunk.id)} className={`${row} ${rowState(focused)}`} aria-pressed={focused} aria-current={current ? 'time' : undefined}>
+          <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${current ? 'bg-[var(--primary)] shadow-[0_0_6px_var(--primary)] motion-safe:animate-pulse' : 'bg-[var(--theme-control-border)]'}`} />
+          {current && <span className="sr-only">Current chunk:</span>}
           <span className="min-w-0 flex-1"><span className={`block truncate text-xs leading-4 text-[var(--theme-text)] ${focused ? 'font-semibold' : 'font-medium'}`}>{chunk.name}</span>{chunk.startTime && chunk.endTime && <span className="block truncate text-[10px] leading-3 text-muted">{timeRange(chunk)}</span>}</span>
-          {chunk.id === currentChunkId && <span className="shrink-0 rounded-full border border-soft px-1.5 py-0.5 text-[10px]">Current</span>}
           <CompletionCount tasks={chunkTasks} loading={loading} />
         </button>
       })}

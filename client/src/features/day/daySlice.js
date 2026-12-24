@@ -6,7 +6,9 @@ import { localDateKey } from './dayData'
 
 export const fetchDay = createAsyncThunk('day/fetchDay', async (date, { signal, rejectWithValue, getState, fulfillWithValue }) => {
   try {
-    return fulfillWithValue(await loadDay(date, signal, !getState().day.initialized, date === localDateKey(new Date())), { receivedAt: Date.now() })
+    const state = getState().day
+    const datedRhythm = state.dayStructures.some((rhythm) => rhythm.localTimes)
+    return fulfillWithValue(await loadDay(date, signal, !state.initialized || datedRhythm, date === localDateKey(new Date())), { receivedAt: Date.now() })
   } catch (error) {
     return rejectWithValue(dayRequestError(error, 'Could not load your day. Try again.'))
   }
@@ -14,7 +16,8 @@ export const fetchDay = createAsyncThunk('day/fetchDay', async (date, { signal, 
   const state = getState().day
   const cached = state.tasksByDate[date]
   const needsRollover = date === localDateKey(new Date()) && state.overdueDate !== date
-  return state.mutationStatus !== 'loading' && (needsRollover || !state.initialized || !cached || Date.now() - cached.fetchedAt >= 55000)
+  const needsTimes = state.activeDayStructure?.localTimes && (state.activeDayStructure.timingDate !== date || state.activeDayStructure.timingError)
+  return state.mutationStatus !== 'loading' && (needsTimes || needsRollover || !state.initialized || !cached || Date.now() - cached.fetchedAt >= 55000)
 } })
 
 export const saveDayChunks = createAsyncThunk('day/saveChunks', async ({ structureId, chunks }, { signal, rejectWithValue }) => {
@@ -167,6 +170,7 @@ const initialState = {
   completionsDuringRead: {},
 }
 export const syncGoalDeletedTasks = createAction('day/syncGoalDeletedTasks')
+export const localTimePreferencesChanged = createAction('day/localTimePreferencesChanged')
 
 function syncChangedTasks(state, tasks, deletedIds = [], invalidateRead = true) {
   const changedIds = new Set([...deletedIds, ...tasks.map((task) => task.id)])
@@ -251,6 +255,12 @@ const daySlice = createSlice({
       .addCase(syncGoalDeletedTasks, (state, action) => {
         syncChangedTasks(state, action.payload)
       })
+      .addCase(localTimePreferencesChanged, (state) => {
+        state.requestId = null
+        for (const cached of Object.values(state.tasksByDate)) cached.fetchedAt = 0
+        for (const rhythm of state.dayStructures) if (rhythm.localTimes) rhythm.timingDate = null
+        if (state.activeDayStructure?.localTimes) state.activeDayStructure.timingDate = null
+      })
       .addCase(setDayTaskCompletion.pending, (state, action) => {
         const { id, completedAt } = action.meta.arg
         state.pendingCompletions[id] = { completedAt, requestId: action.meta.requestId }
@@ -310,8 +320,9 @@ const daySlice = createSlice({
       })
       .addCase(saveRhythmColor.fulfilled, (state, action) => {
         if (state.mutationRequestId !== action.meta.requestId) return
-        syncRhythm(state, action.payload)
-        if (state.activeDayStructure?.id === action.payload.id) state.activeDayStructure = action.payload
+        const rhythm = state.dayStructures.find(({ id }) => id === action.payload.id)
+        if (rhythm) rhythm.colorDegree = action.payload.colorDegree
+        if (state.activeDayStructure?.id === action.payload.id) state.activeDayStructure.colorDegree = action.payload.colorDegree
       })
       .addCase(deleteDayRhythm.fulfilled, (state, action) => {
         if (state.mutationRequestId !== action.meta.requestId) return

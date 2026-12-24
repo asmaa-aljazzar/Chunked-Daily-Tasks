@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router'
 import Icon from '../ui/Icon'
+import { sessionReviewMode } from '../../features/focus/sessionReview'
 
 const navigation = [
   { label: 'Dashboard', icon: 'home', href: '/dashboard' },
@@ -15,6 +16,7 @@ export default function UserNavigation({ onNavigate, horizontal = false }) {
   return (
     <nav className={horizontal ? 'user-navigation-horizontal flex min-w-0 items-center gap-1 overflow-x-auto py-1' : 'flex flex-col gap-1.5'} aria-label="Main navigation">
       {navigation.map(({ href, label, detail, icon }) => {
+        const disabled = sessionReviewMode && href !== '/focus-room'
         const active = Boolean(href && (pathname === href || pathname.startsWith(`${href}/`)))
         const layout = horizontal
           ? 'shrink-0 gap-1.5 rounded-full px-2.5 py-2 text-xs xl:px-3'
@@ -35,7 +37,7 @@ export default function UserNavigation({ onNavigate, horizontal = false }) {
 
         return (
           <div key={label}>
-            {href
+            {disabled ? <span className={`${className} cursor-not-allowed opacity-40`} aria-disabled="true" title="Paused while reviewing the session page">{content}</span> : href
               ? <Link to={href} onClick={onNavigate} className={`${className} ${active ? '' : 'hover:bg-[color-mix(in_srgb,var(--primary)_7%,var(--theme-surface))]'}`} aria-current={active ? 'page' : undefined}>{content}</Link>
               : <div className={`${className} cursor-default`} aria-disabled="true">{content}</div>}
           </div>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Rhythm;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\TaskPlacementSuggestionService;
+use App\Services\LocalRhythmTimes;
 use App\Support\ActivityDays;
 use App\Support\ChunkTimes;
 use Illuminate\Http\Request;
@@ -82,7 +83,7 @@ class RhythmSwitchController extends Controller
             $user->forceFill(['active_day_structure_id' => $rhythm->id])->save();
 
             return [
-                'rhythm' => $rhythm,
+                'rhythm' => app(LocalRhythmTimes::class)->resolve($rhythm, ActivityDays::today($user)->toDateString(), $user->settings?->local_time_location),
                 'tasks' => $tasks->values()->load(['chunk', 'goal', 'checklistItems']),
             ];
         });
@@ -103,6 +104,9 @@ class RhythmSwitchController extends Controller
         $locking = $user !== null;
         $user ??= $request->user();
         $data = $request->validate([
+            ...LocalRhythmTimes::rules(),
+            'use_local_times' => 'sometimes|boolean',
+            'include_duha' => 'sometimes|boolean',
             'id' => 'sometimes|required|integer|min:1',
             'template_key' => ['sometimes', 'required', Rule::in(array_keys(config('chunked.day_templates', [])))],
             'name' => 'required_without_all:id,template_key|string|max:255',
@@ -129,6 +133,18 @@ class RhythmSwitchController extends Controller
             $destination = ['name' => $data['name'], 'type' => 'custom', 'color_degree' => $data['color_degree'] ?? null];
             $source = $data['chunks'];
             ChunkTimes::validate($source);
+        }
+        if (!empty($data['use_local_times'])) {
+            $location = $user->settings?->local_time_location;
+            abort_unless($location, 422, 'Set your location before using automatic local times.');
+            $data['local_times'] = [...$location, 'include_duha' => (bool) ($data['include_duha'] ?? false)];
+        }
+        if (! empty($data['local_times'])) {
+            abort_unless(isset($data['template_key']), 422, 'Choose a default rhythm to use local times.');
+            $destination['local_times'] = $data['local_times'];
+            // Validate availability before creating anything. Daily times are resolved on read.
+            $local = app(LocalRhythmTimes::class)->calculate($destination['type'], $data['local_times'], ActivityDays::today($user)->toDateString());
+            $source = array_map(fn ($chunk) => ['name' => $chunk['name']], $local['chunks']);
         }
         abort_if($rhythm && $rhythm->id === $user->active_day_structure_id, 409, 'This rhythm is already active.');
         $chunks = [];

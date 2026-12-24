@@ -7,6 +7,10 @@ export function toDayStructure(structure) {
     id: structure.id,
     name: structure.name,
     type: structure.type,
+    localTimes: structure.local_times,
+    timingDate: structure.timing_date,
+    timingTimezone: structure.timing_timezone,
+    timingError: structure.timing_error,
     colorDegree: structure.color_degree,
     chunks: (structure.chunks ?? []).map((chunk) => ({
       id: chunk.id,
@@ -92,7 +96,7 @@ export async function loadDay(date, signal, includeStructure, isToday) {
   }
   const [day, structuresResponse] = await Promise.all([
     tasksRequest,
-    api.get('/api/day-structures', { signal }),
+    api.get('/api/day-structures', { signal, params: { date } }),
   ])
   return {
     activeDayStructure: toDayStructure(structuresResponse.data.active_day_structure),

@@ -9,6 +9,7 @@ import SoundToggle from '../../components/user/SoundToggle'
 import SoundControls from '../../components/user/SoundControls'
 import CollapsedSidebarStreak from '../../components/user/CollapsedSidebarStreak'
 import SproutMascot from '../../components/user/SproutMascot'
+import { LocationSettingsSection } from '../../features/day/components/LocationPreferences'
 
 export default function Settings() {
   const {
@@ -92,6 +93,7 @@ export default function Settings() {
         <h2 className="m-0 text-sm font-semibold">Birthday</h2>
         <BirthdayProfile />
       </section>
+      <LocationSettingsSection />
       <section className="py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-semibold">Sounds</h2>
