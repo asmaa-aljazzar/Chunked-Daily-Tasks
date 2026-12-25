@@ -35,7 +35,7 @@ export default function Register({ submitAuth, isSubmitting, emailMascot }) {
           )}
         </label>
 
-        <label className="block">
+        <label className="chunked-auth__email block">
           Email
           <span className="relative block">
             <input className={inputClass} name="email" type="email" autoComplete="email" required />

@@ -11,6 +11,8 @@ class UserSetting extends Model
     {
         return [
             'theme_mode' => 'string',
+            'local_time_location' => 'array',
+            'local_times_onboarding_seen' => 'boolean',
         ];
     }
 

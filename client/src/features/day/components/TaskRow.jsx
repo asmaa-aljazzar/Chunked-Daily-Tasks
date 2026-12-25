@@ -1,26 +1,28 @@
+import CountUp from '../../../components/ui/CountUp'
 import { useState } from 'react'
 import Icon from '../../../components/ui/Icon'
 import Modal from '../../../components/ui/Modal'
 import DropdownMenu from '../../../components/ui/DropdownMenu'
 import usePagination from '../../../hooks/usePagination'
+import useListReorder from '../../../hooks/useListReorder'
 import Pagination from '../../../components/ui/Pagination'
 import TaskStepCheckbox from './TaskStepCheckbox'
 
-export default function TaskRow({ task, compact = false, fixedHeight = false, shining = false, selectionMode = false, selected = false, onSelect, onToggle, onToggleChecklist, onEdit, onReview, onRemove, onDuplicate }) {
+export default function TaskRow({ task, compact = false, fixedHeight = false, shining = false, selectionMode = false, selected = false, onSelect, onToggle, onToggleChecklist, onEdit, onReview, onRemove, onDuplicate, reorderHandle, reorderRow, reorderBusy, onReorderChecklist }) {
   const [checklistInset, setChecklistInset] = useState(null)
-  const [confirmingRemoval, setConfirmingRemoval] = useState(false)
   const checklistItems = task.checklistItems ?? []
+  const reorder = useListReorder(checklistItems.map(({ id }) => id), onReorderChecklist, reorderBusy || task.completionPending)
   const completedSteps = checklistItems.filter((item) => item.completedAt).length
   const checklistBlocked = checklistItems.length > 0 && completedSteps < checklistItems.length && !task.completedAt
   const { items: visibleSteps, controls } = usePagination(checklistItems, 3)
   return (
-    <div className={`relative flex min-w-0 gap-3 rounded-xl transition-colors motion-reduce:transition-none hover:bg-[color-mix(in_srgb,var(--primary)_8%,var(--theme-surface,#fffefb))] ${fixedHeight && !confirmingRemoval ? 'h-[var(--task-row-height)] items-center py-1.5' : 'items-start py-3'} ${selectionMode ? 'ps-[62px]' : 'ps-[41px]'} pe-2.5 ${checklistItems.length ? 'bg-[var(--theme-surface)]' : ''} ${shining ? 'task-shine-once' : ''}`}>
+    <div {...reorderRow} className={`relative flex min-w-0 gap-3 rounded-xl transition-colors motion-reduce:transition-none hover:bg-[color-mix(in_srgb,var(--primary)_8%,var(--theme-surface,#fffefb))] ${fixedHeight ? 'h-[var(--task-row-height)] items-center py-1.5' : 'items-start py-3'} ${selectionMode ? 'ps-[62px]' : 'ps-[41px]'} pe-2.5 ${checklistItems.length ? 'bg-[var(--theme-surface)]' : ''} ${shining ? 'task-shine-once' : ''}`}>
       {!selectionMode && checklistItems.length > 0 && <button type="button" aria-haspopup="dialog" aria-label={`View steps for ${task.title}`}
         onClick={(event) => {
           const chunk = event.currentTarget.closest('section')
           setChecklistInset(chunk ? window.innerWidth - chunk.getBoundingClientRect().right : 16)
         }} className="absolute inset-0 rounded-xl" />}
-      {!selectionMode && <button type="button" onClick={onToggle} disabled={task.completionPending || checklistBlocked} aria-label={checklistBlocked ? `Complete all steps before finishing ${task.title}` : task.completedAt ? `Mark ${task.title} incomplete` : `Complete ${task.title}`} aria-pressed={Boolean(task.completedAt)} aria-busy={task.completionPending || undefined}
+      {!selectionMode && <button type="button" onClick={(event) => onToggle(event.currentTarget.firstElementChild?.getBoundingClientRect())} disabled={task.completionPending || checklistBlocked} aria-label={checklistBlocked ? `Complete all steps before finishing ${task.title}` : task.completedAt ? `Mark ${task.title} incomplete` : `Complete ${task.title}`} aria-pressed={Boolean(task.completedAt)} aria-busy={task.completionPending || undefined}
         className={`group/checkbox absolute rounded-xl ${checklistItems.length ? 'inset-y-0 start-0 w-[41px] disabled:pointer-events-none' : 'inset-0'}`}>
         <span aria-hidden="true" className={`absolute start-2.5 top-1/2 grid size-[19px] -translate-y-1/2 place-items-center rounded-full border transition-transform group-active/checkbox:scale-95 ${task.completedAt ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--theme-on-primary)]' : 'border-[var(--theme-control-border)] text-transparent group-hover/checkbox:border-[var(--primary)]'}`}>
           {task.completedAt && <Icon name="check" size={12} strokeWidth={2.5} />}
@@ -40,7 +42,7 @@ export default function TaskRow({ task, compact = false, fixedHeight = false, sh
               <div className="flex min-w-0 flex-1 gap-1" role="progressbar" aria-valuemin={0} aria-valuemax={checklistItems.length} aria-valuenow={completedSteps} aria-label="Task steps progress">
                 {checklistItems.map((item, index) => <span key={item.id ?? index} aria-hidden="true" className={`h-1.5 min-w-0 flex-1 rounded-full ${item.completedAt ? 'bg-[var(--primary)]' : 'bg-[var(--theme-track)]'}`} />)}
               </div>
-              <span className="shrink-0 text-[9px] tabular-nums text-muted">{completedSteps}/{checklistItems.length}</span>
+              <span className="shrink-0 text-[9px] tabular-nums text-muted"><CountUp value={completedSteps} />/<CountUp value={checklistItems.length} /></span>
             </div>}
           </div>
         </div>
@@ -48,34 +50,29 @@ export default function TaskRow({ task, compact = false, fixedHeight = false, sh
         {task.goalTitle && <span className={`mt-1 text-[10px] font-medium text-[var(--primary)] ${fixedHeight ? 'line-clamp-1 leading-3' : 'block'}`}>Goal: {task.goalTitle}</span>}
         {checklistInset != null && checklistItems.length > 0 && <Modal eyebrow="Checklist" title={task.title}
           titleClassName="mt-2 text-lg font-semibold" className="max-w-sm" rightInset={checklistInset} onClose={() => setChecklistInset(null)}>
-          <p className="mb-3 mt-1 text-xs text-muted">{completedSteps} of {checklistItems.length} steps complete</p>
-          <ul className="m-0 list-none space-y-1 p-0">{visibleSteps.map((item) => <li key={item.id} className="rounded-lg border border-soft">
-            <label className="flex min-h-10 min-w-0 cursor-pointer items-start gap-2 px-3 py-2.5">
+          <p className="mb-3 mt-1 text-xs text-muted"><CountUp value={completedSteps} /> of <CountUp value={checklistItems.length} /> steps complete</p>
+          <ul className="m-0 list-none space-y-1 p-0">{visibleSteps.map((item) => <li key={item.id} {...reorder.row(item.id)} className="flex items-center rounded-lg border border-soft">
+            <label className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-start gap-2 px-3 py-2.5">
             <TaskStepCheckbox checked={Boolean(item.completedAt)} disabled={Boolean(task.pendingSteps?.[item.id] || (task.completionPending && !task.pendingSteps))}
-              onChange={(event) => onToggleChecklist(item, event.target.checked)} aria-label={item.title} />
+              onChange={(event) => onToggleChecklist(item, event.target.checked, event.currentTarget.getBoundingClientRect())} aria-label={item.title} />
             <span className={`min-w-0 flex-1 text-xs ${item.completedAt ? 'text-muted line-through' : 'text-[var(--theme-text)]'}`}>{item.title}</span>
             </label>
+            {reorder.enabled && <button {...reorder.handle(item.id, item.title)} className="list-reorder-handle">⋮⋮</button>}
           </li>)}</ul>
           {checklistItems.length > 3 && <Pagination {...controls} label={`${task.title} steps`} />}
           <button type="button" onClick={() => setChecklistInset(null)} className="mt-4 min-h-9 rounded-lg border border-soft px-3 text-xs hover:bg-current/5">Close</button>
         </Modal>}
-        {confirmingRemoval && <div role="alertdialog" aria-label={`Confirm deleting ${task.title}`} className="pointer-events-auto mt-2 rounded-lg border border-[var(--theme-danger-border)] bg-[var(--theme-danger-tint)] p-3">
-          <p className="m-0 text-xs text-[var(--theme-danger)]">Delete “{task.title}”?</p>
-          <div className="mt-2 flex justify-end gap-2">
-            <button type="button" onClick={() => setConfirmingRemoval(false)} className="min-h-8 rounded-md px-2 text-[11px] text-muted hover:bg-[var(--theme-tint)]">Cancel</button>
-            <button type="button" onClick={() => { setConfirmingRemoval(false); onRemove() }} className="min-h-8 rounded-md bg-[var(--theme-danger)] px-3 text-[11px] font-semibold text-[var(--theme-surface)]">Delete</button>
-          </div>
-        </div>}
       </div>
 
       {task.priority === 'high' && <span className="pointer-events-none relative mt-1 shrink-0 rounded-full bg-[var(--theme-accent-tint)] px-2 py-1 text-[9px] font-medium text-[var(--theme-ink)]">Important</span>}
 
+      {reorderHandle && <button {...reorderHandle} className="list-reorder-handle relative z-10">⋮⋮</button>}
       <div className="relative z-10 shrink-0"><DropdownMenu portal={compact} label={`Options for ${task.title}`} items={[
         { label: 'Edit task', onSelect: onEdit, disabled: task.completionPending },
         { label: 'Duplicate task', icon: 'plus', onSelect: onDuplicate },
         { label: 'View details', onSelect: onReview, disabled: task.completionPending },
         { label: task.completedAt ? 'Mark as unfinished' : 'Mark as done', onSelect: onToggle, disabled: task.completionPending || checklistBlocked },
-        { label: 'Let it go', icon: 'trash', danger: true, onSelect: () => setConfirmingRemoval(true), disabled: task.completionPending },
+        { label: 'Delete task', icon: 'trash', danger: true, onSelect: onRemove, disabled: task.completionPending },
       ]} /></div>
     </div>
   )

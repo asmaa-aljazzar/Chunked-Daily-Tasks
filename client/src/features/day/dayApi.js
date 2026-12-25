@@ -7,6 +7,11 @@ export function toDayStructure(structure) {
     id: structure.id,
     name: structure.name,
     type: structure.type,
+    localTimes: structure.local_times,
+    timingDate: structure.timing_date,
+    timingTimezone: structure.timing_timezone,
+    timingError: structure.timing_error,
+    colorDegree: structure.color_degree,
     chunks: (structure.chunks ?? []).map((chunk) => ({
       id: chunk.id,
       name: chunk.name,
@@ -89,19 +94,22 @@ export async function loadDay(date, signal, includeStructure, isToday) {
   if (!includeStructure) {
     return tasksRequest
   }
-  const [day, structuresResponse, templatesResponse] = await Promise.all([
+  const [day, structuresResponse] = await Promise.all([
     tasksRequest,
-    api.get('/api/day-structures', { signal }),
-    api.get('/api/day-structures/templates', { signal }),
+    api.get('/api/day-structures', { signal, params: { date } }),
   ])
   return {
     activeDayStructure: toDayStructure(structuresResponse.data.active_day_structure),
     ...day,
     dayStructures: structuresResponse.data.day_structures.map(toDayStructure),
-    rhythmTemplates: Object.entries(templatesResponse.data).map(([key, template]) => ({
-      key,
-      name: template.name,
-      chunks: template.chunks.map((chunk) => ({ name: chunk.name, startTime: chunk.start_time ?? '', endTime: chunk.end_time ?? '' })),
-    })),
   }
+}
+
+export async function loadRhythmTemplates(signal) {
+  const { data } = await api.get('/api/day-structures/templates', { signal })
+  return Object.entries(data).map(([key, template]) => ({
+    key,
+    name: template.name,
+    chunks: template.chunks.map((chunk) => ({ name: chunk.name, startTime: chunk.start_time ?? '', endTime: chunk.end_time ?? '' })),
+  }))
 }

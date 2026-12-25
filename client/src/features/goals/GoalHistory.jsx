@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
-import { useDispatch, useSelector } from 'react-redux'
+import { useSelector } from 'react-redux'
 import Pagination from '../../components/ui/Pagination'
 import usePagination from '../../hooks/usePagination'
 import GoalFilters from './GoalFilters.jsx'
@@ -16,8 +16,7 @@ function HistoryTable({ goals, kind, busy, onRestore, onDetails, onDelete }) {
   </div>
 }
 export default function GoalHistory({ kind }) {
-  const dispatch = useDispatch()
-  const { busy, onDetails, onDelete } = useOutletContext()
+  const { busy, onDetails, onDelete, onUpdateGoal } = useOutletContext()
   const goals = useSelector((state) => state.goals.items)
   const [filters, setFilters] = useState({ ...defaultFilters })
   const [message, setMessage] = useState('')
@@ -25,7 +24,7 @@ export default function GoalHistory({ kind }) {
   const filtered = filterGoals(selected, { ...filters, dateField: kind === 'completed' ? 'completed_at' : 'updated_at' })
   async function restore(goal) {
     setMessage('')
-    const action = await dispatch(saveGoal({ id: goal.id, completed_at: null, is_archive: false }))
+    const action = await onUpdateGoal({ id: goal.id, completed_at: null, is_archive: false })
     if (saveGoal.fulfilled.match(action)) setMessage(`${goal.title} is back in progress. Its linked tasks are unchanged.`)
   }
   return <section aria-label={`${kind} goals`}>

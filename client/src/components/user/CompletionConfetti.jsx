@@ -15,11 +15,12 @@ const goalColors = [
   'color-mix(in srgb, var(--theme-accent) 72%, var(--primary))',
   'color-mix(in srgb, var(--theme-accent) 58%, var(--theme-surface))',
 ]
+const goldPaper = ['#fff0a1', '#ffd84e', '#ffbd19', '#db940d', '#ffde74']
 
 export default function CompletionConfetti({ celebration }) {
   if (!celebration) return null
-  const { kind, large, x, y, label } = celebration
-  const palette = kind === 'goal' ? goalColors : colors
+  const { kind, large, x, y, label, gold } = celebration
+  const palette = gold ? goldPaper : kind === 'goal' ? goalColors : colors
   const pieces = Array.from({ length: large ? 72 : 12 }, (_, index) => {
     const side = index % 2 ? 1 : -1
     return {
@@ -34,7 +35,7 @@ export default function CompletionConfetti({ celebration }) {
       '--duration': large ? `${1350 + (index * 19) % 650}ms` : `${425 + (index * 23) % 240}ms`,
     }
   })
-  return createPortal(<div key={celebration.id} className={`habit-celebration ${large ? 'habit-celebration-large' : ''}`}>
+  return createPortal(<div key={celebration.id} className={`habit-celebration ${large ? 'habit-celebration-large' : ''} ${gold ? 'habit-celebration-gold' : ''}`}>
     {label && <span className="sr-only" role="status">{label}</span>}
     <div aria-hidden="true" className="habit-celebration-motion">
       {large && <><span className="habit-party-popper habit-party-popper-left">🎉</span><span className="habit-party-popper habit-party-popper-right">🎉</span></>}

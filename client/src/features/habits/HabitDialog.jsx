@@ -1,3 +1,4 @@
+import { useModalDraft } from '../../hooks/useModalDraft'
 import { useEffect, useRef, useState } from 'react'
 import { useDispatch } from 'react-redux'
 import Modal from '../../components/ui/Modal'
@@ -12,25 +13,25 @@ import { saveHabit } from './habitsSlice'
 
 const field = 'mt-1.5 min-h-10 w-full rounded-lg border border-soft bg-[var(--theme-surface)] px-2.5 text-sm font-normal'
 
-export default function HabitDialog({ habit, chunks, busy, onClose, period, focusGoal = false }) {
+export default function HabitDialog({ draftKey, habit, chunks, busy, onClose, period, focusGoal = false }) {
   const dispatch = useDispatch()
-  const [title, setTitle] = useState(habit?.title ?? '')
-  const [description, setDescription] = useState(habit?.description ?? '')
-  const [goal, setGoal] = useState(habit?.goal ?? '')
-  const [weekdays, setWeekdays] = useState(habit?.weekdays.map(Number) ?? habitDays.map(({ value }) => value))
-  const [color, setColor] = useState(habit?.color ?? null)
-  const [symbol, setSymbol] = useState(() => isStreakSymbol(habit?.symbol) ? '' : habit?.symbol ?? '')
-  const [animation, setAnimation] = useState(habit?.animated ?? true)
+  const [title, setTitle] = useModalDraft(draftKey, 'title', habit?.title ?? '')
+  const [description, setDescription] = useModalDraft(draftKey, 'description', habit?.description ?? '')
+  const [goal, setGoal] = useModalDraft(draftKey, 'goal', habit?.goal ?? '')
+  const [weekdays, setWeekdays] = useModalDraft(draftKey, 'weekdays', habit?.weekdays.map(Number) ?? habitDays.map(({ value }) => value))
+  const [color, setColor] = useModalDraft(draftKey, 'color', habit?.color ?? null)
+  const [symbol, setSymbol] = useModalDraft(draftKey, 'symbol', () => isStreakSymbol(habit?.symbol) ? '' : habit?.symbol ?? '')
+  const [animation, setAnimation] = useModalDraft(draftKey, 'animation', habit?.animated ?? true)
   const [suggestion, setSuggestion] = useState(null)
-  const [dailyTarget, setDailyTarget] = useState(habit?.daily_target ?? 1)
-  const [unit, setUnit] = useState(habit?.unit ?? '')
-  const [monthlyGoal, setMonthlyGoal] = useState(habit?.monthly_goal ?? '')
-  const [weeklyGoal, setWeeklyGoal] = useState(habit?.weekly_goal ?? '')
-  const [goalPeriod, setGoalPeriod] = useState(period)
+  const [dailyTarget, setDailyTarget] = useModalDraft(draftKey, 'dailyTarget', habit?.daily_target ?? 1)
+  const [unit, setUnit] = useModalDraft(draftKey, 'unit', habit?.unit ?? '')
+  const [monthlyGoal, setMonthlyGoal] = useModalDraft(draftKey, 'monthlyGoal', habit?.monthly_goal ?? '')
+  const [weeklyGoal, setWeeklyGoal] = useModalDraft(draftKey, 'weeklyGoal', habit?.weekly_goal ?? '')
+  const [goalPeriod, setGoalPeriod] = useModalDraft(draftKey, 'goalPeriod', period)
   const [choosingSymbol, setChoosingSymbol] = useState(false)
-  const [addToDay, setAddToDay] = useState(habit?.add_to_day ?? false)
-  const [time, setTime] = useState(habit?.planned_time?.slice(0, 5) ?? '')
-  const [chunkId, setChunkId] = useState(chunks.some(({ id }) => id === habit?.chunk_id) ? habit.chunk_id : '')
+  const [addToDay, setAddToDay] = useModalDraft(draftKey, 'addToDay', habit?.add_to_day ?? false)
+  const [time, setTime] = useModalDraft(draftKey, 'time', habit?.planned_time?.slice(0, 5) ?? '')
+  const [chunkId, setChunkId] = useModalDraft(draftKey, 'chunkId', chunks.some(({ id }) => id === habit?.chunk_id) ? habit.chunk_id : '')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
   const iconRequest = useRef(null)
@@ -215,8 +216,8 @@ export default function HabitDialog({ habit, chunks, busy, onClose, period, focu
         </div>
       </div>
       {error && <p role="alert" className="mt-3 text-xs text-[var(--theme-danger)]">{error}</p>}
-      <div className="sticky bottom-0 z-10 -mx-3 mt-4 flex items-center gap-3 border-t border-soft bg-[var(--theme-surface)] px-3 pb-3 pt-3 sm:-mx-5 sm:px-5">
-        <button type="button" onClick={onClose} disabled={isBusy} className="min-h-10 rounded-lg px-3 text-xs text-muted">Cancel</button>
+      <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-soft pt-3">
+        <button type="button" onClick={onClose} disabled={isBusy} className="min-h-10 rounded-lg px-3 text-xs text-muted">Discard draft</button>
         {habit && <button type="button" onClick={archive} disabled={isBusy} className="min-h-10 rounded-lg px-2 text-xs text-[var(--theme-danger)]">Archive</button>}
         <button type="submit" disabled={isBusy || !titleText || !weekdays.length}
           className="ml-auto min-h-10 rounded-lg bg-[var(--primary)] px-4 text-xs font-semibold text-[var(--theme-on-primary)] disabled:opacity-50">

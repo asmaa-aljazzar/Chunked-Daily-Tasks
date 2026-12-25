@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useDispatch, useSelector } from 'react-redux'
 import api from '../../api'
 import { setSessionUser } from '../../features/auth/authSlice'
@@ -15,6 +15,8 @@ export default function AuthPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const navigate = useNavigate()
+  const { state } = useLocation()
+  const invite = state?.focusInvite
   async function submitAuth(path, fields) {
     if (submitting.current) return
     submitting.current = true
@@ -39,8 +41,8 @@ export default function AuthPage() {
   if (status === 'checking') return <SessionStatus />
   if (status === 'error') return <SessionStatus failed />
   if (user?.role === 'admin') return <Navigate to='/admin' replace />
-  if (user && !user.email_verified_at) return <main>Check your inbox to verify your email.</main>
-  if (user) return <Navigate to="/day" />
+  if (user && !user.email_verified_at) return <Navigate to="/check-inbox" replace />
+  if (user) return <Navigate to={typeof invite === 'string' && /^\/focus-room\/[a-zA-Z0-9]{40}$/.test(invite) ? invite : '/day'} replace />
 
   return (
     <AuthLayout

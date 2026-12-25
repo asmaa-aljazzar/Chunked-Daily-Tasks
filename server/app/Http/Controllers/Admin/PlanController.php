@@ -25,7 +25,9 @@ class PlanController extends Controller
 
     public function store(Request $request)
     {
-        $plan = Plan::create($request->validate($this->rules()));
+        $data = $request->validate($this->rules());
+        $data['monthly_freezes'] ??= Plan::defaultMonthlyFreezes($data['name'], (float) $data['price']);
+        $plan = Plan::create($data);
 
         return response()->json($plan->refresh(), 201);
     }
@@ -58,6 +60,7 @@ class PlanController extends Controller
             'currency' => [$presenceRules, 'string', 'regex:/^[A-Z]{3}$/'],
             'billing_interval' => [$presenceRules, 'in:none,month,year'],
             'is_active' => ['sometimes', 'required', 'boolean'],
+            'monthly_freezes' => $partial ? ['sometimes', 'required', 'integer', 'between:0,30'] : ['nullable', 'integer', 'between:0,30'],
         ];
     }
 }

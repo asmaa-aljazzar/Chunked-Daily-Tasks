@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import TaskStepCheckbox from './TaskStepCheckbox'
+import CountUp from '../../../components/ui/CountUp'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import Modal from '../../../components/ui/Modal'
@@ -39,7 +41,7 @@ function ReviewDates({ groups, onOpen, busy, overdueReview, asPage }) {
         <button type="button" disabled={busy} onClick={() => onOpen(date)} className={`${rowButton} flex-1 justify-between gap-2 p-3`}>
           <span className="min-w-0">
             <span className="block font-medium">{dateLabel(date)}</span>
-            <span className="mt-1 block text-xs text-muted">{group.length} {group.length === 1 ? 'task' : 'tasks'}</span>
+            <span className="mt-1 block text-xs text-muted"><CountUp value={group.length} /> {group.length === 1 ? 'task' : 'tasks'}</span>
           </span>
           <Icon name="right" className="shrink-0 text-muted" size={14} />
         </button>
@@ -52,22 +54,39 @@ function ReviewDates({ groups, onOpen, busy, overdueReview, asPage }) {
 
 function ReviewList({ tasks, selecting, selectedIds, onSelect, onOpen, busy }) {
   const { items, controls } = usePagination(tasks, 6)
+  const detailsPrefix = useId()
+  const [expandedTaskId, setExpandedTaskId] = useState(null)
   return <>
-    <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+    <ul className="mt-3 grid items-start gap-2 sm:grid-cols-2">
       {items.map((task) => {
+        const expanded = expandedTaskId === task.id
+        const detailsId = `${detailsPrefix}-${task.id}`
+        const hasDetails = Boolean(task.description || task.goalTitle || task.priority === 'high')
         const summary = <span className="min-w-0 flex-1">
           <span className="line-clamp-2 font-medium [overflow-wrap:anywhere]" title={task.title}>{task.title}</span>
           <span className="mt-1 block truncate text-xs text-muted" title={task.chunkName ?? undefined}>{task.chunkName ?? 'Unassigned'}</span>
-          {task.description && <span className="mt-2 line-clamp-2 text-xs text-muted [overflow-wrap:anywhere]">{task.description}</span>}
         </span>
         return <li key={task.id} className={`${card} min-w-0 rounded-lg ${selectedIds.includes(task.id) ? 'ring-1 ring-[var(--primary)]' : ''}`}>
-          {selecting ? <label className="flex h-full min-w-0 cursor-pointer items-start gap-2 p-3 text-sm hover:bg-current/5">
-            <input type="checkbox" className="mt-1 shrink-0 accent-current" checked={selectedIds.includes(task.id)} disabled={busy} onChange={(event) => onSelect(task.id, event.target.checked)} aria-label={task.title} />
-            {summary}
-          </label> : <button type="button" className={`${rowButton} h-full items-start gap-2 p-3`} onClick={() => onOpen(task.id)} disabled={busy}>
-            {summary}
-            <Icon name="right" className="mt-0.5 shrink-0 text-muted" size={14} />
-          </button>}
+          <div className="flex min-w-0 items-start">
+            {selecting ? <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2 p-3 text-sm hover:bg-current/5">
+              <input type="checkbox" className="mt-1 shrink-0 accent-current" checked={selectedIds.includes(task.id)} disabled={busy} onChange={(event) => onSelect(task.id, event.target.checked)} aria-label={task.title} />
+              {summary}
+            </label> : <button type="button" className={`${rowButton} min-w-0 flex-1 items-start p-3`} onClick={() => onOpen(task.id)} disabled={busy}
+              aria-label={`Actions for ${task.title}`}>
+              {summary}
+            </button>}
+            {hasDetails && <button type="button" aria-expanded={expanded} aria-controls={detailsId}
+              aria-label={`${expanded ? 'Hide' : 'Show'} details for ${task.title}`}
+              onClick={() => setExpandedTaskId(expanded ? null : task.id)}
+              className="m-1 grid size-9 shrink-0 place-items-center rounded-md text-muted hover:bg-current/10">
+              <Icon name="chevron-down" size={15} className={`transition-transform motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`} />
+            </button>}
+          </div>
+          {hasDetails && <div id={detailsId} hidden={!expanded} className="mx-3 border-t border-soft py-2.5 text-xs text-muted">
+            {task.description && <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{task.description}</p>}
+            {task.goalTitle && <p className="m-0 mt-1">Goal: {task.goalTitle}</p>}
+            {task.priority === 'high' && <p className="m-0 mt-1">Important</p>}
+          </div>}
         </li>
       })}
     </ul>
@@ -260,7 +279,7 @@ export default function DayTaskReviewDialog({
         </div>
         {suggestionFeedback}
         {confirmingDelete && <div role="alertdialog" aria-label="Confirm task deletion" className="mt-3 rounded-xl border border-[var(--theme-danger-border)] bg-[var(--theme-danger-tint)] p-4">
-          <p className="m-0 text-sm text-[var(--theme-danger)]">Delete {actionTasks.length === 1 ? 'this task' : `these ${actionTasks.length} tasks`}? This cannot be undone.</p>
+          <p className="m-0 text-sm text-[var(--theme-danger)]">Delete {actionTasks.length === 1 ? 'this task' : `these ${actionTasks.length} tasks`}? You can undo this for 30 seconds.</p>
           <div className="mt-3 flex justify-end gap-2">
             <button type="button" className={button} disabled={busy} onClick={() => setConfirmingDelete(false)}>Cancel</button>
             <button type="button" className={`${buttonBase} border-[var(--theme-danger)] bg-[var(--theme-danger)] text-[var(--theme-surface)]`} disabled={busy} onClick={() => applyAction('delete', true)}>Delete</button>
@@ -283,7 +302,7 @@ export default function DayTaskReviewDialog({
             {overdueReview && showingDate && <SeeDayLink date={openDate} asPage={asPage} busy={busy} />}
             {selecting ? <>
               <label className="flex items-center gap-2 px-1 text-xs">
-                <input className="accent-current" type="checkbox" checked={visibleTasks.every(({ id }) => selectedIds.includes(id))} disabled={busy} onChange={(event) => {
+                <TaskStepCheckbox checked={visibleTasks.every(({ id }) => selectedIds.includes(id))} disabled={busy} onChange={(event) => {
                   const visibleIds = new Set(visibleTasks.map(({ id }) => id))
                   const checked = event.target.checked
                   setSelectedIds((ids) => checked ? [...new Set([...ids, ...visibleIds])] : ids.filter((id) => !visibleIds.has(id)))

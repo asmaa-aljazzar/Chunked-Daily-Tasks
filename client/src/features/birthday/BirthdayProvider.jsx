@@ -1,0 +1,135 @@
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import api from '../../api'
+import Modal from '../../components/ui/Modal'
+import SproutMascot from '../../components/user/SproutMascot'
+
+const BirthdayContext = createContext(null)
+const endpoint = '/api/user/birthday'
+const primary = 'rounded-lg bg-[var(--primary,#3f6e5d)] px-3 py-2 text-sm font-semibold text-[var(--theme-on-primary,#fff)] disabled:opacity-60'
+const secondary = 'rounded-lg border border-soft px-3 py-2 text-sm disabled:opacity-60'
+const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'long', timeZone: 'UTC' })
+const months = Array.from({ length: 12 }, (_, index) => monthFormat.format(new Date(Date.UTC(2000, index, 1))))
+const twoDigits = (number) => String(number).padStart(2, '0')
+
+function BirthdayForm({ birthday, busy, onSave, children }) {
+  const [month, setMonth] = useState(() => birthday?.split('-')[0] ?? '')
+  const [day, setDay] = useState(() => birthday?.split('-')[1] ?? '')
+  const days = month ? new Date(Date.UTC(2000, Number(month), 0)).getUTCDate() : 31
+  return <form className="grid gap-3" onSubmit={(event) => {
+    event.preventDefault()
+    if (month && day) onSave(`${month}-${day}`)
+  }}>
+    <div className="flex flex-wrap gap-3">
+      <label className="grid gap-1 text-sm">Month
+        <select required className={secondary} value={month} onChange={(event) => {
+          const next = event.target.value
+          if (Number(day) > new Date(Date.UTC(2000, Number(next), 0)).getUTCDate()) setDay('')
+          setMonth(next)
+        }}>
+          <option value="">Choose month</option>
+          {months.map((name, index) => <option key={name} value={twoDigits(index + 1)}>{name}</option>)}
+        </select>
+      </label>
+      <label className="grid gap-1 text-sm">Day
+        <select required className={secondary} value={day} onChange={(event) => setDay(event.target.value)}>
+          <option value="">Choose day</option>
+          {Array.from({ length: days }, (_, index) => <option key={index + 1} value={twoDigits(index + 1)}>{index + 1}</option>)}
+        </select>
+      </label>
+    </div>
+    <div className="flex flex-wrap gap-2">
+      <button className={primary} disabled={busy || !month || !day}>Save birthday</button>
+      {children}
+    </div>
+  </form>
+}
+
+export function BirthdayProvider({ user, children }) {
+  const [profile, setProfile] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [dismissed, setDismissed] = useState(null)
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
+  const saving = useRef(false)
+  const enabled = Boolean(user?.email_verified_at)
+
+  useEffect(() => {
+    if (!enabled) return
+    const controller = new AbortController()
+    api.get(endpoint, { signal: controller.signal }).then(({ data }) => {
+      if (!controller.signal.aborted) { setProfile(data); setError('') }
+    }).catch(() => {
+      if (!controller.signal.aborted) setError('Couldn’t load birthday preferences.')
+    })
+    return () => controller.abort()
+  }, [enabled, retry])
+
+  async function save(changes) {
+    if (saving.current) return false
+    saving.current = true
+    setBusy(true)
+    setError('')
+    try {
+      const { data } = await api.patch(endpoint, changes)
+      setProfile(data)
+      return true
+    } catch (failure) {
+      setError(failure.response?.data?.errors?.birthday?.[0] ?? 'Couldn’t save birthday preferences. Try again.')
+      return false
+    } finally {
+      saving.current = false
+      setBusy(false)
+    }
+  }
+
+  function dismiss(kind) {
+    if (busy) return
+    setDismissed(kind)
+    save(kind === 'greeting' ? { dismiss_greeting: true } : { finish_onboarding: true })
+  }
+
+  const greeting = profile?.show_greeting && dismissed !== 'greeting'
+  const onboarding = profile?.needs_onboarding && user?.role === 'user' && dismissed !== 'onboarding'
+  return <BirthdayContext.Provider value={{ profile, busy, save, error, reload: () => setRetry((value) => value + 1) }}>
+    {children}
+    {greeting ? <Modal title={`Happy Birthday ${user.name}!`} className="max-w-lg" onClose={() => dismiss('greeting')}
+      mascot={<SproutMascot mood="happy" />}>
+      <div className="mt-4 grid gap-3 text-sm">
+        <p>Hope your day brings you something to smile about.</p>
+        {!profile.mode && <p>Would you like to switch to Birthday mode? You can also turn it on later in Settings.</p>}
+        {error && <p role="alert" className="text-[var(--theme-danger)]">{error}</p>}
+        <div className="flex flex-wrap gap-2">
+          {!profile.mode && <button className={primary} type="button" disabled={busy}
+            onClick={() => save({ mode: true, dismiss_greeting: true })}>Switch to Birthday mode</button>}
+          <button className={secondary} type="button" disabled={busy} onClick={() => dismiss('greeting')}>{profile.mode ? 'Done' : 'Maybe later'}</button>
+        </div>
+      </div>
+    </Modal> : onboarding && <Modal title="When’s your birthday?" className="max-w-lg" onClose={() => dismiss('onboarding')}>
+      <p className="my-3 text-sm text-muted">This is optional. Add the month and day for a birthday greeting, or leave it blank and set it later in Settings.</p>
+      <BirthdayForm busy={busy} onSave={(birthday) => save({ birthday, finish_onboarding: true })}>
+        <button className={secondary} type="button" disabled={busy} onClick={() => dismiss('onboarding')}>Skip</button>
+      </BirthdayForm>
+      {error && <p role="alert" className="mt-2 text-sm text-[var(--theme-danger)]">{error}</p>}
+    </Modal>}
+  </BirthdayContext.Provider>
+}
+
+export function useBirthday() { return useContext(BirthdayContext) }
+
+export function BirthdayProfile() {
+  const { profile, busy, save, error, reload } = useBirthday()
+  if (!profile) return error ? <p role="alert">{error} <button className="underline" type="button" onClick={reload}>Retry</button></p>
+    : <p role="status" className="text-sm text-muted">Loading birthday preferences…</p>
+
+  return <div className="grid gap-3">
+    <BirthdayForm key={profile.birthday ?? 'none'} birthday={profile.birthday} busy={busy} onSave={(birthday) => save({ birthday })}>
+      {profile.birthday && <button className={secondary} type="button" disabled={busy} onClick={() => save({ birthday: null })}>Remove birthday</button>}
+    </BirthdayForm>
+    <label className="flex items-center gap-2 text-sm">
+      <input type="checkbox" role="switch" checked={profile.mode} disabled={busy}
+        onChange={(event) => save({ mode: event.target.checked })} />
+      Birthday mode
+    </label>
+    {error && <p role="alert" className="text-sm text-[var(--theme-danger)]">{error}</p>}
+  </div>
+}

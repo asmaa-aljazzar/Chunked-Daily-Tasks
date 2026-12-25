@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useDispatch } from 'react-redux'
 import Modal from '../../components/ui/Modal'
 import Pagination from '../../components/ui/Pagination'
 import usePagination from '../../hooks/usePagination'
@@ -7,10 +6,8 @@ import api from '../../api'
 import { dayRequestError } from '../day/dayApi'
 import HabitSymbol from './HabitSymbol'
 import { habitColors } from './habitTracking'
-import { setHabitIntention } from './habitsSlice'
 
-export default function HabitGoalsDialog({ habits, intention, onClose, onEditHabit }) {
-  const dispatch = useDispatch()
+export default function HabitGoalsDialog({ habits, intention, onClose, onEditHabit, onIntentionChange }) {
   const [editingDirection, setEditingDirection] = useState(false)
   const [draft, setDraft] = useState(intention ?? '')
   const [saving, setSaving] = useState(false)
@@ -30,7 +27,7 @@ export default function HabitGoalsDialog({ habits, intention, onClose, onEditHab
     setError(null)
     try {
       const { data } = await api.put('/api/habits/intention', { intention: draft.trim() || null })
-      dispatch(setHabitIntention(data.intention))
+      onIntentionChange(data.intention)
       setEditingDirection(false)
     } catch (failure) {
       setError(dayRequestError(failure, 'Could not save your habit goal. Try again.').message)

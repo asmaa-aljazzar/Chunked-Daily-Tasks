@@ -43,6 +43,8 @@ class ChunkController extends Controller
             // Preserve tasks and their historical chunk label when removing a chunk.
             $this->unassignDeletedChunks($request, $removedIds);
             $rhythm->chunks()->whereIn('id', $removedIds)->delete();
+            // Saving manual chunk edits opts out of automatic local times.
+            if ($rhythm->local_times) $rhythm->update(['local_times' => null]);
 
             return response()->json([
                 'day_structure' => $rhythm->load(['chunks' => fn ($q) => $q->orderBy('sort_order')->orderBy('id')]),

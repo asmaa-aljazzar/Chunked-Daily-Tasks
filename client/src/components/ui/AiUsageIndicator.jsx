@@ -26,7 +26,7 @@ export default function AiUsageIndicator({ dark = false, compact = false, showIc
       {usage
         ? usage.unlimited
           ? <><p className="m-0 font-semibold">AI unlimited</p>{!compact && <p className={`m-0 mt-1 text-[10px] ${dark ? 'text-white/55' : 'text-muted'}`}>Unlimited AI requests for admins.</p>}</>
-          : <><p className="m-0 font-semibold tabular-nums">{compact ? `AI ${usage.remaining}/${usage.limit}` : `AI: ${usage.remaining}/${usage.limit} left today`}</p>{!compact && <p className={`m-0 mt-1 text-[10px] ${dark ? 'text-white/55' : 'text-muted'}`}>Shared across Chunked · Resets at midnight</p>}</>
+          : <><p className="m-0 font-semibold tabular-nums">{compact ? 'AI ' : 'AI: '}{usage.remaining}/{usage.limit}{!compact && ' left today'}</p>{!compact && <p className={`m-0 mt-1 text-[10px] ${dark ? 'text-white/55' : 'text-muted'}`}>Shared across Chunked · Resets at midnight</p>}</>
         : status === 'error' ? <button type="button" onClick={() => dispatch(fetchAiUsage())} className="text-inherit">Retry AI allowance</button>
           : <p className="m-0 font-semibold">{compact ? 'AI' : 'AI allowance'}</p>}
     </div>

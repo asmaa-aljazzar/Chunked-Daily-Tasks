@@ -3,12 +3,18 @@
 use App\Http\Controllers\Rhythm\DayStructureController;
 use App\Http\Controllers\Rhythm\ChunkController;
 use App\Http\Controllers\Rhythm\ChunkSuggestionController;
+use App\Http\Controllers\Rhythm\RhythmSwitchController;
 use Illuminate\Support\Facades\Route;
 
 // List available rhythm templates and load the user's currently active rhythm.
 Route::get('/day-structures/templates', [DayStructureController::class, 'templates']);
+Route::post('/day-structures/local-times', \App\Http\Controllers\Rhythm\LocalRhythmTimesController::class)->middleware('throttle:20,1');
+Route::get('/day-structures/locations', [\App\Http\Controllers\Rhythm\LocalRhythmTimesController::class, 'locations'])->middleware('throttle:30,1');
 Route::get('/day-structures/active', [DayStructureController::class, 'active']);
 Route::post('/day-structures/suggestions', [ChunkSuggestionController::class, 'forNewRhythm'])->middleware('throttle:10,1');
+Route::post('/day-structures/switch/preview', [RhythmSwitchController::class, 'preview']);
+Route::post('/day-structures/switch/suggest', [RhythmSwitchController::class, 'suggest'])->middleware('throttle:10,1');
+Route::post('/day-structures/switch', [RhythmSwitchController::class, 'apply']);
 
 // Create a rhythm from a template or activate one the user already owns.
 Route::post('/day-structures/from-template', [

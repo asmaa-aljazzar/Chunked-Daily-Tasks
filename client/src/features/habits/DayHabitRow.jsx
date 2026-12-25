@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { useDispatch, useSelector, useStore } from 'react-redux'
 import { Link, useOutletContext } from 'react-router'
 import Icon from '../../components/ui/Icon'
 import HabitProgressDialog from './HabitProgressDialog'
@@ -9,13 +9,13 @@ import { saveHabit } from './habitsSlice'
 
 export default function DayHabitRow({ habit, date, editable }) {
   const dispatch = useDispatch()
-  const { activity, celebrateHabit } = useOutletContext()
+  const store = useStore()
+  const { activity, celebrateHabit, celebrateActivity } = useOutletContext()
   const { loadId, pending, checkIns, today } = useSelector((state) => state.habits)
   const [logging, setLogging] = useState(null)
   const [error, setError] = useState(null)
-  const { amount, target, unit, completedWhileFrozen } = habitProgress(habit, date)
   const checkIn = checkIns[habit.id]
-  const current = checkIn?.date === date ? checkIn.amount : amount
+  const { amount: current, target, unit, completedWhileFrozen } = habitProgress(habit, date, checkIn)
   const done = current >= target
   const frozenToday = date === today && habit.frozen_days?.includes(date) && !done
   const measured = target !== 1 || Boolean(unit)
@@ -30,9 +30,13 @@ export default function DayHabitRow({ habit, date, editable }) {
     }
     setError(null)
     const next = done ? 0 : 1
-    const result = await dispatch(saveHabit({ id: habit.id, checkIn: { date, amount: next } }))
+    const request = dispatch(saveHabit({ id: habit.id, checkIn: { date, amount: next } }))
+    if (next > current && store.getState().habits.checkIns[habit.id]?.requestId === request.requestId) {
+      celebrateHabit({ previous: current, amount: next, target }, origin)
+    }
+    const result = await request
     if (saveHabit.fulfilled.match(result)) {
-      if (next > current) celebrateHabit({ previous: current, amount: next, target }, origin, date, activity?.completed_today)
+      if (next > current) celebrateActivity(date, activity?.completed_today)
     } else {
       setError(result.payload?.message ?? 'Could not log progress.')
     }
@@ -59,6 +63,6 @@ export default function DayHabitRow({ habit, date, editable }) {
       <Icon name="plus" size={14} />
     </button>}
     {logging && <HabitProgressDialog habit={habit} date={date} busy={busy} onClose={() => setLogging(null)}
-      onRecord={(progress) => celebrateHabit(progress, logging, date, activity?.completed_today)} />}
+      onRecord={(progress) => celebrateHabit(progress, logging)} />}
   </div>
 }

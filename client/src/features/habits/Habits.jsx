@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { clearModalDraft, modalDraftKey, useModalDraft } from '../../hooks/useModalDraft'
+import CountUp from '../../components/ui/CountUp'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useDispatch, useSelector, useStore } from 'react-redux'
 import { useOutletContext } from 'react-router'
 import Icon from '../../components/ui/Icon'
 import SproutMascot from '../../components/user/SproutMascot'
 import CollapsedSidebarStreak from '../../components/user/CollapsedSidebarStreak'
 import Pagination from '../../components/ui/Pagination'
 import Modal from '../../components/ui/Modal'
+import useListReorder from '../../hooks/useListReorder'
 import Select from '../../components/ui/Select'
 import PageLoading from '../../components/ui/PageLoading'
 import usePagination from '../../hooks/usePagination'
@@ -17,7 +20,7 @@ import HabitProgressDialog from './HabitProgressDialog'
 import HabitSymbol from './HabitSymbol'
 import HabitDeleteDialog from './HabitDeleteDialog'
 import { datesInMonth, datesInWeek, habitColors, habitOccurs, habitProgress, offsetDate, offsetMonth, weekStart } from './habitTracking'
-import { deleteHabit, fetchHabits, saveHabit } from './habitsSlice'
+import { deleteHabit, fetchHabits, manageHabitList, saveHabit } from './habitsSlice'
 import useHabitPaceAdvice from './useHabitPaceAdvice'
 import api from '../../api'
 
@@ -29,18 +32,43 @@ const primaryButton = 'inline-flex min-h-10 items-center gap-2 rounded-lg bg-[va
 
 export default function Habits() {
   const dispatch = useDispatch()
-  const { items, chunks, intention, hasGuidanceContext, freezeAvailable, freezeBalance, freezeLimit, freezeUsedToday, today, timezone, month, week, loadId, pending, checkIns, error } = useSelector((state) => state.habits)
-  const { habitCelebration, activity, celebrateHabit } = useOutletContext()
+  const store = useStore()
+  const { items, today, month, week, loadId, pending, checkIns, error } = useSelector((state) => state.habits)
+  const { habitCelebration, activity, celebrateHabit, celebrateActivity } = useOutletContext()
   const userId = useSelector((state) => state.auth.user?.id)
+  const [pageDetails, setPageDetails] = useState({})
+  const {
+    chunks = [], intention, has_guidance_context: hasGuidanceContext,
+    freeze_available: freezeAvailable, freeze_balance: freezeBalance, freeze_limit: freezeLimit,
+    freeze_refills_on: freezeRefillsOn, freeze_used_today: freezeUsedToday, timezone,
+  } = pageDetails
+  const latestPageLoad = useRef(null)
+  const loadHabits = useCallback(async (range) => {
+    const request = dispatch(fetchHabits(range))
+    if (store.getState().habits.loadId === request.requestId) latestPageLoad.current = request.requestId
+    const result = await request
+    if (fetchHabits.fulfilled.match(result) && latestPageLoad.current === result.meta.requestId &&
+        store.getState().auth.user?.id === userId) {
+      const { chunks, intention, has_guidance_context, freeze_available, freeze_balance,
+        freeze_limit, freeze_refills_on, freeze_used_today, timezone } = result.payload
+      setPageDetails({ chunks, intention, has_guidance_context, freeze_available, freeze_balance,
+        freeze_limit, freeze_refills_on, freeze_used_today, timezone })
+    }
+    return result
+  }, [dispatch, store, userId])
   const [period, setPeriod] = useState('month')
   const [browsedDate, setBrowsedDate] = useState(null)
-  const [editor, setEditor] = useState(null)
+  const draftKey = modalDraftKey(userId, 'habit')
+  const [editor, setEditor] = useModalDraft(draftKey, 'editor', null)
   const [log, setLog] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deletingHabit, setDeletingHabit] = useState(false)
   const [showHabitGoals, setShowHabitGoals] = useState(false)
   const [showCoaching, setShowCoaching] = useState(false)
   const [actionError, setActionError] = useState(null)
+  const [selectingHabits, setSelectingHabits] = useState(false)
+  const [selectedHabitIds, setSelectedHabitIds] = useState([])
+  const [confirmHabitBulk, setConfirmHabitBulk] = useState(false)
   const [savingFreeze, setSavingFreeze] = useState(false)
   const [showFreeze, setShowFreeze] = useState(false)
   const [freezeDate, setFreezeDate] = useState(null)
@@ -61,8 +89,8 @@ export default function Habits() {
   useEffect(() => {
     if (writing || lastRange.current === requestedRange) return
     lastRange.current = requestedRange
-    dispatch(fetchHabits(requestedRange))
-  }, [dispatch, requestedRange, writing])
+    loadHabits(requestedRange)
+  }, [loadHabits, requestedRange, writing])
   useEffect(() => {
     if (!today || !timezone) return
     const calendar = new Intl.DateTimeFormat('en', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -70,7 +98,7 @@ export default function Habits() {
       if (document.visibilityState !== 'visible') return
       const parts = Object.fromEntries(calendar.formatToParts(new Date()).map(({ type, value }) => [type, value]))
       const date = `${parts.year}-${parts.month}-${parts.day}`
-      if (today !== date) dispatch(fetchHabits(weekly && !browsedDate ? weekStart(date) : requestedRange))
+      if (today !== date) loadHabits(weekly && !browsedDate ? weekStart(date) : requestedRange)
     }
     const timer = window.setInterval(refreshIfNewDay, 60000)
     document.addEventListener('visibilitychange', refreshIfNewDay)
@@ -78,13 +106,17 @@ export default function Habits() {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', refreshIfNewDay)
     }
-  }, [dispatch, browsedDate, requestedRange, today, timezone, weekly])
+  }, [loadHabits, browsedDate, requestedRange, today, timezone, weekly])
 
   function changeRange(offset) {
     setBrowsedDate(weekly ? offsetDate(selectedRange, offset * 7) : `${offsetMonth(selectedRange, offset)}-01`)
   }
 
   const active = items.filter((habit) => !habit.archived_at)
+  const activeIds = active.map(({ id }) => id)
+  const selectedActiveIds = activeIds.filter((id) => selectedHabitIds.includes(id))
+  const habitListBusy = busy || writing
+  const reorder = useListReorder(activeIds, (ids) => updateHabitList(ids, false), habitListBusy || selectingHabits)
   const frozenHabits = today ? items.filter((habit) => habit.frozen_days?.includes(today)) : []
   const canFreeze = !freezeUsedToday && freezeBalance > 0 && (chosenEnergy?.date === today ? chosenEnergy.value === 'low' : freezeAvailable)
   const freezeChoices = today ? active.filter((habit) => habitOccurs(habit, today) && !habit.checked_in_today) : []
@@ -117,12 +149,24 @@ export default function Habits() {
     try {
       if (frozen && energyRequest.current) await energyRequest.current
       await api.put(target === 'all' ? '/api/habits/freeze' : `/api/habits/${target}/freeze`, { frozen, date: freezeDate })
-      await dispatch(fetchHabits(requestedRange))
+      await loadHabits(requestedRange)
       setShowFreeze(false)
     } catch (failure) {
       setFreezeError(failure.response?.data?.message ?? 'Could not update the freeze. Try again.')
     } finally {
       setSavingFreeze(false)
+    }
+  }
+
+  async function updateHabitList(ids, remove) {
+    setActionError(null)
+    const result = await dispatch(manageHabitList({ ids, remove }))
+    if (manageHabitList.rejected.match(result)) {
+      setActionError(result.payload?.message ?? 'Could not update the habit list.')
+    } else if (remove) {
+      setConfirmHabitBulk(false)
+      setSelectingHabits(false)
+      setSelectedHabitIds([])
     }
   }
 
@@ -140,9 +184,13 @@ export default function Habits() {
     const { amount, target, unit } = habitProgress(habit, date)
     if (target === 1 && !unit && !addMore) {
       const next = amount >= target ? 0 : 1
-      changeHabit({ id: habit.id, checkIn: { date, amount: next } }).then((result) => {
+      const save = changeHabit({ id: habit.id, checkIn: { date, amount: next } })
+      if (next > amount && store.getState().habits.checkIns[habit.id]?.date === date) {
+        celebrateHabit({ previous: amount, amount: next, target }, origin)
+      }
+      save.then((result) => {
         if (saveHabit.fulfilled.match(result) && next > amount) {
-          celebrateHabit({ previous: amount, amount: next, target }, origin, date, activity?.completed_today)
+          celebrateActivity(date, activity?.completed_today)
         }
       })
       return
@@ -176,7 +224,7 @@ export default function Habits() {
     </div>}
     {(error || actionError) && <div role="alert" className="mb-4 rounded-xl border border-soft bg-[var(--theme-danger-tint)] p-3 text-sm text-[var(--theme-danger)]">
       {error?.message ?? actionError}
-      <button type="button" className="ml-3 underline" disabled={busy} onClick={() => { setActionError(null); dispatch(fetchHabits(requestedRange)) }}>Retry</button>
+      <button type="button" className="ml-3 underline" disabled={busy} onClick={() => { setActionError(null); loadHabits(requestedRange) }}>Retry</button>
     </div>}
     <section className="rounded-2xl border border-soft bg-[var(--theme-surface)] p-3 sm:p-5" aria-label="Habit calendar">
       {selectedRange && <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-soft pb-3">
@@ -193,10 +241,15 @@ export default function Habits() {
         {selectedRange !== currentRange && <button type="button" disabled={writing} onClick={() => setBrowsedDate(null)}
           className="min-h-8 rounded-lg px-2 text-xs font-medium text-[var(--primary)] hover:bg-current/5">This {period}</button>}
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-          {ready && freezeBalance != null && <span className="text-xs text-muted" aria-label={freezeBalance + " of " + freezeLimit + " freezes available"}>❄ {freezeBalance}/{freezeLimit}</span>}
+          {ready && freezeBalance != null && <button type="button"
+            className="rounded-lg px-2 py-1.5 text-xs text-muted hover:bg-[var(--theme-tint)]"
+            aria-label={`${freezeBalance} of ${freezeLimit} freezes left this month. View freeze details`}
+            onClick={() => openFreeze(freezeUsedToday ? 'all' : '')}>
+            <span aria-hidden="true">❄ </span><CountUp value={freezeBalance} />/<CountUp value={freezeLimit} /> left
+          </button>}
           {ready && (canFreeze || freezeUsedToday) && <button type="button"
             disabled={busy || writing || (!freezeUsedToday && !freezeChoices.length)}
-            title={freezeUsedToday ? 'Manage frozen habits' : freezeChoices.length ? 'Protect your habit streaks today' : 'No unfinished habits are scheduled today'}
+            title={freezeUsedToday ? 'One freeze used today. Manage frozen habits.' : freezeChoices.length ? 'Protect your habit streaks today' : 'No unfinished habits are scheduled today'}
             onClick={() => openFreeze(freezeUsedToday ? 'all' : '')}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-soft bg-[var(--theme-tint)] px-2.5 text-xs font-semibold text-[var(--theme-ink)] hover:bg-[var(--theme-tint-strong)] disabled:opacity-60">
             <span aria-hidden="true">❄</span>
@@ -214,12 +267,33 @@ export default function Habits() {
       {ready
         ? active.length > 0
           ? <>
+            <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+              {selectingHabits ? <>
+                <label className="inline-flex items-center gap-1.5"><input type="checkbox" className="accent-[var(--primary)]"
+                  checked={selectedActiveIds.length === activeIds.length} disabled={habitListBusy}
+                  onChange={(event) => setSelectedHabitIds(event.target.checked ? activeIds : [])} />Select all habits</label>
+                <button type="button" disabled={!selectedActiveIds.length || habitListBusy} className="rounded-lg border border-soft px-2 py-1.5 disabled:opacity-50"
+                  onClick={() => setConfirmHabitBulk(true)}>Delete selected ({selectedActiveIds.length})</button>
+                <button type="button" disabled={habitListBusy} onClick={() => { setSelectingHabits(false); setSelectedHabitIds([]) }}>Cancel</button>
+              </> : <button type="button" className="rounded-lg border border-soft px-2 py-1.5" disabled={habitListBusy}
+                onClick={() => setSelectingHabits(true)}>Select habits</button>}
+            </div>
             <HabitTrackerGrid habits={tracker.items} dates={weekly ? datesInWeek(week) : datesInMonth(month)} period={period}
+              reorder={reorder} selectedIds={selectedHabitIds} onSelect={selectingHabits ? (id, checked) => {
+                setSelectedHabitIds((ids) => checked ? [...ids, id] : ids.filter((value) => value !== id))
+              } : undefined}
               today={today} checkIns={checkIns} busy={busy || deletingHabit} onLog={openCheckIn} onEdit={setEditor} onDelete={setDeleteTarget}
               onFreeze={openFreeze} freezeChoices={canFreeze ? freezeChoices : []}
-              onMarkDone={(habit, done, frozen) => {
-                const { target } = habitProgress(habit, today)
-                changeHabit({ id: habit.id, checkIn: { date: today, amount: done ? 0 : target, ...(frozen && !done ? { complete_frozen: true } : {}) } })
+              onMarkDone={(habit, done, frozen, origin = document.activeElement?.getBoundingClientRect?.()) => {
+                const { amount, target } = habitProgress(habit, today)
+                const gold = frozen && !done
+                const save = changeHabit({ id: habit.id, checkIn: { date: today, amount: done ? 0 : target, ...(gold ? { complete_frozen: true } : {}) } })
+                if (!done && store.getState().habits.checkIns[habit.id]?.date === today) {
+                  if (!gold || !habit.freeze_gold_earned_today) celebrateHabit({ previous: amount, amount: target, target, gold }, origin)
+                  save.then((result) => {
+                    if (saveHabit.fulfilled.match(result)) celebrateActivity(today, activity?.completed_today)
+                  })
+                }
               }} />
             <Pagination {...tracker.controls} label="Habits" />
             <p className="mb-0 mt-3 text-xs text-muted">Log missed check-ins on scheduled days or up to three days before you added the habit.</p>
@@ -228,7 +302,7 @@ export default function Habits() {
         : !error && <PageLoading label="Loading habits" compact />}
     </section>
     {ready && archived.length > 0 && <details className="mt-4 rounded-xl border border-soft bg-[var(--theme-surface)] p-4">
-      <summary className="cursor-pointer text-sm font-semibold">Archived · {archived.length}</summary>
+      <summary className="cursor-pointer text-sm font-semibold">Archived · <CountUp value={archived.length} /></summary>
       <ul className="mt-3 space-y-1">
         {archivedList.items.map((habit) => <li key={habit.id} style={habitColors(habit.color)} onContextMenu={(event) => {
           event.preventDefault()
@@ -245,16 +319,22 @@ export default function Habits() {
       </ul>
       <Pagination {...archivedList.controls} label="Archived habits" />
     </details>}
-    {editor && <HabitDialog key={editor.id ?? 'new'} habit={editor === 'new' ? null : editor} chunks={chunks} busy={busy || Boolean(checkIns[editor.id])}
-      period={period} focusGoal={showHabitGoals} onClose={() => setEditor(null)} />}
+    {editor && <HabitDialog draftKey={draftKey && draftKey + ':fields'} key={editor.id ?? 'new'} habit={editor === 'new' ? null : editor} chunks={chunks} busy={busy || Boolean(checkIns[editor.id])}
+      period={period} focusGoal={showHabitGoals} onClose={() => { clearModalDraft(draftKey && draftKey + ':fields'); setEditor(null) }} />}
     {logHabit && <HabitProgressDialog key={`${log.id}-${log.date}`} habit={logHabit} date={log.date} busy={busy || Boolean(checkIns[log.id])}
-      onClose={() => setLog(null)} onRecord={(progress) => celebrateHabit(progress, log.origin, log.date, activity?.completed_today)} />}
-    {showFreeze && freezeDate === today && <Modal title={freezeUsedToday ? 'Undo today’s freeze?' : 'Use freeze for today'}
+      onClose={() => setLog(null)} onRecord={(progress) => celebrateHabit(progress, log.origin)} />}
+    {showFreeze && freezeDate === today && <Modal title={freezeUsedToday ? 'Undo today’s freeze?' : canFreeze && freezeChoices.length ? 'Use freeze for today' : 'Habit freezes'}
       titleClassName="m-0 text-lg font-semibold" className="max-w-sm" onClose={() => { if (!savingFreeze) setShowFreeze(false) }}>
+      <dl className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-[var(--theme-tint)] p-3 text-xs">
+        <div><dt className="text-muted">Left this month</dt><dd className="m-0 mt-1 font-semibold">{freezeBalance}/{freezeLimit}</dd></div>
+        {freezeRefillsOn && <div><dt className="text-muted">Refills on</dt><dd className="m-0 mt-1 font-semibold">
+          <time dateTime={freezeRefillsOn}>{weekLabel.format(asDate(freezeRefillsOn))}</time>
+        </dd></div>}
+      </dl>
       <p className="mt-2 text-sm text-muted">{freezeUsedToday
-        ? 'Resume the selected habits. If you undo all of today’s freezes, the freeze becomes available again while your energy is low.'
-        : 'Freeze one habit or all unfinished habits scheduled today. The freeze protects your streaks and can only be undone today.'}</p>
-      {!freezeUsedToday && <label className="mt-3 block text-xs font-semibold">Habit
+        ? 'Undo all of today’s freezes to return one to your monthly balance.'
+        : 'On a low-energy day, one freeze can protect one habit or all unfinished habits scheduled that day. Unused freezes don’t roll over.'}</p>
+      {!freezeUsedToday && canFreeze && freezeChoices.length > 0 && <label className="mt-3 block text-xs font-semibold">Habit
         <Select value={freezeTarget} onChange={(event) => setFreezeTarget(event.target.value)} disabled={savingFreeze} className="mt-1">
           <option value="">Choose a habit</option>
           {freezeChoices.length > 0 && <option value="all">All unfinished habits today</option>}
@@ -269,15 +349,15 @@ export default function Habits() {
       </label>}
       {freezeError && <p role="alert" className="mt-2 text-xs text-[var(--theme-danger)]">{freezeError}</p>}
       <div className="mt-4 flex justify-end gap-2">
-        <button type="button" disabled={savingFreeze} onClick={() => setShowFreeze(false)} className="rounded-lg border border-soft px-3 text-xs">Cancel</button>
-        <button type="button" disabled={savingFreeze || !freezeTarget || (!freezeUsedToday && !freezeChoices.length)}
+        <button type="button" disabled={savingFreeze} onClick={() => setShowFreeze(false)} className="min-h-9 rounded-lg border border-soft px-3 text-xs">{freezeUsedToday || (canFreeze && freezeChoices.length > 0) ? 'Cancel' : 'Close'}</button>
+        {(freezeUsedToday || (canFreeze && freezeChoices.length > 0)) && <button type="button" disabled={busy || writing || !freezeTarget}
           onClick={() => changeFreeze(freezeTarget, !freezeUsedToday)}
           className={primaryButton}>
           {savingFreeze ? 'Saving…' : freezeUsedToday ? 'Undo freeze' : 'Use freeze'}
-        </button>
+        </button>}
       </div>
     </Modal>}
-    {showHabitGoals && !editor && <HabitGoalsDialog habits={[...active, ...archived]} intention={intention}
+    {showHabitGoals && !editor && <HabitGoalsDialog onIntentionChange={(intention) => setPageDetails((details) => ({ ...details, intention }))} habits={[...active, ...archived]} intention={intention}
       onEditHabit={setEditor} onClose={() => setShowHabitGoals(false)} />}
     {showCoaching && <HabitCoachingDialog onClose={() => setShowCoaching(false)}
       onEnergyChange={(value, request) => {
@@ -294,8 +374,17 @@ export default function Habits() {
         setShowCoaching(false)
         openFreeze(freezeUsedToday ? 'all' : '')
       } : undefined}
-      onSave={() => dispatch(fetchHabits(requestedRange))} />}
+      onSave={() => loadHabits(requestedRange)} />}
     {deleteTarget && <HabitDeleteDialog habit={deleteTarget} busy={deletingHabit} error={actionError}
       onCancel={() => { setDeleteTarget(null); setActionError(null) }} onDelete={removeHabit} />}
+    {confirmHabitBulk && <Modal title="Delete selected habits?" className="max-w-sm" onClose={() => { if (!habitListBusy) setConfirmHabitBulk(false) }}>
+      <p className="mt-2 text-sm text-muted">This deletes {selectedActiveIds.length} selected habits and their check-ins.</p>
+      {actionError && <p role="alert" className="text-xs text-[var(--theme-danger)]">{actionError}</p>}
+      <div className="mt-4 flex justify-end gap-3 text-sm">
+        <button type="button" disabled={habitListBusy} onClick={() => setConfirmHabitBulk(false)}>Cancel</button>
+        <button type="button" disabled={habitListBusy || !selectedActiveIds.length} className="rounded-lg bg-[var(--theme-danger-tint)] px-3 py-2 text-[var(--theme-danger)]"
+          onClick={() => updateHabitList(selectedActiveIds, true)}>{habitListBusy ? 'Deleting…' : 'Delete habits'}</button>
+      </div>
+    </Modal>}
   </div>
 }

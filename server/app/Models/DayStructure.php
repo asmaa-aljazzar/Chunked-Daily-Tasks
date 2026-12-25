@@ -9,7 +9,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class DayStructure extends Model
 {
-    protected $fillable = ['name', 'type'];
+    protected $fillable = ['name', 'type', 'color_degree', 'local_times'];
+
+    protected function casts(): array
+    {
+        return ['color_degree' => 'integer', 'local_times' => 'array'];
+    }
 
     public function user(): BelongsTo
     {

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import api from '../../api'
+import SproutStory from '../../components/user/SproutStory'
 
 export default function ResendVerification() {
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -30,20 +31,19 @@ export default function ResendVerification() {
   }
 
   return (
-    <main>
-      <h1>Request a new verification link</h1>
-      <form onSubmit={handleSubmit}>
+    <SproutStory title="Request a new verification link">
+      <form className="sprout-story__form" onSubmit={handleSubmit}>
         <label>
           Email
           <input name="email" type="email" autoComplete="email" maxLength={255} required />
         </label>
-        <button type="submit" disabled={isSubmitting}>
+        <button className="sprout-story__primary" type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Requesting…' : 'Send verification link'}
         </button>
       </form>
       {error && <p role="alert">{error}</p>}
       {submitted && <p role="status">If this address has an unverified account, check your inbox for a verification link.</p>}
-      <Link to="/login">Go to sign in</Link>
-    </main>
+      <div className="sprout-story__links"><Link to="/login">Go to sign in</Link></div>
+    </SproutStory>
   )
 }

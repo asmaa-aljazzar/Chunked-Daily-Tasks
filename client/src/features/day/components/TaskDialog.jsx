@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useModalDraft } from '../../../hooks/useModalDraft'
+import { useId, useState } from 'react'
 import Icon from '../../../components/ui/Icon'
 import Modal from '../../../components/ui/Modal'
 import Select from '../../../components/ui/Select'
@@ -9,14 +10,15 @@ import TaskAiSuggestion from './TaskAiSuggestion'
 import GoalSelect from '../../goals/GoalSelect'
 import TaskStepCheckbox from './TaskStepCheckbox'
 
-export default function TaskDialog({ chunks, date, task, initialChunkId, initialGoalId, onClose, onSave, isSaving = false, error }) {
-  const [title, setTitle] = useState(task?.title ?? '')
-  const [description, setDescription] = useState(task?.description ?? '')
-  const [chunkId, setChunkId] = useState(String(task ? (task.chunkId ?? '') : (initialChunkId ?? '')))
-  const [priority, setPriority] = useState(task?.priority ?? 'medium')
-  const [goalId, setGoalId] = useState(String(task ? (task.goalId ?? '') : (initialGoalId ?? '')))
-  const [checklistItems, setChecklistItems] = useState(task?.checklistItems ?? [])
-  const [newChecklistTitle, setNewChecklistTitle] = useState('')
+export default function TaskDialog({ draftKey, chunks, date, task, initialChunkId, initialGoalId, onClose, onSave, isSaving = false, error }) {
+  const formId = useId()
+  const [title, setTitle] = useModalDraft(draftKey, 'title', task?.title ?? '')
+  const [description, setDescription] = useModalDraft(draftKey, 'description', task?.description ?? '')
+  const [chunkId, setChunkId] = useModalDraft(draftKey, 'chunkId', String(task ? (task.chunkId ?? '') : (initialChunkId ?? '')))
+  const [priority, setPriority] = useModalDraft(draftKey, 'priority', task?.priority ?? 'medium')
+  const [goalId, setGoalId] = useModalDraft(draftKey, 'goalId', String(task ? (task.goalId ?? '') : (initialGoalId ?? '')))
+  const [checklistItems, setChecklistItems] = useModalDraft(draftKey, 'checklistItems', task?.checklistItems ?? [])
+  const [newChecklistTitle, setNewChecklistTitle] = useModalDraft(draftKey, 'newChecklistTitle', '')
   const [watching, setWatching] = useState(false)
   const titleTooLong = title.length > TASK_TITLE_MAX_LENGTH
 
@@ -41,8 +43,12 @@ export default function TaskDialog({ chunks, date, task, initialChunkId, initial
   }
 
   return (
-    <Modal eyebrow="A small step" title={task ? 'Make an adjustment.' : 'What would you like to do?'} titleAside={<SproutMascot gaze={watching ? -1 : 0} />} onClose={onClose} className="max-w-3xl">
-      <form onSubmit={submit} className="mt-5" onFocus={(event) => {
+    <Modal eyebrow="A small step" title={task ? 'Make an adjustment.' : 'What would you like to do?'} mascot={<SproutMascot gaze={watching ? -1 : 0} />} onClose={onClose} className="max-w-3xl"
+      footer={<div className="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" onClick={onClose} disabled={isSaving} className="rounded-xl px-3 py-2 text-sm text-muted hover:bg-[var(--theme-tint)]">Discard draft</button>
+        <button type="submit" form={formId} disabled={isSaving} className="inline-flex items-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-[var(--theme-on-primary)] transition-transform hover:-translate-y-0.5 disabled:opacity-60"><Icon name="plus" size={16} />{isSaving ? 'Saving…' : task ? 'Save changes' : 'Add to my day'}</button>
+      </div>}>
+      <form id={formId} onSubmit={submit} className="mt-5" onFocus={(event) => {
         setWatching(event.target.name === 'title' || event.target.tagName === 'TEXTAREA')
       }} onBlur={() => setWatching(false)}>
         {error && <p role="alert" className="text-sm text-[var(--theme-danger)]">{error.message}</p>}
@@ -106,10 +112,6 @@ export default function TaskDialog({ chunks, date, task, initialChunkId, initial
           }}
         />
           </div>
-        </div>
-        <div className="sticky bottom-0 z-10 -mx-3 mt-5 flex items-center justify-between gap-3 border-t border-soft bg-[var(--theme-surface)] px-3 py-3 sm:-mx-5 sm:px-5">
-          <button type="button" onClick={onClose} className="rounded-xl px-3 py-2 text-sm text-muted hover:bg-[var(--theme-tint)]">Not now</button>
-          <button type="submit" disabled={isSaving} className="inline-flex items-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-[var(--theme-on-primary)] transition-transform hover:-translate-y-0.5 disabled:opacity-60"><Icon name="plus" size={16} />{isSaving ? 'Saving…' : task ? 'Save changes' : 'Add to my day'}</button>
         </div>
       </form>
     </Modal>

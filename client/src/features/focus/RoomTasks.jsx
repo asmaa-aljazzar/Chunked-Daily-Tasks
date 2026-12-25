@@ -1,0 +1,45 @@
+import { useState } from 'react'
+import Modal from '../../components/ui/Modal'
+
+export default function RoomTasks({ title, items, shared, editable, busy, onClose, onSave }) {
+  const [draft, setDraft] = useState(items)
+  const [sharing, setSharing] = useState(Boolean(shared))
+  const [newTitle, setNewTitle] = useState('')
+
+  function add(event) {
+    event.preventDefault()
+    const task = newTitle.trim()
+    if (!task || draft.length >= 40) return
+    setDraft((current) => [...current, { id: crypto.randomUUID(), title: task, done: false }])
+    setNewTitle('')
+  }
+
+  return <Modal title={title} className="max-w-lg" onClose={() => { if (!busy) onClose() }}>
+    <div className="mt-4 grid gap-3">
+      {(editable ? draft : items).length === 0 && <p className="text-sm text-muted">No tasks yet.</p>}
+      <ul className="grid gap-1.5">
+        {(editable ? draft : items).map((task) => <li key={task.id} className="flex items-start gap-2 rounded-lg border border-soft p-2">
+          <label className="flex min-w-0 flex-1 items-start gap-2">
+            <input type="checkbox" checked={task.done} disabled={!editable || busy}
+              onChange={() => setDraft((current) => current.map((item) => item.id === task.id ? { ...item, done: !item.done } : item))} />
+            <span className={task.done ? 'break-words line-through' : 'break-words'}>{task.title}</span>
+          </label>
+          {editable && <button type="button" className="text-xs text-muted" aria-label={`Remove ${task.title}`} disabled={busy}
+            onClick={() => setDraft((current) => current.filter((item) => item.id !== task.id))}>Remove</button>}
+        </li>)}
+      </ul>
+      {editable && <>
+        <form onSubmit={add} className="flex gap-2">
+          <input value={newTitle} className="focus-media__input" aria-label="New room task" placeholder="Add a task" maxLength={160}
+            onChange={(event) => setNewTitle(event.target.value)} />
+          <button className="focus-room__secondary" type="submit" disabled={busy || !newTitle.trim() || draft.length >= 40}>Add</button>
+        </form>
+        {shared !== undefined && <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={sharing} disabled={busy} onChange={(event) => setSharing(event.target.checked)} /> Share my list with the room
+        </label>}
+        <button type="button" className="focus-room__primary justify-self-end" disabled={busy || Boolean(newTitle.trim())}
+          onClick={() => onSave(draft, sharing)}>Save list</button>
+      </>}
+    </div>
+  </Modal>
+}

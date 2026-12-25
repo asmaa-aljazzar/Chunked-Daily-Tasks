@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from './Icon'
 
-export default function DropdownMenu({ label, items, portal = false, portalScope = 'user', trigger, triggerClassName, summary, quickActions, menuClassName = '' }) {
+export default function DropdownMenu({ label, items, portal = false, portalScope = 'user', portalAlign = 'right', trigger, triggerClassName, summary, quickActions, menuClassName = '' }) {
   const [open, setOpen] = useState(false)
   const menuId = useId()
   const containerRef = useRef(null)
@@ -27,7 +27,8 @@ export default function DropdownMenu({ label, items, portal = false, portalScope
       menu.style.maxHeight = `${Math.max(0, window.innerHeight - 32)}px`
       menu.style.overflowY = 'auto'
       const bounds = menu.getBoundingClientRect()
-      const left = Math.max(16, Math.min(anchor.right - bounds.width, window.innerWidth - bounds.width - 16))
+      const anchorLeft = portalAlign === 'left' ? anchor.left : anchor.right - bounds.width
+      const left = Math.max(16, Math.min(anchorLeft, window.innerWidth - bounds.width - 16))
       const top = anchor.bottom + bounds.height + 8 <= window.innerHeight - 16
         ? anchor.bottom + 8 : Math.max(16, anchor.top - bounds.height - 8)
       menu.style.left = `${left}px`
@@ -62,7 +63,7 @@ export default function DropdownMenu({ label, items, portal = false, portalScope
       window.removeEventListener('resize', positionMenu)
       window.removeEventListener('scroll', dismissOnScroll, true)
     }
-  }, [open, portal, portalScope])
+  }, [open, portal, portalScope, portalAlign])
 
   function navigateMenu(event) {
     const buttons = [...menuRef.current.querySelectorAll('[role="menuitem"]:not(:disabled)')]
@@ -88,11 +89,11 @@ export default function DropdownMenu({ label, items, portal = false, portalScope
         <Icon name={icon} size={16} />
       </button>)}
     </div>}
-    {items.map((item) => <button key={item.label} type="button" role="menuitem" disabled={item.disabled} onClick={() => {
+    {items.map((item) => <button key={item.label} type="button" role="menuitem" disabled={item.disabled} style={item.style} onClick={() => {
       triggerRef.current?.focus({ preventScroll: true })
       setOpen(false)
       item.onSelect()
-    }} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs disabled:opacity-50 ${item.danger ? 'text-[var(--theme-danger,#a34f43)] hover:bg-[var(--theme-danger-tint,#f6e9e4)] focus:bg-[var(--theme-danger-tint,#f6e9e4)]' : 'text-[var(--theme-text,#253a30)] hover:bg-[var(--theme-tint,#eeeee5)] focus:bg-[var(--theme-tint,#eeeee5)]'}`}>
+    }} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs disabled:opacity-50 ${item.style ? 'hover:ring-1 focus-visible:ring-2 ring-inset ring-[var(--primary)]' : ''} ${item.danger ? 'text-[var(--theme-danger,#a34f43)] hover:bg-[var(--theme-danger-tint,#f6e9e4)] focus:bg-[var(--theme-danger-tint,#f6e9e4)]' : 'text-[var(--theme-text,#253a30)] hover:bg-[var(--theme-tint,#eeeee5)] focus:bg-[var(--theme-tint,#eeeee5)]'}`}>
       {item.icon && <Icon name={item.icon} size={13} />}{item.label}
     </button>)}
   </div>

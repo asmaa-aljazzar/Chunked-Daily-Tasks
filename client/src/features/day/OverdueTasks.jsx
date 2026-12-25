@@ -1,6 +1,7 @@
+import offerTaskUndo from './offerTaskUndo'
 import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useOutletContext, useSearchParams } from 'react-router'
 import Icon from '../../components/ui/Icon'
 import PageLoading from '../../components/ui/PageLoading'
 import DayTaskReviewDialog from './components/DayTaskReviewDialog'
@@ -12,6 +13,7 @@ const empty = []
 
 export default function OverdueTasks() {
   const dispatch = useDispatch()
+  const { playCheckSound } = useOutletContext()
   const [searchParams, setSearchParams] = useSearchParams()
   const { activeDayStructure, overdueDate, overdueTasks, tasksStatus, mutationStatus, mutationError, error } = useSelector((state) => state.day)
   const chunks = activeDayStructure?.chunks ?? empty
@@ -42,7 +44,13 @@ export default function OverdueTasks() {
       chunks={chunks}
       currentChunk={currentChunk}
       today={today}
-      onApply={async (changes) => reviewDayTasks.fulfilled.match(await dispatch(reviewDayTasks(changes)))}
+      onApply={async (changes) => {
+        const result = await dispatch(reviewDayTasks(changes))
+        const saved = reviewDayTasks.fulfilled.match(result)
+        if (saved) offerTaskUndo(dispatch, result.payload.deletedIds)
+        if (saved && changes.some(({ markDone }) => markDone)) playCheckSound()
+        return saved
+      }}
       saving={saving}
       error={mutationError}
     /> : tasksStatus !== 'failed' && <PageLoading label="Loading overdue tasks" compact />}

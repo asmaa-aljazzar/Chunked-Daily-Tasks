@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import api from '../../api'
-import AdminDialog from '../../components/admin/AdminDialog'
+import AdminDialog, { AdminDialogTitle } from '../../components/admin/AdminDialog'
 import AdminLoading from '../../components/admin/AdminLoading'
 import AdminPageHeader from '../../components/admin/AdminPageHeader'
 import AdminPagination from '../../components/admin/AdminPagination'
@@ -115,7 +115,9 @@ export default function Plans() {
                   key={plan.id}
                   className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 py-4"
                 >
-                  <span className="min-w-0 break-words font-medium">{plan.name}</span>
+                  <span className="min-w-0 break-words font-medium">{plan.name}
+                    <span className="block text-xs font-normal text-[var(--admin-muted)]">{plan.monthly_freezes ?? 'Default'} freezes/month</span>
+                  </span>
 
                   <span className="whitespace-nowrap text-center font-semibold tabular-nums">
                     {plan.price}{' '}
@@ -182,14 +184,14 @@ export default function Plans() {
       >
         {editingPlan && (
           <>
-            <h2 id="edit-plan-title" className="m-0! mb-4! text-2xl! text-inherit!">
+            <AdminDialogTitle id="edit-plan-title" className="m-0! text-2xl! text-inherit!">
               Edit plan
-            </h2>
+            </AdminDialogTitle>
 
             <form
               key={editingPlan.id}
               onSubmit={(event) => savePlan(event, editingPlan)}
-              className="grid gap-4 text-sm"
+              className="mt-4 grid gap-4 text-sm"
             >
               <PlanFields plan={editingPlan} />
               {editError && <p role="alert">{editError}</p>}

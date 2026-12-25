@@ -28,8 +28,9 @@ export default function useActivityStreak(userId) {
     const interceptor = api.interceptors.response.use((response) => {
       const { url, method } = response.config
       const taskChange = /^\/api\/tasks(?:\/(?:\d+|review))?$/.test(url) && ['post', 'patch', 'delete'].includes(method)
+      const checklistChange = /^\/api\/tasks\/\d+\/checklist\/\d+$/.test(url) && method === 'patch'
       const habitCheckIn = /^\/api\/habits\/\d+\/check-in$/.test(url) && method === 'put'
-      if (taskChange || habitCheckIn) refresh()
+      if (taskChange || checklistChange || habitCheckIn) refresh()
       return response
     })
     refresh()

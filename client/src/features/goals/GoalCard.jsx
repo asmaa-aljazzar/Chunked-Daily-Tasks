@@ -1,13 +1,13 @@
+import CountUp from '../../components/ui/CountUp'
 import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import Icon from '../../components/ui/Icon'
 import DropdownMenu from '../../components/ui/DropdownMenu'
 import Pagination from '../../components/ui/Pagination'
 import usePagination from '../../hooks/usePagination'
-import { saveGoal } from './goalsSlice'
 import { saveDayTask } from '../day/daySlice'
 
-export default function GoalCard({ goal, today, busy, onEdit, onTask, onIdeas, onDetails, onComplete }) {
+export default function GoalCard({ goal, today, busy, onEdit, onTask, onIdeas, onDetails, onComplete, onUpdateGoal }) {
   const dispatch = useDispatch()
   const day = useSelector((state) => state.day)
   const [connecting, setConnecting] = useState(false)
@@ -27,13 +27,13 @@ export default function GoalCard({ goal, today, busy, onEdit, onTask, onIdeas, o
         { label: 'Edit', onSelect: () => onEdit(goal), disabled: busy },
         { label: 'Connect existing task', onSelect: () => setConnecting(!connecting), disabled: busy },
         { label: 'Mark complete', onSelect: () => onComplete(goal), disabled: busy },
-        { label: 'Archive', onSelect: () => dispatch(saveGoal({ id: goal.id, is_archive: true })), disabled: busy },
+        { label: 'Archive', onSelect: () => onUpdateGoal({ id: goal.id, is_archive: true }), disabled: busy },
         { label: 'Delete permanently', icon: 'trash', danger: true, onSelect: () => onDelete(goal), disabled: busy },
       ]} />
     </div>
     {goal.description && <p className="mb-0 mt-3 whitespace-pre-wrap text-xs leading-5 text-muted [overflow-wrap:anywhere]">{goal.description}</p>}
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-soft pt-3">
-      <button type="button" onClick={() => onDetails(goal)} className="min-h-9 rounded-lg text-[11px] text-muted hover:text-[var(--primary)] hover:underline">{goal.tasks.length ? `${done}/${goal.tasks.length} tasks complete` : 'View details'}</button>
+      <button type="button" onClick={() => onDetails(goal)} className="min-h-9 rounded-lg text-[11px] text-muted hover:text-[var(--primary)] hover:underline">{goal.tasks.length ? <><CountUp value={done} />/<CountUp value={goal.tasks.length} /> tasks complete</> : 'View details'}</button>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => onComplete(goal)} disabled={busy} className="min-h-9 rounded-lg border border-[var(--theme-control-border)] px-3 text-xs font-medium text-[var(--primary)] hover:bg-[var(--theme-tint)] disabled:opacity-50">Mark as complete</button>
         <button type="button" onClick={() => onIdeas(goal)} disabled={busy} className="min-h-9 rounded-lg border border-[var(--theme-control-border)] px-3 text-xs font-medium text-[var(--primary)] hover:bg-[var(--theme-tint)] disabled:opacity-50">Suggest task</button>

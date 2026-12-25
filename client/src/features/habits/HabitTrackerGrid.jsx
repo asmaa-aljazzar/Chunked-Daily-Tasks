@@ -1,3 +1,4 @@
+import CountUp from '../../components/ui/CountUp'
 import Icon from '../../components/ui/Icon'
 import StreakFlame from '../../components/ui/StreakFlame'
 import DropdownMenu from '../../components/ui/DropdownMenu'
@@ -8,7 +9,7 @@ const weekdayLabel = new Intl.DateTimeFormat(undefined, { weekday: 'narrow', tim
 const dateLabel = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeZone: 'UTC' })
 const asDate = (date) => new Date(`${date}T00:00:00Z`)
 
-export default function HabitTrackerGrid({ habits, dates, period, today, checkIns, busy, onLog, onEdit, onDelete, onFreeze, freezeChoices, onMarkDone }) {
+export default function HabitTrackerGrid({ habits, dates, period, today, checkIns, busy, onLog, onEdit, onDelete, onFreeze, freezeChoices, onMarkDone, reorder, selectedIds, onSelect }) {
   return <div className="habit-grid-scroll overflow-x-auto pb-4" role="region" aria-label="Habit tracker" tabIndex={0}>
     <table className="habit-grid w-full text-xs">
       <thead>
@@ -39,23 +40,27 @@ export default function HabitTrackerGrid({ habits, dates, period, today, checkIn
             const { amount, target } = habitProgress(habit, today)
             streak = Math.max(0, streak + Number(pending.amount >= target) - Number(amount >= target))
           }
-          return <tr key={habit.id} style={habitColors(habit.color)} onContextMenu={(event) => {
+          return <tr key={habit.id} {...reorder.row(habit.id)} style={habitColors(habit.color)} onContextMenu={(event) => {
             event.preventDefault()
             onDelete(habit)
           }}>
             <th scope="row" className="habit-grid-label text-left font-medium">
               <div className="flex items-start gap-1">
+                {onSelect ? <input type="checkbox" aria-label={`Select ${habit.title}`} checked={selectedIds.includes(habit.id)}
+                  disabled={busy} onChange={(event) => onSelect(habit.id, event.target.checked)} className="mt-2 accent-[var(--primary)]" />
+                  : reorder.enabled && <button {...reorder.handle(habit.id, habit.title)} className="list-reorder-handle">⋮⋮</button>}
                 <DropdownMenu portal label={`Actions for ${habit.title}`} trigger={<span className="flex min-w-0 items-center gap-2 text-left">
                   <HabitSymbol symbol={habit.symbol} title={habit.title} animated={habit.animated} />
                   <span className="min-w-0">
                     <span className="block truncate font-semibold" title={habit.title}>{habit.title}</span>
                     {(habit.daily_target !== 1 || habit.unit) && <span className="block truncate text-[10px] text-muted">{habit.daily_target} {habit.unit ?? 'times'}</span>}
-                    <span className="mt-0.5 flex items-center gap-1 text-[10px] text-muted" title="Consecutive scheduled days that reached the daily target">
-                      <StreakFlame size={13} />{streak} streak
+                    <span className="mt-0.5 flex items-center gap-1 text-[10px] text-muted" title="Consecutive scheduled days checked in on time">
+                      <StreakFlame size={15} /><CountUp value={streak} /> streak
                     </span>
                   </span>
                   <Icon name="chevron-down" size={12} className="shrink-0 text-muted" />
                 </span>} items={[
+                  ...(freezeChoices.some(({ id }) => id === habit.id) ? [{ label: 'Freeze today', onSelect: () => onFreeze(String(habit.id)), disabled: rowBusy }] : []),
                   { label: 'Edit habit', onSelect: () => onEdit(habit), disabled: busy },
                   { label: 'Delete habit', icon: 'trash', danger: true, onSelect: () => onDelete(habit), disabled: busy },
                 ]} />
@@ -75,40 +80,43 @@ export default function HabitTrackerGrid({ habits, dates, period, today, checkIn
               const label = `${habit.title}, ${dateLabel.format(asDate(date))}, ${progress} of ${target}${unit ? ` ${unit}` : ''}${gold ? ', completed while frozen' : frozen ? ', frozen' : ''}`
               const unavailable = date < habit.starts_on ? 'Before this habit started' : !scheduled ? 'Unscheduled day' : 'Future day'
               return <td key={date} className="habit-grid-day text-center">
-                {date === today && (editable || frozenToday)
+                {date === today && frozenToday
                   ? <DropdownMenu portal label={`${label}. Open today's actions`}
                     triggerClassName={`habit-cell habit-cell-action habit-cell-action--${state}`}
                     trigger={cellContent || <span aria-hidden="true" className="size-2" />}
                     items={[
-                      { label: done ? 'Mark as not done' : 'Mark as done', icon: 'check', disabled: rowBusy,
-                        onSelect: () => onMarkDone(habit, done, frozenToday) },
-                      ...(!frozenToday && (target !== 1 || unit || done) ? [{ label: 'Log progress', icon: 'plus', disabled: rowBusy,
-                        onSelect: () => onLog(habit, date, null, true) }] : []),
-                      ...(frozenToday ? [{ label: 'Undo freeze', disabled: rowBusy, onSelect: () => onFreeze(String(habit.id)) }]
-                        : freezeChoices.some(({ id }) => id === habit.id) ? [{ label: 'Freeze today', disabled: rowBusy, onSelect: () => onFreeze(String(habit.id)) }] : []),
+                      { label: done ? 'Undo completion' : 'Mark as done', icon: done ? 'undo' : 'check', disabled: rowBusy,
+                        onSelect: () => onMarkDone(habit, done, true) },
+                      { label: 'Undo freeze', disabled: rowBusy, onSelect: () => onFreeze(String(habit.id)) },
                     ]} />
                   : frozen && !editable
                   ? <span className="habit-cell" data-state="frozen" title={label} aria-label={label}>❄</span>
                   : editable
                   ? <button type="button" title={label} aria-label={label} aria-pressed={done} aria-disabled={busy || Boolean(pending) || undefined}
-                    onClick={(event) => { if (!busy && !pending) onLog(habit, date, event.currentTarget.getBoundingClientRect()) }}
+                    onClick={(event) => {
+                      if (rowBusy) return
+                      const origin = event.currentTarget.getBoundingClientRect()
+                      if (date === today && target === 1 && !unit) onMarkDone(habit, done, false, origin)
+                      else onLog(habit, date, origin)
+                    }}
                     className="habit-cell"
+                    data-today={date === today || undefined}
                     data-state={state}>
                     {cellContent}
                   </button>
                   : <span className="habit-cell" title={unavailable} data-today={scheduled && date === today || undefined} data-state={scheduled ? 'future' : 'off'}>
                     <span className="sr-only">{unavailable}</span>
                   </span>}
-                {editable && date !== today && done && target === 1 && !unit && <button type="button"
-                  aria-label={`Log more for ${habit.title}, ${dateLabel.format(asDate(date))}`}
+                {editable && !(date === today && frozenToday) && (date === today ? done || target !== 1 || Boolean(unit) : done && target === 1 && !unit) && <button type="button"
+                  title="Log progress" aria-label={`Log progress for ${habit.title}, ${dateLabel.format(asDate(date))}`}
                   aria-disabled={busy || Boolean(pending) || undefined}
                   onClick={(event) => { if (!busy && !pending) onLog(habit, date, event.currentTarget.getBoundingClientRect(), true) }}
                   className="habit-grid-log-more"><Icon name="plus" size={10} strokeWidth={2.7} /></button>}
               </td>
             })}
-            <td className="text-center tabular-nums text-muted" aria-label={`${goal} scheduled days this ${period}`}>{goal}</td>
+            <td className="text-center tabular-nums text-muted" aria-label={`${goal} scheduled days this ${period}`}><CountUp value={goal} /></td>
             <td className="text-center">
-              <span aria-label={`${achieved} days completed this ${period}`} className={`inline-grid min-w-8 place-items-center rounded-full px-1.5 py-1 font-semibold tabular-nums ${achieved >= goal && goal > 0 ? 'habit-goal-met' : 'bg-[var(--theme-tint)] text-muted'}`}>{achieved}</span>
+              <span aria-label={`${achieved} days completed this ${period}`} className={`inline-grid min-w-8 place-items-center rounded-full px-1.5 py-1 font-semibold tabular-nums ${achieved >= goal && goal > 0 ? 'habit-goal-met' : 'bg-[var(--theme-tint)] text-muted'}`}><CountUp value={achieved} /></span>
             </td>
           </tr>
         })}

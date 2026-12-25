@@ -49,8 +49,9 @@ export function canLogHabitDate(habit, date) {
 export function habitProgress(habit, date, pending) {
   const entry = habit.completions?.find(({ completed_on }) => completed_on === date)
   const amount = pending?.date === date ? pending.amount : entry?.completed_count
+  const completingFrozen = pending?.date === date && pending.complete_frozen && habit.frozen_days?.includes(date)
   return { amount: amount ?? 0, target: entry?.target_count ?? habit.daily_target,
-    unit: entry ? entry.unit : habit.unit, completedWhileFrozen: Boolean(entry?.completed_while_frozen) }
+    unit: entry ? entry.unit : habit.unit, completedWhileFrozen: Boolean(completingFrozen || entry?.completed_while_frozen) }
 }
 
 export function habitColors(color) {

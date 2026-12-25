@@ -7,7 +7,6 @@ import './SproutMascot.css'
 
 const size = 160
 const crop = { minX: 78, minY: 131, maxX: 434, maxY: 487 }
-const frame = { minX: 0, minY: 0, maxX: size, maxY: size }
 const gazeRestRadius = 42
 let sproutFile
 
@@ -42,6 +41,76 @@ function makeMascotRenderer(runtime, canvas) {
   }
 }
 
+function drawSadFace(canvas) {
+  const context = canvas.getContext('2d')
+  const size = canvas.width
+  const x = Math.round(size * .45)
+  const y = Math.round(size * .61)
+  const width = Math.round(size * .10)
+  const height = Math.round(size * .105)
+  const smile = context.getImageData(x, y, width, height)
+  const pixels = smile.data
+  const ink = new Float32Array(pixels.length)
+  let top = height
+  let bottom = -1
+
+  // Extract the original ink while leaving the face shading in place.
+  for (let column = 0; column < width; column++) {
+    const first = column * 4
+    const last = first + (height - 1) * width * 4
+    for (let row = 1; row < height - 1; row++) {
+      const offset = first + row * width * 4
+      const fraction = row / (height - 1)
+      const green = pixels[first + 1] * (1 - fraction) + pixels[last + 1] * fraction
+      const contrast = green - pixels[offset + 1]
+      const strength = Math.min(1, row / 5, (height - 1 - row) / 5, column / 5, (width - 1 - column) / 5)
+      const inkStrength = Math.max(0, Math.min(1, (contrast - 39) / 20))
+      const cheekLeft = row * width * 4
+      const cheekRight = cheekLeft + (width - 1) * 4
+      const across = column / (width - 1)
+      const distance = Math.max(Math.abs(across - .5) / .49, Math.abs(fraction - .47) / .39)
+      const cover = Math.max(0, Math.min(1, (1 - distance) / .18))
+      if (contrast > 25) {
+        top = Math.min(top, row)
+        bottom = Math.max(bottom, row)
+      }
+      for (let channel = 0; channel < 3; channel++) {
+        const base = pixels[first + channel] * (1 - fraction) + pixels[last + channel] * fraction
+        ink[offset + channel] = (pixels[offset + channel] - base) * inkStrength * strength
+        const cheek = pixels[cheekLeft + channel] * (1 - across) + pixels[cheekRight + channel] * across
+        pixels[offset + channel] += (cheek - pixels[offset + channel]) * cover
+      }
+    }
+  }
+
+  // Reflect the ink across the smile's own midpoint, which moves with each Rive frame.
+  for (let row = Math.max(0, top - 2); row <= Math.min(height - 1, bottom + 2); row++) {
+    const source = (top + bottom - row) * width * 4
+    const target = row * width * 4
+    if (source < 0 || source >= ink.length) continue
+    for (let column = 0; column < width * 4; column += 4) {
+      for (let channel = 0; channel < 3; channel++) {
+        pixels[target + column + channel] += ink[source + column + channel]
+      }
+    }
+  }
+  context.putImageData(smile, x, y)
+  context.save()
+  context.scale(size, size)
+  if (bottom >= top) context.translate(0, (y + (top + bottom) / 2) / size - .658)
+  context.beginPath()
+  context.moveTo(.702, .592)
+  context.bezierCurveTo(.708, .611, .727, .628, .710, .648)
+  context.bezierCurveTo(.696, .662, .680, .646, .684, .632)
+  context.bezierCurveTo(.686, .618, .698, .604, .702, .592)
+  context.fillStyle = '#b9dfeb'
+  context.fill()
+  context.lineWidth = .003
+  context.strokeStyle = '#6a9daa'
+  context.stroke()
+  context.restore()
+}
+
 function loadSprout() {
   if (!sproutFile) {
     RuntimeLoader.setWasmUrl(wasmUrl)
@@ -59,11 +128,12 @@ function loadSprout() {
   return sproutFile
 }
 
-export default function SproutMascot({ mood = 'idle', gaze = 0, reactionId, className = '' }) {
+export default function SproutMascot({ mood = 'idle', gaze = 0, reactionId, className = '', resolution = size }) {
   const canvasRef = useRef(null)
   const tintId = useId()
   const player = useRef(null)
   const requested = useRef({ mood, gaze, reactionId })
+  const sad = mood === 'sad'
 
   useEffect(() => {
     requested.current = { mood, gaze, reactionId }
@@ -71,7 +141,10 @@ export default function SproutMascot({ mood = 'idle', gaze = 0, reactionId, clas
   }, [mood, gaze, reactionId])
 
   useEffect(() => {
-    const canvas = canvasRef.current
+    const display = canvasRef.current
+    const canvas = sad ? document.createElement('canvas') : display
+    if (sad) canvas.width = canvas.height = resolution
+    const frame = { minX: 0, minY: 0, maxX: resolution, maxY: resolution }
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let disposed = false
     let disposePlayer
@@ -103,6 +176,13 @@ export default function SproutMascot({ mood = 'idle', gaze = 0, reactionId, clas
         renderer.align(runtime.Fit.cover, runtime.Alignment.center, frame, crop)
         board.draw(renderer)
         renderer.restore()
+        if (sad) queueMicrotask(() => {
+          if (disposed) return
+          const context = display.getContext('2d', { willReadFrequently: true })
+          context.clearRect(0, 0, resolution, resolution)
+          context.drawImage(canvas, 0, 0)
+          drawSadFace(display)
+        })
       }
 
       function advance(seconds) {
@@ -114,7 +194,9 @@ export default function SproutMascot({ mood = 'idle', gaze = 0, reactionId, clas
       function applyGaze() {
         const { mood: currentMood, gaze: direction } = requested.current
         const tracking = currentMood !== 'sleep' && remaining <= 0
-        if (tracking && pointer && !motion.matches) {
+        if (currentMood === 'sad') {
+          gazeTarget = { x: 256, y: 490 }
+        } else if (tracking && pointer && !motion.matches) {
           const bounds = canvas.getBoundingClientRect()
           const dx = pointer.x - (bounds.left + bounds.width / 2)
           const dy = pointer.y - (bounds.top + bounds.height / 2)
@@ -166,7 +248,7 @@ export default function SproutMascot({ mood = 'idle', gaze = 0, reactionId, clas
       }
 
       function update({ mood: nextMood }) {
-        const reduced = motion.matches
+        const reduced = motion.matches || sad
         const waking = nextMood === 'wake' && !reduced
         const happy = nextMood === 'happy' || nextMood === 'party'
         remaining = waking ? 0.7 : happy && !reduced ? (nextMood === 'party' ? 1.55 : 0.7) : 0
@@ -186,7 +268,7 @@ export default function SproutMascot({ mood = 'idle', gaze = 0, reactionId, clas
         requestId = undefined
         lastFrame = undefined
         update(requested.current)
-        if (!motion.matches) requestId = runtime.requestAnimationFrame(tick)
+        if (!motion.matches && !sad) requestId = runtime.requestAnimationFrame(tick)
       }
 
       player.current = update
@@ -210,14 +292,14 @@ export default function SproutMascot({ mood = 'idle', gaze = 0, reactionId, clas
         renderer.delete()
       }
     }).catch(() => {
-      if (!disposed) canvas.hidden = true
+      if (!disposed) display.hidden = true
     })
     return () => {
       disposed = true
       player.current = null
       disposePlayer?.()
     }
-  }, [])
+  }, [resolution, sad])
 
   return <span aria-hidden="true" className={`sprout-mascot ${className}`}>
     <svg width="0" height="0" className="sprout-mascot__filter" focusable="false">
@@ -227,7 +309,7 @@ export default function SproutMascot({ mood = 'idle', gaze = 0, reactionId, clas
         <feComposite in="colored" in2="SourceAlpha" operator="in" />
       </filter>
     </svg>
-    <canvas ref={canvasRef} width={size} height={size} style={{ filter: `url(#${tintId})` }} />
+    <canvas ref={canvasRef} width={resolution} height={resolution} style={{ filter: `url(#${tintId})` }} />
   </span>
 }
 
