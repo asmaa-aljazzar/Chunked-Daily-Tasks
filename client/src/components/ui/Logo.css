@@ -1,54 +1,21 @@
 .chunked-logo {
-  --logo-glow: brightness(1.15) drop-shadow(0 0 2px var(--logo-active)) drop-shadow(0 0 5px color-mix(in srgb, var(--logo-active) 65%, transparent));
-  --logo-active: var(--primary, #3f6e5d);
-  --logo-muted: color-mix(in srgb, var(--logo-active) 55%, transparent);
+  --logo-ink: var(--brand-ink, var(--primary, #284d40));
+  --logo-highlight: var(--theme-logo-accent, var(--theme-accent, #e4a66b));
+  --logo-glow: brightness(1.25) drop-shadow(0 0 2px var(--logo-highlight)) drop-shadow(0 0 5px color-mix(in srgb, var(--logo-highlight) 75%, transparent));
   display: inline-block;
-  overflow: visible;
   flex-shrink: 0;
   vertical-align: middle;
+  overflow: visible;
 }
-
-.chunked-logo--on-dark {
-  --logo-active: color-mix(in srgb, var(--primary, #3f6e5d) 25%, white);
-  --logo-muted: color-mix(in srgb, var(--logo-active) 65%, transparent);
+.chunked-logo--on-dark { --logo-ink: var(--brand-ink, color-mix(in srgb, var(--primary, #284d40) 25%, white)); }
+.chunked-logo__base { fill: var(--logo-ink); }
+.chunked-logo__chunk { fill: var(--logo-highlight); filter: var(--logo-glow); opacity: 0; animation: chunked-logo-cycle 8s ease-in-out infinite; }
+.chunked-logo__chunk--upper-right { opacity: 1; animation-delay: 0s; }
+.chunked-logo__chunk--lower-right { animation-delay: -6s; }
+.chunked-logo__chunk--lower-left { animation-delay: -4s; }
+.chunked-logo__chunk--upper-left { animation-delay: -2s; }
+@keyframes chunked-logo-cycle {
+  0%, 14%, 100% { opacity: 1; }
+  25%, 89% { opacity: 0; }
 }
-
-.chunked-logo__chunk {
-  stroke: var(--logo-muted);
-  filter: none;
-  animation: chunked-logo-active 6s ease-in-out infinite;
-}
-
-.chunked-logo__chunk--top {
-  animation-delay: 0s;
-}
-
-.chunked-logo__chunk--left {
-  stroke: var(--logo-active);
-  filter: var(--logo-glow);
-  animation-delay: -4s;
-}
-
-.chunked-logo__chunk--bottom {
-  animation-delay: -2s;
-}
-
-@keyframes chunked-logo-active {
-  0%,
-  100% {
-    stroke: var(--logo-active);
-    filter: var(--logo-glow);
-  }
-
-  33.333%,
-  66.667% {
-    stroke: var(--logo-muted);
-    filter: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chunked-logo__chunk {
-    animation: none;
-  }
-}
+@media (prefers-reduced-motion: reduce) { .chunked-logo__chunk { animation: none; filter: none; } }

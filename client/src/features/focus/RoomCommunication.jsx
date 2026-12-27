@@ -1,57 +1,142 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import SidePanel from '../../components/ui/SidePanel'
+import Icon from '../../components/ui/Icon'
 import useRoomVoice from './useRoomVoice'
+import { createVoiceActivity } from './voiceActivity'
 
-function RemoteAudio({ stream }) {
+function AudioOutput({ stream, track, register, onBlocked }) {
   const audio = useRef(null)
-  const [needsPlay, setNeedsPlay] = useState(false)
   useEffect(() => {
     const player = audio.current
-    if (!player) return
-    player.srcObject = stream
-    player.play().catch(() => { if (player.srcObject === stream) setNeedsPlay(true) })
-    return () => { player.srcObject = null }
-  }, [stream])
-  return <audio ref={audio} autoPlay controls={needsPlay} aria-label="Room participant audio" className="max-w-full" />
+    if (track) track.attach(player)
+    else player.srcObject = stream
+    register(player, true)
+    player.play().catch(onBlocked)
+    return () => { register(player, false); track?.detach(player); player.srcObject = null }
+  }, [stream, track, register, onBlocked])
+  return <audio ref={audio} autoPlay hidden />
 }
 
-export default function RoomCommunication({ room, busy, url, action }) {
-  const [draft, setDraft] = useState('')
-  const messageList = useRef(null)
-  const voice = useRoomVoice(url, room.voice_open)
-  const lastMessage = room.messages.at(-1)?.id
+function SpeakingMonitor({ stream, userId, active, meters, onActivity }) {
+  useEffect(() => {
+    if (!active) { onActivity(userId, false); return }
+    return meters.observe(stream, (speaking) => onActivity(userId, speaking))
+  }, [stream, userId, active, meters, onActivity])
+  return null
+}
 
+function Tool({ label, icon, active, speaking, badge, danger, ...props }) {
+  return <button type="button" aria-label={label} title={label} className={`room-tools__button${active ? ' is-active' : ''}${speaking ? ' is-speaking' : ''}${danger ? ' is-danger' : ''}`} {...props}>
+    <Icon name={icon} size={20} />{badge !== undefined && <span className="room-tools__badge">{badge}</span>}
+  </button>
+}
+
+export default function RoomCommunication({ room, busy, url, action, media, userId, onCopyInvite, onCameraToggle, cameraBusy, speakerTarget }) {
+  const sfu = Boolean(room.media?.enabled || room.camera_policy !== 'disabled')
+  const voice = useRoomVoice(url, room.voice_open && !sfu)
+  const [panel, setPanel] = useState(null)
+  const [draft, setDraft] = useState('')
+  const [blocked, setBlocked] = useState(false)
+  const [activity, setActivity] = useState({})
+  const [lastRead, setLastRead] = useState(room.messages.at(-1)?.id)
+  const players = useRef(new Set())
+  const messageList = useRef(null)
+  const meters = useMemo(() => createVoiceActivity(), [])
+  const lastMessage = room.messages.at(-1)?.id
+  const joined = sfu ? media.connection === 'connected' && media.voiceJoined : voice.joined
+  const muted = sfu ? media.muted : voice.muted
+  const failure = sfu ? media.error : voice.error
+  const status = sfu ? media.connection : voice.status
+  const peers = new Map(voice.participants.map((peer) => [peer.user_id, peer]))
+  const streams = new Map(media.remote.map((peer) => [peer.identity, peer]))
+  const speakingIds = new Set(sfu ? room.members.filter((member) => media.speaking.includes(member.media_identity)).map((member) => member.id) : Object.keys(activity).filter((id) => activity[id]).map(Number))
+  if (!joined || muted) speakingIds.delete(userId)
+  const speakers = room.members.filter((member) => speakingIds.has(member.id))
+  const register = useCallback((player, add) => { if (add) players.current.add(player); else players.current.delete(player) }, [])
+  const onBlocked = useCallback(() => setBlocked(true), [])
+  const onActivity = useCallback((id, value) => setActivity((current) => Boolean(current[id]) === value ? current : { ...current, [id]: value }), [])
+
+  useEffect(() => () => meters.close(), [meters])
   useEffect(() => {
     const list = messageList.current
     if (list) list.scrollTop = list.scrollHeight
-  }, [lastMessage])
+  }, [lastMessage, panel])
 
-  return <>
-    <div className="focus-room__voice">
-      <h3>Voice</h3>
-      {!room.voice_open ? <p>The host closed microphones.</p> : voice.joined ? <div className="flex flex-wrap gap-2">
-        <button type="button" className="focus-room__secondary" onClick={voice.toggleMute}>{voice.muted ? 'Unmute mic' : 'Mute mic'}</button>
-        <button type="button" className="focus-room__secondary" onClick={voice.leave}>Leave voice</button>
-      </div> : <button type="button" disabled={voice.connecting} className="focus-room__secondary"
-        onClick={voice.join}>{voice.connecting ? 'Connecting…' : 'Join voice'}</button>}
-      {voice.error && room.voice_open && <p role="alert">{voice.error}</p>}
-      {voice.joined && Object.entries(voice.audio).map(([key, stream]) => <RemoteAudio key={key} stream={stream} />)}
+  function togglePanel(next) {
+    if (panel === 'chat' || next === 'chat') setLastRead(lastMessage)
+    setPanel(panel === next ? null : next)
+  }
+  function closePanel() { if (panel === 'chat') setLastRead(lastMessage); setPanel(null) }
+
+  async function enableAudio() {
+    if (!sfu) meters.resume()
+    const results = await Promise.allSettled([...players.current].map((player) => player.play()))
+    setBlocked(results.some((result) => result.status === 'rejected'))
+    if (sfu) media.startAudio()?.catch(() => setBlocked(true))
+  }
+
+  function microphone() {
+    enableAudio()
+    if (!sfu) meters.resume()
+    if (!joined) {
+      if (sfu) {
+        if (media.connection === 'connected') media.joinVoice()
+        else media.reconnect()
+      } else voice.join()
+    } else if (sfu) media.toggleMicrophone()
+    else voice.toggleMute()
+  }
+
+  function memberMicrophone(member) {
+    if (member.id === userId) return joined && !muted
+    if (sfu) return streams.get(member.media_identity)?.microphone ?? member.microphone_published
+    return Boolean(peers.get(member.id) && !peers.get(member.id).muted)
+  }
+
+  const micLabel = !joined ? 'Join voice with microphone muted' : muted ? 'Unmute microphone' : 'Mute microphone'
+  const remoteTracks = joined && sfu ? media.remote.flatMap((participant) => participant.audio) : []
+  return <div className="room-tools">
+    {speakerTarget && createPortal(<div className="room-tools__speakers" aria-live="polite" aria-atomic="true">
+      {speakers.map((member) => <span key={member.id} className="room-tools__speaker"><Icon name="microphone" size={14} /><span>{member.id === userId ? 'You' : member.name}</span><span className="sr-only"> speaking</span></span>)}
+    </div>, speakerTarget)}
+    <div className="room-tools__bar" role="group" aria-label="Study room controls">
+      <Tool label={`People (${room.members.length}/${room.member_limit})`} icon="people" badge={room.members.length} active={panel === 'people'} aria-expanded={panel === 'people'} onClick={() => togglePanel('people')} />
+      <span className="room-tools__separator" />
+      <Tool label={lastMessage && lastMessage !== lastRead && panel !== 'chat' ? 'Open chat, new messages' : 'Open chat'} icon="chat" badge={lastMessage && lastMessage !== lastRead && panel !== 'chat' ? '•' : undefined} active={panel === 'chat'} aria-expanded={panel === 'chat'} onClick={() => togglePanel('chat')} />
+      <Tool label={blocked ? `${micLabel}; enable room audio` : micLabel} icon={joined && !muted ? 'microphone' : 'microphone-off'} active={joined && !muted} speaking={speakingIds.has(userId)} aria-pressed={joined && !muted} disabled={!room.voice_open || voice.connecting || (sfu && (media.working || ['connecting', 'reconnecting'].includes(media.connection)))} onClick={microphone} />
+      {sfu && room.camera_policy !== 'disabled' && <Tool label={media.localVideo ? 'Turn camera off' : 'Turn camera on'} icon={media.localVideo ? 'camera' : 'camera-off'} active={Boolean(media.localVideo)} aria-pressed={Boolean(media.localVideo)} disabled={cameraBusy || media.connection !== 'connected'} onClick={onCameraToggle} />}
     </div>
-    <div className="focus-room__chat">
-      <h3>Chat</h3>
-      <div ref={messageList} className="focus-room__messages" role="log" aria-label="Room messages" tabIndex={0}>
-        {room.messages.length === 0 && <p>No messages yet.</p>}
-        {room.messages.map((message) => <p key={message.id}><strong>{message.name}</strong> {message.text}</p>)}
+    {failure && <p role="alert" className="room-tools__feedback">{failure}</p>}
+    {!room.voice_open && <p className="room-tools__feedback">Microphones are disabled by the owner.</p>}
+    {joined && <span className="sr-only" role="status">{status}. Microphone {muted ? 'muted' : 'on'}.</span>}
+    {panel === 'people' && <SidePanel title={`People (${room.members.length}/${room.member_limit})`} onClose={closePanel}>
+      <button type="button" className="focus-room__secondary mt-4 inline-flex items-center gap-2" onClick={onCopyInvite}><Icon name="link" size={18} />Copy invite link</button>
+      <ul className="room-people" aria-label="Room participants">{room.members.map((member) => <li key={member.id} className={speakingIds.has(member.id) ? 'is-speaking' : ''}>
+        <span className="room-people__avatar" aria-hidden="true">{member.name.slice(0, 1).toUpperCase()}</span>
+        <span className="room-people__name">{member.name}{member.id === userId && <small> You</small>}{member.id === room.host_id && <small> · Host</small>}</span>
+        <span className="room-people__mic" aria-label={speakingIds.has(member.id) ? 'Speaking' : memberMicrophone(member) ? 'Microphone on' : 'Microphone muted'}><Icon name={memberMicrophone(member) ? 'microphone' : 'microphone-off'} size={18} /></span>
+      </li>)}</ul>
+    </SidePanel>}
+    {panel === 'chat' && <SidePanel title="Room chat" onClose={closePanel}>
+      <div className="room-chat">
+        <div ref={messageList} className="room-chat__messages" role="log" aria-label="Room messages" tabIndex={0}>
+          {!room.messages.length && <p className="text-sm text-muted">No messages yet.</p>}
+          {room.messages.map((message) => <div className="room-chat__message" key={message.id}><strong>{message.name}</strong><p>{message.text}</p></div>)}
+        </div>
+        {room.chat_open ? <form className="room-chat__form" onSubmit={async (event) => {
+          event.preventDefault()
+          if (!draft.trim() || busy) return
+          const text = draft.trim()
+          if (await action('messages', { text })) setDraft((current) => current.trim() === text ? '' : current)
+        }}><input aria-label="Room message" placeholder="Write a message" value={draft} maxLength={500} onChange={(event) => setDraft(event.target.value)} /><button type="submit" className="focus-room__primary" disabled={!draft.trim() || busy}>Send</button></form> : <p className="text-sm text-muted">The owner closed chat.</p>}
       </div>
-      {room.chat_open ? <form className="grid gap-2" onSubmit={async (event) => {
-        event.preventDefault()
-        if (!draft.trim() || busy) return
-        const text = draft.trim()
-        if (await action('messages', { text })) setDraft((current) => current.trim() === text ? '' : current)
-      }}>
-        <input className="min-w-0 rounded-lg border border-soft bg-[var(--theme-surface)] p-2 text-sm" aria-label="Room message"
-          placeholder="Write a message" value={draft} maxLength={500} onChange={(event) => setDraft(event.target.value)} />
-        <button className="focus-room__secondary justify-self-end" disabled={!draft.trim() || busy}>Send</button>
-      </form> : <p>The host closed chat.</p>}
-    </div>
-  </>
+    </SidePanel>}
+    {!sfu && voice.joined && <SpeakingMonitor stream={voice.stream} userId={userId} active={!voice.muted} meters={meters} onActivity={onActivity} />}
+    {!sfu && voice.joined && Object.entries(voice.audio).map(([token, stream]) => {
+      const participant = voice.participants.find((peer) => peer.token === token)
+      return <div key={token} hidden><AudioOutput stream={stream} register={register} onBlocked={onBlocked} />{participant && <SpeakingMonitor stream={stream} userId={participant.user_id} active={!participant.muted} meters={meters} onActivity={onActivity} />}</div>
+    })}
+    {remoteTracks.map((track) => <AudioOutput key={track.sid} track={track} register={register} onBlocked={onBlocked} />)}
+  </div>
 }

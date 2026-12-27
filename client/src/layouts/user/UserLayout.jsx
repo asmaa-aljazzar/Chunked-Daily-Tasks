@@ -14,12 +14,20 @@ import ActivityStreak from '../../components/user/ActivityStreak'
 import { clearSessionUser } from '../../features/auth/authSlice'
 import { ThemeProvider, useTheme } from '../../features/theme/ThemeContext'
 import { BirthdayProvider, useBirthday } from '../../features/birthday/BirthdayProvider'
+import { DecorationProvider, DecorationAmbient, DecorationFrame, useDecoration } from '../../features/decorations/DecorationProvider'
 import { LocationPreferencesProvider } from '../../features/day/components/LocationPreferences'
 import useSoundEffects from '../../hooks/useSoundEffects'
 import useActivityStreak from '../../hooks/useActivityStreak'
+import usePageScrollbar from '../../hooks/usePageScrollbar'
 import CompletionConfetti from '../../components/user/CompletionConfetti'
 import DropdownMenu from '../../components/ui/DropdownMenu'
+import PersistentFocusSession from '../../features/focus/PersistentFocusSession'
+import { FocusDestinationContext } from '../../features/focus/FocusSessionContext'
 import { resolveThemePalette } from '../../components/user/themePalettes'
+import UpgradeProvider from '../../features/billing/UpgradeProvider'
+import SiteFooter from '../../components/user/SiteFooter'
+import { useI18n } from '../../features/locale/useI18n'
+import { rememberBootTheme } from '../../features/theme/themeBoot'
 
 const collapsedKey = 'chunked:sidebar-collapsed'
 
@@ -33,16 +41,20 @@ function primaryForeground(hex) {
 export default function UserLayout() {
   const { status, user } = useSelector((state) => state.auth)
   return <ThemeProvider key={user?.id ?? 'guest'} user={user}>
-    <BirthdayProvider user={user}><LocationPreferencesProvider user={user}><UserWorkspace status={status} user={user} /></LocationPreferencesProvider></BirthdayProvider>
+    <BirthdayProvider user={user}><DecorationProvider user={user}><LocationPreferencesProvider user={user}><UpgradeProvider><UserWorkspace status={status} user={user} /></UpgradeProvider></LocationPreferencesProvider></DecorationProvider></BirthdayProvider>
   </ThemeProvider>
 }
 
 function UserWorkspace({ status, user }) {
+  usePageScrollbar()
+  const { direction, t } = useI18n()
   const { profile: birthdayProfile } = useBirthday()
+  const { active: activeDecoration, motion: decorationMotion } = useDecoration()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const dispatch = useDispatch()
   const signingOut = useRef(false)
+  const [focusPath, setFocusPath] = useState('/focus-room')
   const [signOutError, setSignOutError] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -85,6 +97,8 @@ function UserWorkspace({ status, user }) {
     }
     const previous = Object.keys(properties).map((name) => [name, root.style.getPropertyValue(name)])
     Object.entries(properties).forEach(([name, value]) => root.style.setProperty(name, value))
+    root.dataset.themeBoot = 'true'
+    rememberBootTheme(properties)
     return () => previous.forEach(([name, value]) => {
       if (value) root.style.setProperty(name, value)
       else root.style.removeProperty(name)
@@ -197,20 +211,21 @@ function UserWorkspace({ status, user }) {
     }
   }
 
+  if ((!user || !user.email_verified_at) && ['/privacy', '/terms'].includes(pathname)) return <div dir={direction} className="chunked-user-shell min-h-dvh"><Outlet /><SiteFooter publicPage /></div>
   if (status === 'checking' || status === 'idle') return <SessionStatus />
   if (status === 'error') return <SessionStatus failed />
   if (!user) return <Navigate to="/login" replace state={{ focusInvite: pathname }} />
   if (!user.email_verified_at) return <Navigate to="/login" replace />
   if (sessionReviewMode && pathname !== '/focus-room' && !pathname.startsWith('/focus-room/')) return <Navigate to="/focus-room" replace />
 
-  const languageIndicator = <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted" aria-label="Language: English">
-    <Icon name="globe" size={13} />English
+  const languageIndicator = <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted" aria-label={user?.language === 'ar' ? 'اللغة: العربية' : 'Language: English'}>
+    <Icon name="globe" size={13} />{user?.language === 'ar' ? 'العربية' : 'English'}
   </span>
   const profileMenu = (showName = false, showLanguage = false) => <DropdownMenu label="Account menu" portal
     trigger={<span className="flex items-center gap-2">
-      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--theme-accent)] text-xs font-semibold text-[var(--theme-text)]">
+      <DecorationFrame decoration={activeDecoration} className="rounded-full"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--theme-accent)] text-xs font-semibold text-[var(--theme-text)]">
         {user.name?.slice(0, 1).toUpperCase() || 'Y'}
-      </span>
+      </span></DecorationFrame>
       {showName && <span className="max-w-40 truncate text-xs font-semibold">{user.name || 'Account'}</span>}
       <Icon name="chevron-down" size={13} className="shrink-0 text-muted" />
     </span>}
@@ -225,12 +240,12 @@ function UserWorkspace({ status, user }) {
         onSelect: () => changeThemeMode(themeMode === 'dark' ? 'light' : 'dark') },
     ]}
     items={[
-      { label: 'Settings', icon: 'settings', disabled: sessionReviewMode, onSelect: () => { setEdgeOpen(false); navigate('/settings') } },
-      { label: 'Sign out', icon: 'logout', disabled: isSigningOut, onSelect: signOut },
+      { label: t('Settings'), icon: 'settings', disabled: sessionReviewMode, onSelect: () => { setEdgeOpen(false); navigate('/settings') } },
+      { label: t('Sign out'), icon: 'logout', disabled: isSigningOut, onSelect: signOut },
     ]} />
 
   return (
-    <div className="chunked-user-shell app-shell grain flex" data-theme-mode={themeMode} data-birthday-mode={birthdayProfile?.mode || undefined}>
+    <FocusDestinationContext.Provider value={focusPath}><div dir="ltr" className="chunked-user-shell app-shell grain flex" data-theme-mode={themeMode} data-birthday-mode={birthdayProfile?.mode || undefined}>
       <Toaster position="bottom-right" toastOptions={{ className: 'surface border-soft rounded-xl' }} />
       <CompletionConfetti celebration={celebration} />
       {!horizontal && collapsed && <>
@@ -241,23 +256,23 @@ function UserWorkspace({ status, user }) {
           <Icon name="sidebar" size={20} />
         </button>
       </>}
-      {!horizontal && (!collapsed || edgeOpen) && <aside aria-label="Sidebar" data-side={right ? 'right' : 'left'}
+      {!horizontal && (!collapsed || edgeOpen) && <aside dir={direction} aria-label="Sidebar" data-side={right ? 'right' : 'left'}
         onPointerLeave={(event) => { if (collapsed && event.pointerType === 'mouse' && !event.currentTarget.contains(document.activeElement) && !document.activeElement?.closest('[aria-label="Account menu"]')) setEdgeOpen(false) }}
         onBlur={(event) => { if (collapsed && !event.currentTarget.contains(event.relatedTarget) && !event.relatedTarget?.closest?.('[aria-label="Account menu"]') && !event.currentTarget.matches(':hover')) setEdgeOpen(false) }}
         onKeyDown={(event) => { if (collapsed && event.key === 'Escape') { setEdgeOpen(false); requestAnimationFrame(() => collapsedButton.current?.focus()) } }}
         className={`sidebar user-navigation-surface hidden flex-col gap-5 border-soft px-4 pb-4 pt-5 md:flex ${right ? 'order-last border-s' : 'border-e'} ${collapsed ? 'sidebar-overlay' : ''}`}>
-        <header className="flex shrink-0 items-center justify-between gap-2 px-1">
+        <header dir={right ? 'rtl' : 'ltr'} className="flex shrink-0 items-center justify-between gap-2 px-1">
           <Wordmark size={33} />
           <button type="button" ref={sidebarButton} aria-label={collapsed ? 'Keep sidebar open' : 'Close sidebar'}
             title={collapsed ? 'Keep sidebar open' : 'Close sidebar'} onClick={toggleSidebar}
             className="grid size-9 shrink-0 place-items-center rounded-lg border border-soft text-[var(--theme-text)] hover:bg-current/5"><Icon name="sidebar" size={19} /></button>
         </header>
 
-        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-soft px-1 pb-3">
-          <div className="min-w-0">{!collapsed && <ActivityStreak activity={activity} pulseKey={streakPulseKey} />}</div>
+        <div dir={right ? 'rtl' : 'ltr'} className="flex shrink-0 items-center justify-between gap-4 border-b border-soft px-1 pb-3">
+          <div dir={direction} className="min-w-0">{!collapsed && <ActivityStreak activity={activity} pulseKey={streakPulseKey} />}</div>
           <NavigationGrip position={navPosition} onDock={setNavPosition} />
         </div>
-        <div className="shrink-0"><UserNavigation onNavigate={() => setEdgeOpen(false)} /></div>
+        <div className="user-navigation-scroll min-h-0 flex-1 overflow-y-auto"><UserNavigation onNavigate={() => setEdgeOpen(false)} /></div>
 
         <div className="mt-auto flex shrink-0 items-center border-t border-soft pt-3">
           {profileMenu(true, true)}
@@ -296,15 +311,21 @@ function UserWorkspace({ status, user }) {
           <p className="mt-10 max-w-xs text-sm leading-6 text-muted">Your day is a guide, not a scorecard. Plans can change.</p>
         </div>}
 
-        <main className="main-canvas min-h-[calc(100dvh-68px)]">
+        <main dir={direction} className="main-canvas min-h-[calc(100dvh-68px)]">
+          <DecorationAmbient decoration={activeDecoration} motion={decorationMotion} />
           {signOutError && <p role="alert" className="mx-auto max-w-[1070px] px-5 pt-4 text-xs text-[var(--theme-danger)]">Could not sign out. Try again.</p>}
-          <Outlet context={{ muted, toggleSound, soundVolume, setSoundVolume, soundPreferences, setSoundPreference, playSound, playWriting, playCheckSound, navPosition, setNavPosition, activity,
+          <PersistentFocusSession onPathChange={setFocusPath} workspace={{ muted, toggleSound, soundVolume, setSoundVolume, soundPreferences, setSoundPreference, playSound, playWriting, playCheckSound, navPosition, setNavPosition, activity,
             collapsedSidebar: !horizontal && collapsed,
             habitCelebration: celebration?.kind === 'habit' ? celebration : null,
             goalCelebration: celebration?.kind === 'goal' ? celebration : null, celebrateHabit, celebrateGoal, celebrateDay,
-              celebrateActivity, celebrateTask, streakPulseKey }} />
+              celebrateActivity, celebrateTask, streakPulseKey }}>
+            <Outlet context={{ muted, toggleSound, soundVolume, setSoundVolume, soundPreferences, setSoundPreference, playSound, playWriting, playCheckSound, navPosition, setNavPosition, activity,
+              collapsedSidebar: !horizontal && collapsed, habitCelebration: celebration?.kind === 'habit' ? celebration : null,
+              goalCelebration: celebration?.kind === 'goal' ? celebration : null, celebrateHabit, celebrateGoal, celebrateDay, celebrateActivity, celebrateTask, streakPulseKey }} />
+          </PersistentFocusSession>
+          {!pathname.startsWith('/focus-room') && <SiteFooter sidebarSide={!horizontal && !collapsed ? right ? 'right' : 'left' : null} bottomNav={bottom} />}
         </main>
       </div>
-    </div>
+    </div></FocusDestinationContext.Provider>
   )
 }

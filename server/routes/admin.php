@@ -16,3 +16,6 @@ Route::patch('themes/bulk', [ThemeController::class, 'bulk']);
 Route::apiResource('themes', ThemeController::class)
     ->only(['index', 'store', 'show', 'update']);
 Route::post('themes/suggest-palette', ThemePaletteController::class);
+Route::get('decorations', [\App\Http\Controllers\Settings\DecorationController::class, 'adminIndex']);
+Route::post('decorations', [\App\Http\Controllers\Settings\DecorationController::class, 'adminStore']);
+Route::put('decorations/{decoration}', [\App\Http\Controllers\Settings\DecorationController::class, 'adminUpdate']);

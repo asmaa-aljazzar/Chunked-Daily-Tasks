@@ -1,6 +1,9 @@
 import { Link, useLocation } from 'react-router'
+import { useContext } from 'react'
+import { FocusDestinationContext } from '../../features/focus/FocusSessionContext'
 import Icon from '../ui/Icon'
 import { sessionReviewMode } from '../../features/focus/sessionReview'
+import { useI18n } from '../../features/locale/useI18n'
 
 const navigation = [
   { label: 'Dashboard', icon: 'home', href: '/dashboard' },
@@ -12,7 +15,9 @@ const navigation = [
 ]
 
 export default function UserNavigation({ onNavigate, horizontal = false }) {
+  const { t } = useI18n()
   const { pathname } = useLocation()
+  const focusPath = useContext(FocusDestinationContext)
   return (
     <nav className={horizontal ? 'user-navigation-horizontal flex min-w-0 items-center gap-1 overflow-x-auto py-1' : 'flex flex-col gap-1.5'} aria-label="Main navigation">
       {navigation.map(({ href, label, detail, icon }) => {
@@ -28,8 +33,8 @@ export default function UserNavigation({ onNavigate, horizontal = false }) {
           <>
             <Icon name={icon} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate">{label}</span>
-              {detail && <span className="mt-0.5 block truncate text-[10px] font-normal leading-4 text-muted">{detail}</span>}
+              <span className="block truncate">{t(label)}</span>
+              {detail && <span className="mt-0.5 block truncate text-[10px] font-normal leading-4 text-muted">{t(detail)}</span>}
             </span>
             {active && !horizontal && <span className="ml-auto size-1.5 shrink-0 rounded-full bg-[var(--primary)]" />}
           </>
@@ -38,7 +43,7 @@ export default function UserNavigation({ onNavigate, horizontal = false }) {
         return (
           <div key={label}>
             {disabled ? <span className={`${className} cursor-not-allowed opacity-40`} aria-disabled="true" title="Paused while reviewing the session page">{content}</span> : href
-              ? <Link to={href} onClick={onNavigate} className={`${className} ${active ? '' : 'hover:bg-[color-mix(in_srgb,var(--primary)_7%,var(--theme-surface))]'}`} aria-current={active ? 'page' : undefined}>{content}</Link>
+              ? <Link to={href === '/focus-room' ? focusPath : href} onClick={onNavigate} className={`${className} ${active ? '' : 'hover:bg-[color-mix(in_srgb,var(--primary)_7%,var(--theme-surface))]'}`} aria-current={active ? 'page' : undefined}>{content}</Link>
               : <div className={`${className} cursor-default`} aria-disabled="true">{content}</div>}
           </div>
         )

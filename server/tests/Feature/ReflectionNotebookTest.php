@@ -12,6 +12,14 @@ class ReflectionNotebookTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_legacy_null_title_ink_can_be_saved_as_an_empty_style_list(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'user']))->postJson('/api/reflections/pages', [
+            'title' => 'Notes', 'title_ink' => null, 'font' => 'handwriting', 'ink' => 'theme', 'ai_allowed' => false,
+            'content' => [['type' => 'text', 'text' => 'A new note']],
+        ])->assertOk()->assertJsonPath('page.title_ink', []);
+    }
+
     public function test_autosave_retries_reuse_the_draft_and_blank_drafts_are_rejected(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'user']));

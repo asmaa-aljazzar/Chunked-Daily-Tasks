@@ -34,7 +34,60 @@
 }
 
 html:has(.chunked-user-shell),
-body:has(.chunked-user-shell) { overflow-x: clip; }
+body:has(.chunked-user-shell) { overflow: hidden; }
+
+.chunked-user-shell.app-shell { height: 100dvh; overflow: clip; }
+.chunked-user-shell .user-workspace { display: flex; flex-direction: column; min-height: 0; }
+.chunked-user-shell .user-workspace > header { flex-shrink: 0; }
+.chunked-user-shell .main-canvas {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: auto;
+  overscroll-behavior-y: contain;
+}
+
+/* The page owns the visible thumb; navigation keeps its independent scrolling. */
+html:has(.chunked-user-shell),
+body:has(.chunked-user-shell),
+.chunked-user-shell :is(.sidebar, .user-navigation-scroll) {
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
+  -ms-overflow-style: none;
+}
+html:has(.chunked-user-shell)::-webkit-scrollbar,
+body:has(.chunked-user-shell)::-webkit-scrollbar,
+.chunked-user-shell :is(.sidebar, .user-navigation-scroll)::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.chunked-user-shell .main-canvas {
+  --page-scroll-thumb: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--page-scroll-thumb) transparent;
+}
+html[data-page-scrolling] .chunked-user-shell .main-canvas {
+  --page-scroll-thumb: color-mix(in srgb, var(--primary, #557261) 45%, var(--theme-text, #253a30) 15%);
+}
+@supports selector(::-webkit-scrollbar) {
+  .chunked-user-shell .main-canvas { scrollbar-width: auto; scrollbar-color: auto; }
+  .chunked-user-shell .main-canvas::-webkit-scrollbar { width: 7px; height: 7px; }
+  .chunked-user-shell .main-canvas::-webkit-scrollbar-thumb {
+    background: var(--page-scroll-thumb);
+    background-clip: padding-box;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    transition: background-color 220ms ease;
+  }
+  html[data-page-scrolling] .chunked-user-shell .main-canvas::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--primary, #557261) 70%, var(--theme-text, #253a30));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chunked-user-shell .main-canvas::-webkit-scrollbar-thumb { transition: none; }
+}
 
 @media (min-width: 64rem) {
   .chunked-user-shell.app-shell:has([data-day-planner]) {
@@ -52,7 +105,7 @@ body:has(.chunked-user-shell) { overflow-x: clip; }
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    scrollbar-gutter: stable;
+    scrollbar-gutter: auto;
     overscroll-behavior-y: contain;
   }
 
@@ -93,14 +146,22 @@ body:has(.chunked-user-shell) { overflow-x: clip; }
 .chunked-user-shell .surface { background: var(--theme-surface, #fffefb); box-shadow: 0 14px 42px color-mix(in srgb, var(--theme-text, #253a30) 7%, transparent); }
 .chunked-user-shell .user-navigation-surface { background: var(--theme-surface, #eeede3); color: var(--theme-text, #253a30); }
 .chunked-user-shell .sidebar {
-  position: sticky;
-  top: 0;
+  position: fixed;
+  inset-block: 0;
+  left: 0;
+  z-index: 35;
   align-self: flex-start;
   height: 100dvh;
   width: 248px;
   flex: 0 0 248px;
-  overflow-y: auto;
+  overflow: hidden;
   color: var(--theme-text, #253a30);
+}
+.chunked-user-shell .sidebar[data-side='right'] { left: auto; right: 0; }
+.chunked-user-shell .user-navigation-scroll { overscroll-behavior-y: contain; }
+@media (min-width: 48rem) {
+  .chunked-user-shell .sidebar:not(.sidebar-overlay)[data-side='left'] ~ .user-workspace { margin-left: 248px; }
+  .chunked-user-shell .sidebar:not(.sidebar-overlay)[data-side='right'] ~ .user-workspace { margin-right: 248px; }
 }
 .chunked-user-shell .sidebar.sidebar-overlay {
   position: fixed;

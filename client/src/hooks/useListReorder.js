@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
 
-export default function useListReorder(ids, onReorder, disabled) {
+export default function useListReorder(ids, onReorder, disabled, dragType) {
   const source = useRef(null)
   const [target, setTarget] = useState(null)
-  const enabled = !disabled && Boolean(onReorder) && ids.length > 1
+  const enabled = !disabled && Boolean(onReorder) && ids.length > (dragType ? 0 : 1)
   function reset() {
     source.current = null
     setTarget(null)
@@ -26,6 +26,7 @@ export default function useListReorder(ids, onReorder, disabled) {
           source.current = id
           event.dataTransfer.effectAllowed = 'move'
           event.dataTransfer.setData('text/plain', String(id))
+          if (dragType) event.dataTransfer.setData(`application/x-chunked-${dragType}`, String(id))
           const row = event.currentTarget.closest('[data-reorder-row]')
           if (row) event.dataTransfer.setDragImage(row, 12, 12)
         },

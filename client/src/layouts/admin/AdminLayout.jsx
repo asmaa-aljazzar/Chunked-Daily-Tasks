@@ -24,6 +24,7 @@ function AdminWorkspace() {
     '/admin/users': 'Users',
     '/admin/plans': 'Plans',
     '/admin/themes': 'Themes',
+    '/admin/decorations': 'Decorations',
   }[pathname]
 
   const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 639px)').matches)

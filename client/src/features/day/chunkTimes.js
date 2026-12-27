@@ -1,3 +1,5 @@
+import { translate } from '../locale/translate.js'
+
 const minutes = (value) => {
   const [hours, mins] = value.split(':').map(Number)
   return hours * 60 + mins
@@ -28,19 +30,19 @@ export function chunkAtTime(chunks, minute) {
   return { currentChunk, previousChunk, dayOffset }
 }
 
-export function chunkTimeErrors(chunks) {
+export function chunkTimeErrors(chunks, t = (text, values) => translate('en', text, values)) {
   const errors = {}
   const timed = []
   chunks.forEach((chunk, index) => {
     if (!chunk.startTime && !chunk.endTime) return
     if (!chunk.startTime || !chunk.endTime) {
-      errors[index] = 'Set both start and end, or leave both empty.'
+      errors[index] = t('Set both start and end, or leave both empty.')
       return
     }
     const start = minutes(chunk.startTime)
     const end = minutes(chunk.endTime)
     if (start === end) {
-      errors[index] = 'Start and end must be different.'
+      errors[index] = t('Start and end must be different.')
       return
     }
     timed.push({ index, parts: ranges(start, end) })
@@ -48,8 +50,8 @@ export function chunkTimeErrors(chunks) {
   timed.forEach((chunk, position) => {
     timed.slice(position + 1).forEach((other) => {
       if (chunk.parts.some(([start, end]) => other.parts.some(([otherStart, otherEnd]) => start < otherEnd && otherStart < end))) {
-        errors[chunk.index] = `Overlaps with ${chunks[other.index].name.trim() || `Chunk ${other.index + 1}`}.`
-        errors[other.index] = `Overlaps with ${chunks[chunk.index].name.trim() || `Chunk ${chunk.index + 1}`}.`
+        errors[chunk.index] = t('Overlaps with {name}.', { name: chunks[other.index].name.trim() || t('Chunk {number}', { number: other.index + 1 }) })
+        errors[other.index] = t('Overlaps with {name}.', { name: chunks[chunk.index].name.trim() || t('Chunk {number}', { number: chunk.index + 1 }) })
       }
     })
   })

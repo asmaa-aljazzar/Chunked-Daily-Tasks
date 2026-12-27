@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useDispatch, useSelector } from 'react-redux'
 import api from '../../api'
@@ -16,7 +16,14 @@ export default function AuthPage() {
 
   const navigate = useNavigate()
   const { state } = useLocation()
-  const invite = state?.focusInvite
+  const [invite] = useState(() => {
+    const supplied = state?.focusInvite
+    try { return supplied || sessionStorage.getItem('chunked:pending-focus-invite') } catch { return supplied }
+  })
+  const validInvite = typeof invite === 'string' && /^\/focus-room\/(?:[a-zA-Z0-9]{40}|[A-Z]{6})$/.test(invite)
+  useEffect(() => {
+    if (validInvite) try { sessionStorage.setItem('chunked:pending-focus-invite', invite) } catch { /* Storage is optional. */ }
+  }, [invite, validInvite])
   async function submitAuth(path, fields) {
     if (submitting.current) return
     submitting.current = true
@@ -27,7 +34,7 @@ export default function AuthPage() {
       const { data } = await api.post(path, fields)
 
       if (path === '/register') {
-        navigate('/check-inbox', { replace: true })
+        navigate('/check-inbox', { replace: true, state: { focusInvite: validInvite ? invite : null } })
         return
       }
 
@@ -42,10 +49,11 @@ export default function AuthPage() {
   if (status === 'error') return <SessionStatus failed />
   if (user?.role === 'admin') return <Navigate to='/admin' replace />
   if (user && !user.email_verified_at) return <Navigate to="/check-inbox" replace />
-  if (user) return <Navigate to={typeof invite === 'string' && /^\/focus-room\/[a-zA-Z0-9]{40}$/.test(invite) ? invite : '/day'} replace />
+  if (user) return <Navigate to={validInvite ? invite : '/day'} replace />
 
   return (
     <AuthLayout
+      focusInvite={validInvite ? invite : null}
       login={<Login submitAuth={submitAuth} isSubmitting={isSubmitting} />}
       register={<Register submitAuth={submitAuth} isSubmitting={isSubmitting} />}
     />

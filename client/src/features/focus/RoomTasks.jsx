@@ -1,7 +1,9 @@
+import { useI18n } from '../locale/useI18n'
 import { useState } from 'react'
-import Modal from '../../components/ui/Modal'
+import SidePanel from '../../components/ui/SidePanel'
 
 export default function RoomTasks({ title, items, shared, editable, busy, onClose, onSave }) {
+  const { t } = useI18n()
   const [draft, setDraft] = useState(items)
   const [sharing, setSharing] = useState(Boolean(shared))
   const [newTitle, setNewTitle] = useState('')
@@ -14,7 +16,7 @@ export default function RoomTasks({ title, items, shared, editable, busy, onClos
     setNewTitle('')
   }
 
-  return <Modal title={title} className="max-w-lg" onClose={() => { if (!busy) onClose() }}>
+  return <SidePanel title={title} busy={busy} onClose={onClose}>
     <div className="mt-4 grid gap-3">
       {(editable ? draft : items).length === 0 && <p className="text-sm text-muted">No tasks yet.</p>}
       <ul className="grid gap-1.5">
@@ -25,14 +27,14 @@ export default function RoomTasks({ title, items, shared, editable, busy, onClos
             <span className={task.done ? 'break-words line-through' : 'break-words'}>{task.title}</span>
           </label>
           {editable && <button type="button" className="text-xs text-muted" aria-label={`Remove ${task.title}`} disabled={busy}
-            onClick={() => setDraft((current) => current.filter((item) => item.id !== task.id))}>Remove</button>}
+            onClick={() => setDraft((current) => current.filter((item) => item.id !== task.id))}>{t("Remove")}</button>}
         </li>)}
       </ul>
       {editable && <>
         <form onSubmit={add} className="flex gap-2">
-          <input value={newTitle} className="focus-media__input" aria-label="New room task" placeholder="Add a task" maxLength={160}
+          <input value={newTitle} className="focus-media__input min-w-0 flex-1" aria-label="New room task" placeholder={t("Add a task")} maxLength={160}
             onChange={(event) => setNewTitle(event.target.value)} />
-          <button className="focus-room__secondary" type="submit" disabled={busy || !newTitle.trim() || draft.length >= 40}>Add</button>
+          <button className="focus-room__secondary shrink-0 whitespace-nowrap" type="submit" disabled={busy || !newTitle.trim() || draft.length >= 40}>{t("Add")}</button>
         </form>
         {shared !== undefined && <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={sharing} disabled={busy} onChange={(event) => setSharing(event.target.checked)} /> Share my list with the room
@@ -41,5 +43,5 @@ export default function RoomTasks({ title, items, shared, editable, busy, onClos
           onClick={() => onSave(draft, sharing)}>Save list</button>
       </>}
     </div>
-  </Modal>
+  </SidePanel>
 }

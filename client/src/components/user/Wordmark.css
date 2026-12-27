@@ -1,0 +1,24 @@
+.chunked-wordmark {
+  --brand-ink: var(--primary, #284d40);
+  display: inline-flex;
+  direction: ltr;
+  unicode-bidi: isolate;
+  align-items: center;
+  flex-shrink: 0;
+  gap: calc(var(--wordmark-size, 40px) * .035);
+  color: var(--brand-ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.chunked-wordmark--on-dark { --brand-ink: color-mix(in srgb, var(--primary, #284d40) 25%, white); }
+.chunked-wordmark__letters {
+  font-family: 'Arial Rounded MT Bold', 'DM Sans', system-ui, sans-serif;
+  font-size: calc(var(--wordmark-size, 40px) * .84);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.065em;
+  text-transform: none;
+  color: var(--brand-ink);
+}
+.chunked-wordmark.chunked-auth__brand { gap: calc(var(--wordmark-size, 40px) * .035); letter-spacing: normal; text-transform: none; }
+.chunked-wordmark:focus-visible { outline: 2px solid var(--primary, #284d40); outline-offset: 5px; border-radius: .4rem; }

@@ -67,7 +67,7 @@ class ReflectionController extends Controller
         $user = $request->user();
         $data = $request->validate([
             'title' => 'nullable|string|max:120',
-            'title_ink' => 'sometimes|array|list|max:120',
+            'title_ink' => 'sometimes|nullable|array|list|max:120',
             'title_ink.*' => 'required|array:start,end,color,font,size,bold,underline',
             'title_ink.*.start' => 'required|integer|min:0|max:120',
             'title_ink.*.end' => 'required|integer|min:1|max:120',
@@ -131,6 +131,7 @@ class ReflectionController extends Controller
             return ['type' => 'image', 'src' => $src, 'alt' => $block['alt'] ?? '', 'size' => $block['size'] ?? 'medium'];
         }, $data['content']);
         $data['title'] ??= '';
+        if (array_key_exists('title_ink', $data) && $data['title_ink'] === null) $data['title_ink'] = [];
         if (isset($data['title_ink'])) {
             $data['title_ink'] = $this->validateInk($data['title'], $data['title_ink']);
         }

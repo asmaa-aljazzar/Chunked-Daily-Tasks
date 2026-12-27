@@ -133,6 +133,7 @@ export default function SproutMascot({ mood = 'idle', gaze = 0, reactionId, clas
   const tintId = useId()
   const player = useRef(null)
   const requested = useRef({ mood, gaze, reactionId })
+  const greeting = useRef(null)
   const sad = mood === 'sad'
 
   useEffect(() => {
@@ -147,6 +148,7 @@ export default function SproutMascot({ mood = 'idle', gaze = 0, reactionId, clas
     const frame = { minX: 0, minY: 0, maxX: resolution, maxY: resolution }
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let disposed = false
+    let firstFrame = true
     let disposePlayer
     loadSprout().then(({ runtime, file }) => {
       if (disposed) return
@@ -176,6 +178,7 @@ export default function SproutMascot({ mood = 'idle', gaze = 0, reactionId, clas
         renderer.align(runtime.Fit.cover, runtime.Alignment.center, frame, crop)
         board.draw(renderer)
         renderer.restore()
+        if (firstFrame) { firstFrame = false; requestAnimationFrame(() => { if (!disposed && display.parentElement) display.parentElement.dataset.ready = 'true' }) }
         if (sad) queueMicrotask(() => {
           if (disposed) return
           const context = display.getContext('2d', { willReadFrequently: true })
@@ -296,12 +299,15 @@ export default function SproutMascot({ mood = 'idle', gaze = 0, reactionId, clas
     })
     return () => {
       disposed = true
+      clearTimeout(greeting.current)
       player.current = null
       disposePlayer?.()
     }
   }, [resolution, sad])
 
-  return <span aria-hidden="true" className={`sprout-mascot ${className}`}>
+  function greet() { player.current?.({ mood: 'happy', gaze: 0 }); clearTimeout(greeting.current); greeting.current = setTimeout(() => player.current?.(requested.current), 1800) }
+  return <span role="button" tabIndex={0} aria-label="Say hello to Sprout" onClick={greet} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); greet() } }} className={`sprout-mascot ${className}`}>
+    <svg className="sprout-mascot__fallback" viewBox="0 0 100 100" aria-hidden="true"><path d="M49 33C35 20 43 8 48 6c11 9 13 17 1 27Zm4-6c4-13 14-16 20-13-1 13-9 18-20 18" fill="var(--mascot-tint,var(--primary,#3f6e5d))" /><path d="M25 57 7 77m69-20 17 20M39 83l-3 10m25-10 3 10" stroke="var(--primary,#3f6e5d)" strokeWidth="9" strokeLinecap="round" /><path d="M50 28C18 28 12 58 20 76c8 20 53 20 61 0 8-18 1-48-31-48Z" fill="var(--theme-tint-strong,#a8cdbd)" stroke="var(--primary,#3f6e5d)" strokeWidth="3" /><ellipse cx="35" cy="58" rx="9" ry="12" fill="white" /><ellipse cx="65" cy="58" rx="9" ry="12" fill="white" /><ellipse cx="37" cy="60" rx="5" ry="7" fill="var(--primary,#3f6e5d)" /><ellipse cx="63" cy="60" rx="5" ry="7" fill="var(--primary,#3f6e5d)" /><path d={sad ? 'M45 79q5-6 10 0' : 'M45 76q5 6 10 0'} fill="none" stroke="var(--primary,#3f6e5d)" strokeWidth="2.5" strokeLinecap="round" /></svg>
     <svg width="0" height="0" className="sprout-mascot__filter" focusable="false">
       <filter id={tintId} colorInterpolationFilters="sRGB">
         <feFlood className="sprout-mascot__tint" result="palette" />

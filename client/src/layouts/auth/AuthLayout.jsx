@@ -1,10 +1,11 @@
+import SiteFooter from '../../components/user/SiteFooter'
 import { cloneElement, useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import Logo from '../../components/ui/Logo'
+import Wordmark from '../../components/user/Wordmark'
 import SproutMascot from '../../components/user/SproutMascot'
 import './AuthLayout.css'
 
-export default function AuthLayout({ login, register }) {
+export default function AuthLayout({ login, register, focusInvite }) {
   const { pathname } = useLocation()
   const isLogin = pathname === '/login'
   const nextPath = isLogin ? '/register' : '/login'
@@ -31,15 +32,16 @@ export default function AuthLayout({ login, register }) {
 
         <aside className="chunked-auth__panel">
           <div className="chunked-auth__panel-content">
-            <span className="chunked-auth__brand"><Logo size={40} />Chunked</span>
+            <Wordmark size={40} linked={false} onDarkSurface className="chunked-auth__brand" />
             <h1>One chunk at a time.</h1>
             <p>{isLogin ? 'New to Chunked?' : 'Already have an account?'}</p>
-            <Link to={nextPath}>
+            <Link to={nextPath} state={{ focusInvite }}>
               {isLogin ? 'Sign up' : 'Sign in'}
             </Link>
           </div>
         </aside>
       </div>
+      <SiteFooter publicPage />
     </main>
   )
 }

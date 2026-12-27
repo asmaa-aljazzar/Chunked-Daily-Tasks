@@ -11,6 +11,7 @@ Route::get('/day-structures/templates', [DayStructureController::class, 'templat
 Route::post('/day-structures/local-times', \App\Http\Controllers\Rhythm\LocalRhythmTimesController::class)->middleware('throttle:20,1');
 Route::get('/day-structures/locations', [\App\Http\Controllers\Rhythm\LocalRhythmTimesController::class, 'locations'])->middleware('throttle:30,1');
 Route::get('/day-structures/active', [DayStructureController::class, 'active']);
+Route::put('/day-structures/dates/{date}', [\App\Http\Controllers\Rhythm\DayRhythmHistoryController::class, 'update'])->where('date', '[0-9]{4}-[0-9]{2}-[0-9]{2}');
 Route::post('/day-structures/suggestions', [ChunkSuggestionController::class, 'forNewRhythm'])->middleware('throttle:10,1');
 Route::post('/day-structures/switch/preview', [RhythmSwitchController::class, 'preview']);
 Route::post('/day-structures/switch/suggest', [RhythmSwitchController::class, 'suggest'])->middleware('throttle:10,1');

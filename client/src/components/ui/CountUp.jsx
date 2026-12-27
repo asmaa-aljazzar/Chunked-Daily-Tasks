@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
-export default function CountUp({ value, decimals = 0 }) {
+export default function CountUp({ value, decimals = 0, locale }) {
   const target = Number(value)
   const started = useRef(false)
   const [displayed, setDisplayed] = useState(0)
+  const formatter = useMemo(() => locale ? new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) : null, [locale, decimals])
+  const format = (number) => formatter ? formatter.format(number) : number.toFixed(decimals)
 
   useEffect(() => {
     if (!Number.isFinite(target) || target === 0) {
@@ -28,8 +30,8 @@ export default function CountUp({ value, decimals = 0 }) {
 
   if (!Number.isFinite(target)) return value
   return <span className="inline-grid tabular-nums">
-    <span aria-hidden="true" className="justify-self-end [grid-area:1/1]">{displayed.toFixed(decimals)}</span>
-    <span className="sr-only">{target.toFixed(decimals)}</span>
-    <span aria-hidden="true" className="invisible [grid-area:1/1]">{target.toFixed(decimals)}</span>
+    <span aria-hidden="true" className="justify-self-end [grid-area:1/1]">{format(displayed)}</span>
+    <span className="sr-only">{format(target)}</span>
+    <span aria-hidden="true" className="invisible [grid-area:1/1]">{format(target)}</span>
   </span>
 }

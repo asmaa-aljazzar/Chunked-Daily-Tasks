@@ -4,6 +4,7 @@ import { Route, Routes, Link } from 'react-router'
 import RequireAdmin from './components/admin/RequireAdmin'
 import SessionStatus from './components/auth/SessionStatus'
 import { fetchCurrentUser } from './features/auth/authSlice'
+import { useThemeBoot } from './features/theme/themeBoot'
 
 import SproutStory, { VerificationLinks } from './components/user/SproutStory'
 import './App.css'
@@ -15,6 +16,7 @@ const AuthPage = lazy(() => import('./pages/auth/AuthPage'))
 const ResendVerification = lazy(() => import('./pages/auth/ResendVerification'))
 const Plans = lazy(() => import('./pages/admin/Plans'))
 const Themes = lazy(() => import('./pages/admin/Themes'))
+const Decorations = lazy(() => import('./pages/admin/Decorations'))
 const UserLayout = lazy(() => import('./layouts/user/UserLayout'))
 const Dashboard = lazy(() => import('./pages/user/Dashboard'))
 const Day = lazy(() => import('./pages/user/Day'))
@@ -24,9 +26,11 @@ const Goals = lazy(() => import('./pages/user/Goals'))
 const GoalsIndex = lazy(() => import('./pages/user/GoalsIndex'))
 const GoalHistory = lazy(() => import('./features/goals/GoalHistory'))
 const Habits = lazy(() => import('./pages/user/Habits'))
-const FocusRoom = lazy(() => import('./pages/user/FocusRoom'))
 const Reflections = lazy(() => import('./pages/user/Reflections'))
+const PrivacyPolicy = lazy(() => import('./pages/public/PrivacyPolicy'))
+const TermsOfUse = lazy(() => import('./pages/public/TermsOfUse'))
 export default function App() {
+  useThemeBoot()
   const dispatch = useDispatch()
 
   useEffect(() => {
@@ -58,14 +62,16 @@ export default function App() {
       />
       <Route path="/resend-verification" element={<ResendVerification />} />
       <Route element={<UserLayout />}>
+        <Route path="/privacy" element={<PrivacyPolicy />} />
+        <Route path="/terms" element={<TermsOfUse />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/day" element={<Day />} />
         <Route path="/day/overdue" element={<OverdueTasks />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/habits" element={<Habits />} />
         <Route path="/reflections" element={<Reflections />} />
-        <Route path="/focus-room" element={<FocusRoom />} />
-        <Route path="/focus-room/:invite" element={<FocusRoom />} />
+        <Route path="/focus-room" element={null} />
+        <Route path="/focus-room/:invite" element={null} />
         <Route path="/goals" element={<Goals />}>
           <Route index element={<GoalsIndex />} />
           <Route path="completed" element={<GoalHistory key="completed" kind="completed" />} />
@@ -85,6 +91,7 @@ export default function App() {
         <Route path="users" element={<Users />} />
         <Route path="plans" element={<Plans />} />
         <Route path="themes" element={<Themes />} />
+        <Route path="decorations" element={<Decorations />} />
       </Route>
       <Route path="*" element={
         <SproutStory title="404 · Page not found" message="I couldn’t find that page. Let’s head back." mood="sad" rainy>

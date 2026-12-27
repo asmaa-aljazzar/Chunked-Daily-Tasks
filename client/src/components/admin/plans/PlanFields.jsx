@@ -4,6 +4,7 @@ const inputClass =
 export default function PlanFields({ plan }) {
   return (
     <>
+      <label>Stripe recurring price ID<input name="stripe_price_id" defaultValue={plan?.stripe_price_id ?? ''} placeholder="price_…" pattern="price_[A-Za-z0-9]+" className={inputClass} /></label>
       <label>
         Plan name
         <input
@@ -59,6 +60,28 @@ export default function PlanFields({ plan }) {
           defaultValue={plan?.monthly_freezes ?? ''} placeholder={plan ? 'Set allowance' : 'Default for this plan'}
           required={Boolean(plan)} className={inputClass} />
       </label>
+      <fieldset className="grid gap-3 rounded-lg border border-[var(--admin-line)] p-3">
+        <legend className="px-1 text-sm font-semibold">Study together allowances</legend>
+        <p className="m-0 text-xs">Paid subscriptions only. The room rollout limit may be lower than the plan allowance.</p>
+        <label>Room creation
+          <select name="rooms_create" defaultValue={plan?.features?.rooms?.create === false ? '0' : '1'} className={inputClass}>
+            <option value="1">Allowed</option><option value="0">Not included</option>
+          </select>
+        </label>
+        <label>Participants per room
+          <input name="rooms_max_participants" type="number" required min="2" max="200" step="1" defaultValue={plan?.features?.rooms?.max_participants ?? 10} className={inputClass} />
+        </label>
+        <label>Custom camera backgrounds
+          <select name="camera_custom_backgrounds" defaultValue={plan?.features?.camera?.custom_backgrounds === false ? '0' : '1'} className={inputClass}>
+            <option value="1">Included when available</option><option value="0">Not included</option>
+          </select>
+        </label>
+      </fieldset>
+      <fieldset className="grid gap-3 rounded-lg border border-[var(--admin-line)] p-3">
+        <legend className="px-1 text-sm font-semibold">Watch allowances</legend>
+        <label>YouTube playlists<select name="watch_playlists" defaultValue={plan?.features?.watch?.playlists === false ? '0' : '1'} className={inputClass}><option value="1">Included for paid plans</option><option value="0">Not included</option></select></label>
+        <label>Videos in a queue<input name="watch_max_videos" type="number" min="1" max="50" required defaultValue={plan?.features?.watch?.max_videos ?? 50} className={inputClass} /></label>
+      </fieldset>
     </>
   )
 }

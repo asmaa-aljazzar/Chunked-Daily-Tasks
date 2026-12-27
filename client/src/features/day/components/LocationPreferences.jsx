@@ -1,3 +1,5 @@
+import { useI18n } from '../../locale/useI18n'
+import { countryLabel } from '../../locale/regionNames'
 import { useEffect, useRef, useState } from 'react'
 import { useDispatch, useStore } from 'react-redux'
 import api from '../../../api'
@@ -13,6 +15,7 @@ const secondary = 'min-h-9 rounded-lg border border-soft px-3 text-xs font-mediu
 const methods = { 23: 'Ministry of Awqaf, Jordan', 3: 'Muslim World League', 2: 'Islamic Society of North America', 4: 'Umm Al-Qura, Makkah', 5: 'Egyptian General Authority of Survey', 1: 'University of Islamic Sciences, Karachi' }
 
 export function LocationPreferencesProvider({ user, children }) {
+
   const birthday = useBirthday()
   const dispatch = useDispatch()
   const store = useStore()
@@ -63,6 +66,7 @@ export function LocationPreferencesProvider({ user, children }) {
 }
 
 function LocationForm({ initialLocation, busy, error, onSave, onClose, onboarding }) {
+  const { t, language } = useI18n()
   const [country, setCountry] = useState(initialLocation?.country ?? '')
   const [city, setCity] = useState(initialLocation?.city ?? '')
   const [method, setMethod] = useState(String(initialLocation?.method ?? 3))
@@ -91,47 +95,50 @@ function LocationForm({ initialLocation, busy, error, onSave, onClose, onboardin
     event.preventDefault()
     if (!busy && country && city) onSave({ city, country, method: Number(method) })
   }}>
-    <SearchableSelect label="Country" options={countries ?? []} value={country} disabled={!countries || busy}
-      placeholder={countries ? 'Search country…' : 'Loading countries…'} onChange={(value) => {
+    <SearchableSelect getOptionLabel={(name) => countryLabel(name, language)} label={t("Country")} options={countries ?? []} value={country} disabled={!countries || busy}
+      placeholder={t(countries ? 'Search country…' : 'Loading countries…')} onChange={(value) => {
         setCountry(value); setCity(''); setMethod(value === 'Jordan' ? '23' : '3')
       }} />
-    <SearchableSelect key={country} label="City" options={cityOptions} value={city} onChange={setCity}
+    <SearchableSelect getOptionLabel={t} key={country} label={t("City")} options={cityOptions} value={city} onChange={setCity}
       disabled={!country || citiesLoading || !cityOptions.length || busy}
-      placeholder={!country ? 'Choose a country first' : citiesLoading ? 'Loading cities…' : 'Search city…'} />
-    <SearchableSelect label="Calculation method" options={Object.values(methods)} value={methods[method] ?? `Method ${method}`} disabled={busy}
-      placeholder="Search method…" onChange={(name) => setMethod(Object.keys(methods).find((key) => methods[key] === name))} />
-    <p className="m-0 text-[11px] text-muted">Saved to your account for prayer and daylight rhythms. You can change this in Settings.</p>
+      placeholder={t(!country ? 'Choose a country first' : citiesLoading ? 'Loading cities…' : 'Search city…')} />
+    <SearchableSelect getOptionLabel={t} label={t("Calculation method")} options={Object.values(methods)} value={methods[method] ?? `Method ${method}`} disabled={busy}
+      placeholder={t("Search method…")} onChange={(name) => setMethod(Object.keys(methods).find((key) => methods[key] === name))} />
+    <p className="m-0 text-[11px] text-muted">{t("Saved to your account for prayer and daylight rhythms. You can change this in Settings.")}</p>
     {(lookupError || (cities?.country === country && cities.error)) && <p role="alert" className="m-0 text-xs text-[var(--theme-danger)]">
-      {lookupError || cities.error} <button type="button" disabled={busy} className="underline" onClick={() => setRetry((value) => value + 1)}>Retry</button>
+      {t(lookupError || cities.error)} <button type="button" disabled={busy} className="underline" onClick={() => setRetry((value) => value + 1)}>{t("Retry")}</button>
     </p>}
-    {error && <p role="alert" className="m-0 text-xs text-[var(--theme-danger)]">{error}</p>}
+    {error && <p role="alert" className="m-0 text-xs text-[var(--theme-danger)]">{t(error)}</p>}
     <div className="mt-1 flex justify-end gap-2">
-      <button type="button" className={secondary} disabled={busy} onClick={onClose}>{onboarding ? 'Skip for now' : 'Cancel'}</button>
-      <button type="submit" className={primary} disabled={busy || !country || !city}>{busy ? 'Saving…' : 'Save location'}</button>
+      <button type="button" className={secondary} disabled={busy} onClick={onClose}>{t(onboarding ? 'Skip for now' : 'Cancel')}</button>
+      <button type="submit" className={primary} disabled={busy || !country || !city}>{t(busy ? 'Saving…' : 'Save location')}</button>
     </div>
   </form>
 }
 
-export function LocationSettingsDialog({ onClose, onSaved, onboarding = false }) {
+export function LocationSettingsDialog({ onClose, onSaved, onboarding = false, onBack, onCloseAll }) {
+  const { t } = useI18n()
+
   const { profile, busy, error, save } = useLocationPreferences()
-  return <Modal title={onboarding ? 'Set your local times?' : 'Location & local times'} className="max-w-sm" titleClassName="m-0 text-xl font-semibold" onClose={() => { if (!busy) onClose() }}>
-    <p className="mb-0 mt-3 text-xs text-muted">{onboarding ? 'Optional: choose your location once for automatic prayer and daylight times.' : 'Choose the location and calculation method for your automatic times.'}</p>
-    <LocationForm initialLocation={profile?.location} busy={busy} error={error} onboarding={onboarding} onClose={onClose}
+  return <Modal onBack={onBack} onCloseAll={onCloseAll} title={onboarding ? 'Set your local times?' : 'Location & local times'} className="max-w-sm" titleClassName="m-0 text-xl font-semibold" onClose={() => { if (!busy) onClose() }}>
+    <p className="mb-0 mt-3 text-xs text-muted">{t(onboarding ? 'Optional: choose your location once for automatic prayer and daylight times.' : 'Choose the location and calculation method for your automatic times.')}</p>
+    <LocationForm initialLocation={profile?.location} busy={busy} error={t(error)} onboarding={onboarding} onClose={onClose}
       onSave={async (location) => { if (await save({ local_times: location })) { if (onSaved) onSaved(location); else if (!onboarding) onClose() } }} />
   </Modal>
 }
 
 export function LocationSettingsSection() {
+  const { t } = useI18n()
   const { profile, busy, error, reload } = useLocationPreferences()
   const [editing, setEditing] = useState(false)
   return <section className="grid gap-3 py-4">
-    <h2 className="m-0 text-sm font-semibold">Location & local times</h2>
+    <h2 className="m-0 text-sm font-semibold">{t("Location & local times")}</h2>
     {profile ? <>
       <p className="m-0 text-xs text-muted">{profile.location
         ? `${profile.location.city}, ${profile.location.country} · ${methods[profile.location.method] ?? `Method ${profile.location.method}`}`
         : 'Not set. Add your location to use automatic prayer and daylight times.'}</p>
-      <button type="button" className={`${secondary} justify-self-start`} disabled={busy} onClick={() => setEditing(true)}>{profile.location ? 'Edit local times' : 'Set location'}</button>
-    </> : <p role="status" className="m-0 text-xs text-muted">{error || 'Loading location settings…'}{error && <button type="button" className="ml-2 underline" onClick={reload}>Retry</button>}</p>}
+      <button type="button" className={`${secondary} justify-self-start`} disabled={busy} onClick={() => setEditing(true)}>{t(profile.location ? 'Edit local times' : 'Set location')}</button>
+    </> : <p role="status" className="m-0 text-xs text-muted">{error || 'Loading location settings…'}{error && <button type="button" className="ms-2 underline" onClick={reload}>{t("Retry")}</button>}</p>}
     {editing && <LocationSettingsDialog onClose={() => setEditing(false)} />}
   </section>
 }

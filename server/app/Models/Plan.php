@@ -7,11 +7,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Plan extends Model
 {
-    protected $fillable = ['name', 'price', 'currency', 'billing_interval', 'is_active', 'monthly_freezes'];
+    protected $fillable = ['name', 'price', 'currency', 'billing_interval', 'is_active', 'monthly_freezes', 'features', 'stripe_price_id'];
 
     protected function casts(): array
     {
-        return ['monthly_freezes' => 'integer'];
+        return ['monthly_freezes' => 'integer', 'features' => 'array'];
     }
 
     public static function defaultMonthlyFreezes(string $name, float $price): int

@@ -1,0 +1,60 @@
+import { useEffect, useRef, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { useLocation } from 'react-router'
+import api from '../../api'
+import Modal from '../../components/ui/Modal'
+import Icon from '../../components/ui/Icon'
+import { useI18n } from '../locale/useI18n'
+import { UpgradeContext } from './UpgradeContext'
+import { fetchCurrentUser } from '../auth/authSlice'
+
+export default function UpgradeProvider({ children }) {
+  const { t } = useI18n()
+  const dispatch = useDispatch()
+  const user = useSelector((state) => state.auth.user)
+  const location = useLocation()
+  const [feature, setFeature] = useState(null)
+  const [catalog, setCatalog] = useState(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(null)
+  const [retry, setRetry] = useState(0)
+  const requests = useRef({})
+  useEffect(() => {
+    if (!feature) return
+    const controller = new AbortController()
+    api.get('/api/billing/plans', { signal: controller.signal }).then(({ data }) => { setCatalog(data); setError('') }).catch(() => { if (!controller.signal.aborted) setError('Could not load plans.') })
+    return () => controller.abort()
+  }, [feature, retry])
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('checkout') !== 'success' || user?.is_premium) return
+    let attempts = 0
+    const interval = setInterval(() => { if (++attempts > 15) clearInterval(interval); else dispatch(fetchCurrentUser({ refresh: true })) }, 2000)
+    return () => clearInterval(interval)
+  }, [location.search, user?.is_premium, dispatch])
+  async function subscribe(plan) {
+    if (busy) return
+    setBusy(plan.id); setError('')
+    try {
+      if (user?.is_premium) {
+        const { data } = await api.post('/api/billing/portal')
+        const url = new URL(data.url); if (url.protocol !== 'https:' || url.hostname !== 'billing.stripe.com') throw new Error('Invalid billing destination.')
+        window.location.assign(url.href); return
+      }
+      requests.current[plan.id] ??= crypto.randomUUID()
+      const { data } = await api.post('/api/billing/checkout', { plan_id: plan.id, request_key: requests.current[plan.id] })
+      const url = new URL(data.url); if (url.protocol !== 'https:' || url.hostname !== 'checkout.stripe.com') throw new Error('Invalid checkout destination.')
+      window.location.assign(url.href)
+    } catch (failure) { setError(failure.response?.data?.message || failure.message || 'Could not open checkout.'); if (failure.response?.status === 409) delete requests.current[plan.id] }
+    finally { setBusy(null) }
+  }
+  return <UpgradeContext.Provider value={(name = 'Premium features') => setFeature(name)}>{children}
+    {feature && <Modal title={t('Compare plans')} mascot={null} className="max-w-4xl" onClose={() => { if (!busy) setFeature(null) }}>
+      <p className="mt-3 flex items-center gap-2 text-sm font-medium"><Icon name="crown" size={18} />{feature}</p>
+      {error && <p role="alert" className="text-sm text-[var(--theme-danger)]">{error}<button type="button" className="ms-2 underline" onClick={() => setRetry((value) => value + 1)}>Retry</button></p>}
+      {!catalog ? <p role="status">Loading…</p> : <><div className="mt-4 grid max-h-[60dvh] gap-3 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+        <article className="rounded-xl border border-soft bg-[var(--theme-tint)] p-4"><h3 className="m-0 text-base font-semibold">{t('Free')}</h3><p className="text-xl font-semibold">0</p><ul className="space-y-2 ps-4 text-xs"><li>Day tasks, goals, habits and reflections</li><li>Join study rooms</li><li>One Watch video</li><li>Built-in backgrounds and sound</li></ul></article>
+        {catalog.plans.filter((plan) => Number(plan.price) > 0).map((plan) => <article key={plan.id} className="flex flex-col rounded-xl border border-soft p-4"><h3 className="m-0 flex items-center gap-2 text-base font-semibold"><Icon name="crown" size={17} />{plan.name}</h3><p className="text-xl font-semibold">{plan.price} <span className="text-xs font-normal">{plan.currency}/{plan.interval}</span></p><ul className="flex-1 space-y-2 ps-4 text-xs">{plan.features.rooms.create && <li>Create study rooms</li>}{plan.features.camera.custom_backgrounds && <li>Custom camera backgrounds</li>}{plan.features.watch.playlists && <li>YouTube playlists</li>}<li>Up to {plan.features.watch.max_videos} queued videos</li></ul><button type="button" disabled={Boolean(busy) || !plan.checkout_available} onClick={() => subscribe(plan)} className="focus-room__primary mt-4">{busy === plan.id ? 'Opening…' : user?.is_premium ? 'Manage subscription' : t('Subscribe')}</button></article>)}
+      </div>{!catalog.checkout_ready && <p className="mt-3 text-xs text-muted">Subscriptions are not available for purchase yet.</p>}</>}
+    </Modal>}
+  </UpgradeContext.Provider>
+}

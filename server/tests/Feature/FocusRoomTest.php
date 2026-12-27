@@ -5,10 +5,12 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use Tests\Support\CreatesStudyHost;
 
 class FocusRoomTest extends TestCase
 {
     use RefreshDatabase;
+    use CreatesStudyHost;
 
     public function test_focus_sound_catalog_does_not_grant_free_users_access_to_premium_audio(): void
     {
@@ -26,7 +28,8 @@ class FocusRoomTest extends TestCase
 
     public function test_link_members_share_the_host_timer_and_the_host_can_close_the_room(): void
     {
-        $host = User::factory()->create(['role' => 'user']);
+        $this->freezeTime();
+        $host = $this->paidHost();
         $guest = User::factory()->create(['role' => 'user']);
         $settings = ['focus' => 1, 'short' => 5, 'long' => 15, 'interval' => 4, 'goal' => 4, 'autoStart' => false];
 
@@ -56,7 +59,7 @@ class FocusRoomTest extends TestCase
 
     public function test_room_permissions_protect_chat_and_voice_and_the_host_can_leave_for_solo(): void
     {
-        $host = User::factory()->create(['role' => 'user']);
+        $host = $this->paidHost();
         $guest = User::factory()->create(['role' => 'user']);
         $settings = ['focus' => 25, 'short' => 5, 'long' => 15, 'interval' => 4, 'goal' => 4, 'autoStart' => false];
         $invite = $this->actingAs($host)->postJson('/api/focus-rooms', $settings)->assertCreated()->json('invite');
@@ -85,7 +88,7 @@ class FocusRoomTest extends TestCase
 
     public function test_capacity_timer_settings_and_task_list_visibility(): void
     {
-        $host = User::factory()->create(['role' => 'user']);
+        $host = $this->paidHost();
         $guest = User::factory()->create(['role' => 'user']);
         $settings = ['focus' => 25, 'short' => 5, 'long' => 15, 'interval' => 4, 'goal' => 4, 'autoStart' => false];
         $invite = $this->actingAs($host)->postJson('/api/focus-rooms', [
@@ -108,7 +111,7 @@ class FocusRoomTest extends TestCase
 
     public function test_focus_history_deduplicates_personal_sessions_and_counts_a_followed_room_timer(): void
     {
-        $host = User::factory()->create(['role' => 'user']);
+        $host = $this->paidHost();
         $guest = User::factory()->create(['role' => 'user']);
         $settings = ['focus' => 1, 'short' => 5, 'long' => 15, 'interval' => 4, 'goal' => 4, 'autoStart' => false];
         $personal = ['key' => (string) \Illuminate\Support\Str::uuid(), 'seconds' => 125, 'ended_at' => now()->timestamp];

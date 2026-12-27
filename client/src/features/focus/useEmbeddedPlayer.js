@@ -38,14 +38,19 @@ function loadProvider(type) {
   return result
 }
 
-const initial = { ready: false, playing: false, muted: false, volume: 100, unavailable: false }
+const initial = { ready: false, playing: false, muted: false, volume: 100, unavailable: false, playlist: [], playlistIndex: 0, ended: 0 }
 
 export default function useEmbeddedPlayer(media, hostRef, enabled, scene = false) {
   const [status, setStatus] = useState(initial)
   const controls = useRef(null)
   const play = useCallback(() => controls.current?.play?.(), [])
   const pausePlayback = useCallback(() => controls.current?.pause?.(), [])
-  const { type, url, label, expanded } = media
+  const nextTrack = useCallback(() => controls.current?.next?.(), [])
+  const previousTrack = useCallback(() => controls.current?.previous?.(), [])
+  const seek = useCallback((seconds) => controls.current?.seek?.(seconds), [])
+  const getPosition = useCallback(() => controls.current?.position?.() ?? 0, [])
+  const playAt = useCallback((index) => controls.current?.playAt?.(index), [])
+  const { type, url, label, expanded, autoplay } = media
 
   useEffect(() => {
     if (!enabled || !url || !hostRef.current) return
@@ -95,12 +100,16 @@ export default function useEmbeddedPlayer(media, hostRef, enabled, scene = false
                 pause: () => player.pauseVideo(),
                 mute: (muted) => muted ? player.mute() : player.unMute(),
                 volume: (volume) => player.setVolume(volume),
+                next: () => player.nextVideo(), previous: () => player.previousVideo(), playAt: (index) => player.playVideoAt(index),
+                seek: (seconds) => player.seekTo(seconds, true), position: () => player.getCurrentTime(),
               }
-              setStatus({ ...initial, ready: true, volume: player.getVolume(), muted: player.isMuted() })
+              setStatus({ ...initial, ready: true, volume: player.getVolume(), muted: player.isMuted(), playlist: player.getPlaylist() || [] })
+              if (autoplay) player.playVideo()
             },
             onStateChange: ({ data }) => {
-              if (active && data !== 3) setStatus((previous) => ({ ...previous, playing: data === 1 }))
+              if (active && data !== 3) setStatus((previous) => ({ ...previous, playing: data === 1, ended: previous.ended + Number(data === 0), playlist: player.getPlaylist() || [], playlistIndex: Math.max(0, player.getPlaylistIndex?.() ?? 0) }))
             },
+            onError: unavailable,
             onAutoplayBlocked: () => {
               if (!active || !scene || player.isMuted()) return
               player.mute()
@@ -137,13 +146,14 @@ export default function useEmbeddedPlayer(media, hostRef, enabled, scene = false
       destroy?.()
       host.replaceChildren()
     }
-  }, [enabled, expanded, hostRef, label, scene, type, url])
+  }, [enabled, expanded, hostRef, label, scene, type, url, autoplay])
 
   return {
     ...status,
     togglePlayback: () => controls.current?.toggle(),
     play,
     pausePlayback,
+    nextTrack, previousTrack, seek, getPosition, playAt,
     toggleMute() {
       const muted = !status.muted
       controls.current?.mute?.(muted)

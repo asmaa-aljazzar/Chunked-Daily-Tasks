@@ -1,3 +1,4 @@
+import { useI18n } from '../../locale/useI18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSelector } from 'react-redux'
 import api from '../../../api'
@@ -5,6 +6,7 @@ import Skeleton from '../../../components/ui/Skeleton'
 import AiSuggestionCards from './AiSuggestionCards'
 
 export default function TaskAiSuggestion({ task, chunks, onApply, isSaving = false, draft = false }) {
+  const { t } = useI18n()
   const [result, setResult] = useState(null)
   const [requestError, setRequestError] = useState(null)
   const [pendingSignature, setPendingSignature] = useState(null)
@@ -18,7 +20,7 @@ export default function TaskAiSuggestion({ task, chunks, onApply, isSaving = fal
   const currentResult = result?.signature === signature ? result.data : null
   const error = requestError?.signature === signature ? requestError.message : null
   const suggestion = currentResult?.suggestion
-  const chunkName = suggestion?.chunk_id == null ? 'Unassigned' : chunks.find((chunk) => String(chunk.id) === String(suggestion.chunk_id))?.name
+  const chunkName = suggestion?.chunk_id == null ? t('Unassigned') : chunks.find((chunk) => String(chunk.id) === String(suggestion.chunk_id))?.displayName ?? chunks.find((chunk) => String(chunk.id) === String(suggestion.chunk_id))?.name
   const dailyLimitReached = usage?.remaining === 0
   const ready = Boolean(task.title?.trim()) && !isSaving && !dailyLimitReached
   const signatureIsLarge = task.title?.trim().split(/\s+/).length >= 7 || (task.description?.trim().length ?? 0) >= 180
@@ -42,6 +44,7 @@ export default function TaskAiSuggestion({ task, chunks, onApply, isSaving = fal
         planned_date: task.plannedDate,
         chunk_id: task.chunkId === '' || task.chunkId == null ? null : Number(task.chunkId),
         priority: task.priority,
+        include_journal: Boolean(task.includeJournal),
         goal_id: task.goalId === '' || task.goalId == null ? null : Number(task.goalId),
       }, { signal: controller.signal, timeout: 45000 })
       if (!controller.signal.aborted) {
@@ -74,19 +77,19 @@ export default function TaskAiSuggestion({ task, chunks, onApply, isSaving = fal
   }, [draft, isPremium, ready, busy, currentResult, signature, requestSuggestion])
 
   return (
-    <section aria-label="AI task suggestion" className="@container mt-5 mb-3 min-w-0 rounded-2xl border border-[var(--theme-control-border)] bg-[var(--theme-tint)] p-4 [overflow-wrap:anywhere]">
+    <section aria-label={t("AI task suggestion")} className="@container mt-5 mb-3 min-w-0 rounded-2xl border border-[var(--theme-control-border)] bg-[var(--theme-tint)] p-4 [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><h3 className="m-0 text-sm font-semibold text-[var(--theme-ink)]">Suggest with AI</h3>{usage && <span aria-live="polite" className="mt-1 inline-block rounded-full bg-[var(--theme-surface)] px-2 py-1 text-[10px] font-medium tabular-nums text-[var(--primary)]">{usage.remaining}/{usage.limit} left today · App-wide</span>}</div>
+        <div><h3 className="m-0 text-sm font-semibold text-[var(--theme-ink)]">{t("Suggest with AI")}</h3>{usage && <span aria-live="polite" className="mt-1 inline-block rounded-full bg-[var(--theme-surface)] px-2 py-1 text-[10px] font-medium tabular-nums text-[var(--primary)]">{t('{remaining}/{limit} left today / App-wide', { remaining: usage.remaining, limit: usage.limit })}</span>}</div>
         <button type="button" onClick={requestSuggestion} disabled={!ready || busy} className="min-h-10 rounded-xl border border-[var(--theme-control-border)] bg-[var(--theme-surface)] px-3 text-xs font-semibold text-[var(--theme-ink)] hover:bg-[var(--theme-tint)] disabled:opacity-50">
-          {busy ? 'Thinking…' : suggestion ? 'Refresh suggestion' : draft && !isPremium && signatureIsLarge ? 'Suggest task split' : isPremium && draft ? 'Suggestion appears automatically' : 'Get suggestion'}
+          {t(busy ? 'Thinking…' : suggestion ? 'Refresh suggestion' : draft && !isPremium && signatureIsLarge ? 'Suggest task split' : isPremium && draft ? 'Suggestion appears automatically' : 'Get suggestion')}
         </button>
       </div>
-      {draft && isPremium && ready && !currentResult && <p className="mt-2 text-[10px] text-muted">We’ll suggest a plan after you pause typing.</p>}
-      {usage && <details className="mt-2 text-[10px] text-muted"><summary className="w-fit cursor-pointer">Usage details</summary><p className="mt-1">Resets at midnight ({usage.timezone}). All requests sent to AI count, including failed attempts.</p></details>}
-      {dailyLimitReached && <p className="mt-2 rounded-xl border border-[var(--theme-danger-border)] bg-[var(--theme-danger-tint)] p-3 text-xs text-[var(--theme-danger)]">Daily AI limit reached. You can still add, edit, and organize tasks.</p>}
-      {!task.title?.trim() && <p className="mt-2 text-xs text-muted">Enter a task title to get a suggestion.</p>}
-      {busy && <div role="status" className="mt-4 space-y-3"><span className="sr-only">Reading your task and planning history</span><Skeleton className="h-20 w-full rounded-xl" /><div className="grid gap-3 @sm:grid-cols-2">{[1, 2, 3, 4].map((id) => <Skeleton key={id} className="h-36 w-full rounded-xl" />)}</div></div>}
-      {error && <p role="alert" className="mt-3 text-xs leading-5 text-[var(--theme-danger)]">{error}</p>}
+      {draft && isPremium && ready && !currentResult && <p className="mt-2 text-[10px] text-muted">{t("We’ll suggest a plan after you pause typing.")}</p>}
+      {usage && <details className="mt-2 text-[10px] text-muted"><summary className="w-fit cursor-pointer">{t("Usage details")}</summary><p className="mt-1">{t('Resets at midnight ({timezone}). All requests sent to AI count, including failed attempts.', { timezone: usage.timezone })}</p></details>}
+      {dailyLimitReached && <p className="mt-2 rounded-xl border border-[var(--theme-danger-border)] bg-[var(--theme-danger-tint)] p-3 text-xs text-[var(--theme-danger)]">{t("Daily AI limit reached. You can still add, edit, and organize tasks.")}</p>}
+      {!task.title?.trim() && <p className="mt-2 text-xs text-muted">{t("Enter a task title to get a suggestion.")}</p>}
+      {busy && <div role="status" className="mt-4 space-y-3"><span className="sr-only">{t("Reading your task and planning history")}</span><Skeleton className="h-20 w-full rounded-xl" /><div className="grid gap-3 @sm:grid-cols-2">{[1, 2, 3, 4].map((id) => <Skeleton key={id} className="h-36 w-full rounded-xl" />)}</div></div>}
+      {error && <p role="alert" className="mt-3 text-xs leading-5 text-[var(--theme-danger)]">{t(error)}</p>}
       {suggestion && <AiSuggestionCards suggestion={suggestion} chunkName={chunkName} history={currentResult.history} task={task} onApply={onApply} isSaving={isSaving} draft={draft} />}
     </section>
   )

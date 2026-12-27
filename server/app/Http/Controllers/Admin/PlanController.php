@@ -41,7 +41,9 @@ class PlanController extends Controller
 
     public function update(Request $request, Plan $plan)
     {
-        $plan->update($request->validate($this->rules(partial: true)));
+        $data = $request->validate($this->rules(partial: true));
+        if (isset($data['features'])) $data['features'] = array_replace_recursive($plan->features ?? [], $data['features']);
+        $plan->update($data);
 
         return response()->json($plan->refresh());
     }
@@ -55,11 +57,13 @@ class PlanController extends Controller
         $presenceRules = $partial ? ['sometimes', 'required'] : ['required'];
 
         return [
+            ...\App\Services\PlanEntitlements::rules(),
             'name' => [$presenceRules, 'string', 'max:255'],
             'price' => [$presenceRules, 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
             'currency' => [$presenceRules, 'string', 'regex:/^[A-Z]{3}$/'],
             'billing_interval' => [$presenceRules, 'in:none,month,year'],
             'is_active' => ['sometimes', 'required', 'boolean'],
+            'stripe_price_id' => ['sometimes', 'nullable', 'string', 'regex:/^price_[A-Za-z0-9]+$/', 'max:255', \Illuminate\Validation\Rule::unique('plans', 'stripe_price_id')->ignore(request()->route('plan'))],
             'monthly_freezes' => $partial ? ['sometimes', 'required', 'integer', 'between:0,30'] : ['nullable', 'integer', 'between:0,30'],
         ];
     }

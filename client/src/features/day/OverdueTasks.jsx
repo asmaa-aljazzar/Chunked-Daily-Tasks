@@ -1,3 +1,4 @@
+import { useI18n } from '../locale/useI18n'
 import offerTaskUndo from './offerTaskUndo'
 import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
@@ -12,6 +13,7 @@ import useCurrentChunk from './hooks/useCurrentChunk'
 const empty = []
 
 export default function OverdueTasks() {
+  const { t } = useI18n()
   const dispatch = useDispatch()
   const { playCheckSound } = useOutletContext()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -33,7 +35,7 @@ export default function OverdueTasks() {
       <Icon name="left" size={14} />Back to Day
     </Link>
     {tasksStatus === 'failed' && <p role="alert" className="mb-3 text-sm text-[var(--theme-danger)]">{error}{' '}
-      <button type="button" onClick={() => dispatch(fetchDay(today))} className="underline">Retry</button>
+      <button type="button" onClick={() => dispatch(fetchDay(today))} className="underline">{t("Retry")}</button>
     </p>}
     {ready ? <DayTaskReviewDialog
       title="All overdue days"

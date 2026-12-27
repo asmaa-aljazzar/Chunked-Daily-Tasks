@@ -1,9 +1,10 @@
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import Icon from '../../components/ui/Icon'
 import TaskStepCheckbox from '../day/components/TaskStepCheckbox'
 
-export default function FocusTaskItem({ task, pending, completed, busy, shining, onToggle, onShineEnd }) {
+export default function FocusTaskItem({ task, pending, completed, busy, shining, onToggle, onShineEnd, onEdit, dragProps, dropProps, onStepMove }) {
   const checkboxId = useId()
+  const draggedStep = useRef(null)
   const checklist = task.checklistItems ?? []
   const stepComplete = (item) => Boolean(pending?.steps?.[item.id] ? pending.steps[item.id].completedAt : item.completedAt)
   const completedSteps = checklist.filter(stepComplete).length
@@ -11,9 +12,10 @@ export default function FocusTaskItem({ task, pending, completed, busy, shining,
   const titleClass = `min-w-0 break-words ${completed ? 'text-muted line-through' : ''}`
   const title = <span title={task.title} className={`block line-clamp-2 group-open:line-clamp-none ${titleClass}`}>{task.title}</span>
 
-  return <li className={`focus-room__task ${shining ? 'task-shine-once' : ''}`} onAnimationEnd={(event) => {
+  return <li {...dropProps} style={onEdit ? { gridTemplateColumns: 'auto auto minmax(0,1fr) auto' } : undefined} className={`focus-room__task ${shining ? 'task-shine-once' : ''}`} onAnimationEnd={(event) => {
     if (event.target === event.currentTarget) onShineEnd()
   }}>
+    {dragProps && <button type="button" {...dragProps} disabled={busy} aria-label={`Reorder ${task.title}; drag or use arrow keys`} className="cursor-grab text-muted"><Icon name="move" size={14} /></button>}
     <TaskStepCheckbox id={checkboxId} checked={completed} aria-label={`Mark ${task.title} ${completed ? 'incomplete' : 'complete'}`}
       title={blocked ? 'Complete the checklist first' : undefined} disabled={busy || Boolean(pending) || blocked}
       onChange={(event) => onToggle(task, event.target.checked, event.currentTarget)} />
@@ -30,8 +32,9 @@ export default function FocusTaskItem({ task, pending, completed, busy, shining,
           <span className="font-normal tabular-nums text-muted">{completedSteps}/{checklist.length}</span>
         </span>}
       </summary>
-      {checklist.length > 0 && <ul className="focus-room__checklist" aria-label={`Checklist for ${task.title}`}>
-        {checklist.map((item) => <li key={item.id}>
+      {checklist.length > 0 && <ul className="focus-room__checklist max-h-48 overflow-y-auto overscroll-contain" aria-label={`Checklist for ${task.title}`}>
+        {checklist.map((item, index) => <li key={item.id} className="flex items-start gap-1" onDragOver={(event) => { if (draggedStep.current !== null) { event.preventDefault(); event.stopPropagation() } }} onDrop={(event) => { if (draggedStep.current !== null) { event.preventDefault(); event.stopPropagation(); onStepMove?.(draggedStep.current, index); draggedStep.current = null } }}>
+          {onStepMove && <button type="button" draggable={!busy} disabled={busy} aria-label={`Move step ${index + 1}; drag or use arrow keys`} className="cursor-grab text-muted" onDragStart={(event) => { event.stopPropagation(); draggedStep.current = index; event.dataTransfer.setData('text/plain', `step:${item.id}`); const row = event.currentTarget.closest('li'); if (row) event.dataTransfer.setDragImage(row, 12, 12) }} onDragEnd={() => { draggedStep.current = null }} onKeyDown={(event) => { if (['ArrowUp', 'ArrowDown'].includes(event.key)) { event.preventDefault(); onStepMove(index, index + (event.key === 'ArrowUp' ? -1 : 1)) } }}><Icon name="move" size={12} /></button>}
           <label className="flex items-start gap-2">
             <TaskStepCheckbox checked={stepComplete(item)} disabled={busy || Boolean(pending)}
               onChange={(event) => onToggle(task, event.target.checked, event.currentTarget, item)} />
@@ -40,5 +43,6 @@ export default function FocusTaskItem({ task, pending, completed, busy, shining,
         </li>)}
       </ul>}
     </details> : <label htmlFor={checkboxId} className={`min-w-0 cursor-pointer font-medium ${titleClass}`}>{title}</label>}
+    {onEdit && <button type="button" disabled={busy} className="text-muted" aria-label={`Edit ${task.title}`} onClick={onEdit}><Icon name="pencil" size={15} /></button>}
   </li>
 }

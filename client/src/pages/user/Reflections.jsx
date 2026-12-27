@@ -1,3 +1,4 @@
+import { useI18n } from '../../features/locale/useI18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { useBlocker, useOutletContext } from 'react-router'
@@ -29,13 +30,15 @@ const paperStyle = (page) => ({
 })
 
 function ToolMenu({ label, value, choices, onChoose, disabled, menuClassName }) {
+
+
   return <DropdownMenu label={label} portal={Boolean(menuClassName)} portalAlign="left" menuClassName={menuClassName}
     triggerClassName="reflection-tool-trigger" trigger={<>{value}<Icon name="chevron-down" size={13} /></>}
     items={Object.entries(choices).map(([key, name]) => ({ label: name, disabled, onSelect: () => onChoose(key) }))} />
 }
 
 const textBlock = () => ({ type: 'text', text: '', bold: false })
-const draft = (mode, date) => ({ written_on: date, draft_key: crypto.randomUUID(), title: '', font: 'handwriting', ink: 'theme', ai_allowed: mode === 'new', content: [textBlock()] })
+const draft = (mode, date) => ({ written_on: date, draft_key: crypto.randomUUID(), title: '', title_ink: [], font: 'handwriting', ink: 'theme', ai_allowed: mode === 'new', content: [textBlock()] })
 const formatDate = (date) => date ? new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date)) : ''
 const errorMessage = (error, fallback) => Object.values(error.response?.data?.errors ?? {}).flat()[0] ?? error.response?.data?.message ?? fallback
 const containsContent = (page) => Boolean(page.title.trim() || page.content.some((block) => block.src || block.text?.trim()))
@@ -46,6 +49,8 @@ function spreadLabel({ position, total }) {
 }
 
 function PageButtons({ page, previous, next, disabled }) {
+
+
   return <nav className="reflection-pager" aria-label="Page navigation">
     <button type="button" onClick={previous} disabled={disabled || !previous} aria-label="Previous page">‹</button>
     <span>{page}</span>
@@ -54,6 +59,7 @@ function PageButtons({ page, previous, next, disabled }) {
 }
 
 export default function Reflections() {
+  const { t } = useI18n()
   const dispatch = useDispatch()
   const { playSound, playWriting } = useOutletContext() ?? {}
   const [cursor, setCursor] = useState(() => {
@@ -289,7 +295,7 @@ export default function Reflections() {
         if (revision.current === savedRevision.current || (!page.id && !containsContent(page))) break
         const savingRevision = revision.current
         const { id, title, title_ink, font, font_size, ink, ai_allowed, content } = page
-        const body = { title, title_ink, font, font_size, ink, ai_allowed, content, ...(id ? {} : { draft_key: page.draft_key, written_on: page.written_on }) }
+        const body = { title, title_ink: title_ink ?? [], font, font_size, ink, ai_allowed, content, ...(id ? {} : { draft_key: page.draft_key, written_on: page.written_on }) }
         // Small writes can finish after a browser tab starts unloading.
         const keepalive = new Blob([JSON.stringify(body)]).size < 60 * 1024
         setSaveStatus('saving')
@@ -441,7 +447,7 @@ export default function Reflections() {
   }
 
   const savedDays = <div className="reflection-day-list">
-    {indexError && <p role="alert">{indexError} <button type="button" onClick={() => setReload((value) => value + 1)}>Retry</button></p>}
+    {indexError && <p role="alert">{indexError} <button type="button" onClick={() => setReload((value) => value + 1)}>{t("Retry")}</button></p>}
     {!index && !indexError && <p role="status">Loading saved days…</p>}
     {index?.days.data.length === 0 && <p>No saved pages yet.</p>}
     {index?.days.data.map(({ written_on, page_count }) => <button type="button" key={written_on} className="reflection-card"
@@ -486,14 +492,14 @@ export default function Reflections() {
     <header className="reflection-heading">
       <div>
         <div className="reflection-title-line">
-          <h1>Reflections</h1>
+          <h1>{t("Reflections")}</h1>
           <div className="reflection-mascot-status">
             <SproutMascot />
             <div className="reflection-actions">
               <span className="reflection-save-status" role="status">
                 {saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? <><Icon name="check" size={14} /> Saved</> : saveStatus === 'failed' ? 'Couldn’t save' : ''}
               </span>
-              {saveStatus === 'failed' && <button type="button" disabled={locked} onClick={() => save(true).catch(() => {})}>Retry</button>}
+              {saveStatus === 'failed' && <button type="button" disabled={locked} onClick={() => save(true).catch(() => {})}>{t("Retry")}</button>}
             </div>
           </div>
           <CollapsedSidebarStreak />
@@ -501,9 +507,7 @@ export default function Reflections() {
         <div className="reflection-date-row">
           <p>{formatDate(date)}</p>
           {index && date !== index.today && <button type="button" disabled={locked || dictating}
-            onClick={() => openPage(index.latest_today, '', false, false, index.today)}>
-            Back to today
-          </button>}
+            onClick={() => openPage(index.latest_today, '', false, false, index.today)}>{t("Back to today")}</button>}
         </div>
       </div>
           <div className="reflection-privacy">
@@ -515,14 +519,14 @@ export default function Reflections() {
             </span>
           </div>
       <HabitCoachingDialog embedded energyAction={mode !== 'private' && energyFeedback && <span role="status" className="reflection-energy-result">{energyFeedback.text}</span>} />
-      <button type="button" className="reflection-drawer-trigger" popoverTarget="saved-reflection-days">Saved days <Icon name="chevron-down" /></button>
+      <button type="button" className="reflection-drawer-trigger" popoverTarget="saved-reflection-days">{t("Saved days")}<Icon name="chevron-down" /></button>
       <div id="saved-reflection-days" ref={savedPanel} className="reflection-history reflection-history-popover" popover="auto"
         onToggle={(event) => { if (event.newState === 'closed') setCalendarSurface((current) => current === 'mobile' ? null : current) }}>
-        <div className="reflection-history-header"><strong>Saved days</strong>{calendarButton('mobile')}</div>
+        <div className="reflection-history-header"><strong>{t("Saved days")}</strong>{calendarButton('mobile')}</div>
         {historyContent('mobile')}
       </div>
     </header>
-    <div className="reflection-writing-layout">
+    <div className={`reflection-writing-layout ${historyExpanded ? '' : 'min-[64.01rem]:grid-cols-[minmax(0,1fr)_3rem]!'}`}>
         <div className="reflection-notebook">
           <div className="reflection-desk-tools">
           <div className="reflection-toolbar">
@@ -708,20 +712,21 @@ export default function Reflections() {
           {error && <p className="reflection-feedback" role="alert">{error}</p>}
         </div>
         <aside className="reflection-history reflection-history-sidebar">
+          {!historyExpanded ? <button type="button" aria-label="Expand saved days" aria-expanded="false" aria-controls="reflection-desktop-days" onClick={() => { setHistoryExpanded(true); setCalendarSurface('desktop') }} className="grid w-full place-items-center"><Icon name="calendar" size={18} /></button> :
           <div className="reflection-history-header">
-            <strong>Saved days</strong>
+            <strong>{t("Saved days")}</strong>
             {calendarButton('desktop')}
             <button type="button" className="reflection-history-heading" aria-label={historyExpanded ? 'Collapse saved days' : 'Expand saved days'}
               aria-expanded={historyExpanded} aria-controls="reflection-desktop-days"
               onClick={() => { setHistoryExpanded((value) => !value); if (historyExpanded) setCalendarSurface(null) }}>
               <Icon name="chevron-down" />
             </button>
-          </div>
+          </div>}
           <div id="reflection-desktop-days" hidden={!historyExpanded}>{historyContent('desktop')}</div>
         </aside>
     </div>
     {day && <Modal key="reflection-day" title={formatDate(day)} className="max-w-2xl" onClose={() => { if (!busy) setDay(null) }}>
-      {dayError && <p role="alert">{dayError} <button type="button" onClick={() => { setDayError(''); setReload((value) => value + 1) }}>Retry</button></p>}
+      {dayError && <p role="alert">{dayError} <button type="button" onClick={() => { setDayError(''); setReload((value) => value + 1) }}>{t("Retry")}</button></p>}
       {error && <p role="alert">{error}</p>}
       {!cards && !dayError && <p role="status">Loading pages…</p>}
       <div className="reflection-card-grid">{cards?.data.map((page) => <button type="button" className="reflection-card" key={page.id} disabled={locked || dictating}
@@ -732,7 +737,7 @@ export default function Reflections() {
         previous={dayPage > 1 ? () => { setCards(null); setDayPage((value) => value - 1) } : undefined}
         next={cards?.next_page_url ? () => { setCards(null); setDayPage((value) => value + 1) } : undefined} disabled={locked} />}
       <button type="button" className="reflection-close" disabled={locked || dictating} onClick={() => openPage(null, '', false, false, day)}>New page for this day</button>
-      <button type="button" className="reflection-close" disabled={Boolean(busy)} onClick={() => setDay(null)}>Close</button>
+      <button type="button" className="reflection-close" disabled={Boolean(busy)} onClick={() => setDay(null)}>{t("Close")}</button>
     </Modal>}
   </div>
 }

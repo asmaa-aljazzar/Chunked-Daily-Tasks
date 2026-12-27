@@ -18,16 +18,16 @@
   color: var(--desk-text);
 }
 [data-theme-mode="dark"] .reflections {
-  --desk-green: #a4c7b3;
-  --desk-sage: #2e453a;
-  --desk-background: #202d26;
-  --desk-paper: #26362d;
-  --desk-text: #f2f0e3;
-  --desk-muted: #b7c7ba;
-  --desk-rule: #3d5045;
-  --desk-margin: #785851;
-  --desk-edge: #425449;
-  --desk-stack: #203027;
+  --desk-green: var(--primary);
+  --desk-sage: var(--theme-tint);
+  --desk-background: var(--theme-background);
+  --desk-paper: var(--theme-surface);
+  --desk-text: var(--theme-text);
+  --desk-muted: var(--theme-muted);
+  --desk-rule: var(--theme-control-border);
+  --desk-margin: color-mix(in srgb, var(--primary) 40%, transparent);
+  --desk-edge: var(--theme-control-border);
+  --desk-stack: var(--theme-tint-strong);
   --desk-shadow: #0005;
 }
 .reflection-heading, .reflection-title-line { display: flex; align-items: center; gap: .7rem; }
@@ -157,7 +157,7 @@
 .reflection-history {
   border-radius: .85rem; background: color-mix(in srgb, var(--desk-sage) 48%, var(--desk-background)); padding: .5rem;
 }
-.reflection-day-list { display: grid; gap: .4rem; }
+.reflection-day-list { display: grid; gap: .4rem; max-height: 21rem; overflow-y: auto; scrollbar-width: thin; }
 .reflection-day-list p { margin: .5rem; font-size: .84rem; }
 .reflection-card {
   display: grid; align-content: center; gap: .15rem;
@@ -286,6 +286,7 @@
 .reflection-help > button { border: 0; }
 .reflection-help small { left: auto; right: 0; transform: none; }
 .reflection-writing-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(10rem, 14rem); align-items: start; gap: .75rem; }
+.reflection-writing-layout .reflection-book { min-height: max(32rem, calc(100svh - 13rem)); }
 .reflection-history-sidebar { background: color-mix(in srgb, var(--desk-sage) 48%, var(--desk-background)); padding: .45rem; min-width: 0; }
 .reflection-history-header { display: flex; align-items: center; gap: .2rem; margin-bottom: .3rem; padding-inline-start: .25rem; }
 .reflection-history-header strong { margin-inline-end: auto; white-space: nowrap; }

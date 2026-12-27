@@ -1,9 +1,12 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { useOutletContext } from 'react-router'
+import { useI18n } from '../locale/useI18n'
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { FocusSessionContext, useFocusWorkspace } from './FocusSessionContext'
 import { toast } from 'sonner'
 import DropdownMenu from '../../components/ui/DropdownMenu'
 import Icon from '../../components/ui/Icon'
 import UserNavigation from '../../components/user/UserNavigation'
+import SurfaceVisibilityContext from '../../components/ui/SurfaceVisibilityContext'
+import useTimerSounds from './useTimerSounds'
 
 const views = { full: 'Full view', scene: 'Scene only', timer: 'Timer only', sceneTimer: 'Scene + timer' }
 
@@ -13,22 +16,68 @@ function canvasTextColor(color) {
   return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2] > 0.179 ? '#111' : '#fff'
 }
 
-export default function FocusStage({ title, headerDetail, backdrop, backdropActive, backdropColor, timer, time, timerAction, panel, panelLabel, panelSubtitle, panelSubtitleTitle, actions, settings, sound, status }) {
+export default function FocusStage({ title, headerDetail, backdrop, backdropActive, backdropColor, timer, time, timerAction, panel, panelLabel, panelSubtitle, panelSubtitleTitle, actions, settings, sound, status, cameraGrid, roomControls, speakerSlot, running = false, onPauseTimer, onStopTimer, timerControlsDisabled = false, timerControlReason = '', watch, openWatch, timerPhase = 'focus', completedSessions = 0, sessionGoal = 0, soundPreferences = {}, participants, joinCue = 0 }) {
+  const { t } = useI18n()
   const [view, setView] = useState('full')
   const [hidePet, setHidePet] = useState(false)
   const [hideEdgeTimer, setHideEdgeTimer] = useState(false)
   const [hideViewMenu, setHideViewMenu] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
   const [edgeOpen, setEdgeOpen] = useState(false)
-  const { navPosition, collapsedSidebar } = useOutletContext()
+  const [fullscreen, setFullscreen] = useState(false)
+  const [cameraControlsOpen, setCameraControlsOpen] = useState(false)
+  const { navPosition, collapsedSidebar, celebrateGoal, muted, soundVolume } = useFocusWorkspace()
+  const previousCompleted = useRef(null)
+  useTimerSounds({ joinCue, running, phase: timerPhase, cues: soundPreferences.cues !== false, clockTick: soundPreferences.clockTick, muted, volume: (soundVolume ?? 40) / 100 })
+  useEffect(() => {
+    document.title = running && time ? `${time} · ${timerPhase === 'short' ? 'Short break' : timerPhase === 'long' ? 'Long break' : 'Focus'} — Chunked` : 'Chunked'
+  }, [running, time, timerPhase])
+  useEffect(() => () => { document.title = 'Chunked' }, [])
+  useEffect(() => {
+    if (!sessionGoal) return
+    const before = previousCompleted.current
+    previousCompleted.current = completedSessions
+    if (before !== null && completedSessions > before && before < sessionGoal && completedSessions >= sessionGoal) celebrateGoal?.('Focus session goal reached')
+  }, [completedSessions, sessionGoal, celebrateGoal])
+  const goalExceeded = sessionGoal > 0 && (completedSessions > sessionGoal || (completedSessions === sessionGoal && running && timerPhase === 'focus'))
+  const session = useContext(FocusSessionContext)
+  const report = session?.report
+  const visible = session?.visible !== false
+  const registerTimerControls = session?.registerTimerControls
+  const canPause = Boolean(onPauseTimer)
+  const canStop = Boolean(onStopTimer)
+  useLayoutEffect(() => {
+    return registerTimerControls?.({ pause: onPauseTimer, stop: onStopTimer })
+  }, [registerTimerControls, onPauseTimer, onStopTimer])
+  useEffect(() => { report?.({ title, time, running, canPause, canStop, controlsDisabled: timerControlsDisabled, controlReason: timerControlReason }) }, [report, title, time, running, canPause, canStop, timerControlsDisabled, timerControlReason])
   const titleId = useId()
   const panelId = useId()
   const viewMenu = useRef(null)
   const panelAnchor = useRef(null)
+  const stage = useRef(null)
+  const cameraPopover = useRef(null)
+  useEffect(() => {
+    const changed = () => setFullscreen(Boolean(document.fullscreenElement?.contains(stage.current)))
+    document.addEventListener('fullscreenchange', changed)
+    return () => document.removeEventListener('fullscreenchange', changed)
+  }, [])
+  useEffect(() => {
+    if (!visible && document.fullscreenElement?.contains(stage.current)) document.exitFullscreen()?.catch(() => {})
+  }, [visible])
   const sceneOnly = view === 'scene'
   const timerOnly = view === 'timer'
   const sceneView = sceneOnly || view === 'sceneTimer'
   const compact = view !== 'full'
+  const hasCameras = Boolean(cameraGrid || watch)
+  useEffect(() => {
+    if (!hasCameras || !sceneOnly || !cameraControlsOpen || !visible) return
+    function dismiss(event) {
+      if (cameraPopover.current?.contains(event.target) || event.target.closest?.('[role="menu"], .dialog-backdrop')) return
+      setCameraControlsOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss, true)
+    return () => document.removeEventListener('pointerdown', dismiss, true)
+  }, [hasCameras, sceneOnly, cameraControlsOpen, visible])
 
   useEffect(() => {
     if (!panelOpen || compact) return
@@ -41,9 +90,11 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
   }, [compact, panelOpen])
 
   useEffect(() => {
-    if (!compact && !hideViewMenu) return
+    if (!visible || (!compact && !hideViewMenu)) return
     function reveal(event) {
       if (event.key !== 'Escape') return
+      if (fullscreen) return
+      if (cameraControlsOpen) { setCameraControlsOpen(false); return }
       if (hideViewMenu) {
         setHideViewMenu(false)
         requestAnimationFrame(() => viewMenu.current?.querySelector('button')?.focus())
@@ -59,21 +110,52 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
     }
     window.addEventListener('keydown', reveal)
     return () => window.removeEventListener('keydown', reveal)
-  }, [compact, edgeOpen, hideViewMenu])
+  }, [compact, edgeOpen, hideViewMenu, visible, fullscreen, cameraControlsOpen])
 
   function changeView(next) {
     if (next !== view) setHideEdgeTimer(false)
     setView(next)
     setEdgeOpen(false)
+    setCameraControlsOpen(false)
   }
 
-  return <section className={`focus-room${compact ? ' focus-room--compact' : ''}${sceneOnly ? ' focus-room--scene-only' : ''}${timerOnly ? ' focus-room--timer-only' : ''}${hidePet ? ' focus-room--hide-pet' : ''}`}
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else if (stage.current?.requestFullscreen) await (stage.current.closest('.focus-session-surface') || stage.current).requestFullscreen()
+      else toast.info('Fullscreen is unavailable in this browser. Use its fullscreen shortcut instead.')
+    } catch { toast.error('Could not enter fullscreen. Try your browser fullscreen shortcut.') }
+  }
+
+  if (cameraGrid || watch) return <section ref={stage} className={`focus-room focus-room--camera${watch ? ' focus-room--watch' : ''}${hidePet ? ' focus-room--hide-pet' : ''}`} data-camera-view={view} data-nav-dock={navPosition} data-goal-exceeded={goalExceeded || undefined} style={backdropColor ? { backgroundColor: backdropColor, color: canvasTextColor(backdropColor) } : undefined} aria-labelledby={titleId}>
+    <header className={`focus-room__header${collapsedSidebar && navPosition === 'sidebar' ? ' focus-room__header--offset' : ''}`}>
+      <div className="flex min-w-0 flex-1 flex-wrap items-start gap-2"><div className="order-2 basis-full text-sm">{headerDetail}</div><h1 className="order-1 break-words" id={titleId}>{title}</h1></div>
+      <div className="focus-room__header-actions">{actions}{settings?.length > 0 && <DropdownMenu portal label="Study room settings" triggerClassName="focus-room__secondary focus-room__icon" trigger={<Icon name="settings" size={18} />} menuClassName="w-56" items={settings} />}</div>
+    </header>
+    {status && <div className="focus-room__status">{status}</div>}
+    <div className="focus-room__camera-scene">{backdrop}</div>
+    <div className="study-camera-layout"><main hidden={timerOnly}>{!timerOnly && <>{watch}{cameraGrid && (watch ? <details className="mt-4"><summary className="cursor-pointer text-sm font-semibold">Cameras</summary>{cameraGrid}</details> : cameraGrid)}</>}</main><aside ref={cameraPopover} className="study-camera-layout__sidebar" aria-label="Room timer and controls">
+      {sceneOnly && <button type="button" className="study-camera-layout__compact-timer" aria-label={`${time ?? 'Room timer'}, ${cameraControlsOpen ? 'hide' : 'show'} controls`} aria-expanded={cameraControlsOpen} onClick={() => setCameraControlsOpen((open) => !open)}><Icon name="clock" size={16} /><span role="timer">{time}</span><Icon name={cameraControlsOpen ? 'chevron-down' : 'settings'} size={15} /></button>}
+      <div className="study-camera-layout__scroll" hidden={sceneOnly && !cameraControlsOpen}>{timer}{speakerSlot}{panel && <><button type="button" className="focus-room__secondary mt-2 w-full" aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)}>{panelLabel || 'Tasks'}</button>{panelOpen && <div ref={panelAnchor} className="mt-3">{panel}</div>}</>}</div>
+      <div className="study-camera-layout__dock focus-room__room-tools" hidden={sceneOnly && !cameraControlsOpen}><SurfaceVisibilityContext.Provider value={visible && (!sceneOnly || cameraControlsOpen)}>{roomControls}</SurfaceVisibilityContext.Provider></div>
+    </aside></div>
+    {sound && <div className="focus-room__music-slot">{sound}</div>}
+    <div ref={viewMenu} className={`focus-room__view-menu${watch ? ' focus-room__view-menu--watch' : ''}`}><DropdownMenu portal label="Room view" triggerClassName="focus-room__view-trigger inline-flex items-center gap-1.5" trigger={<>{view === 'scene' ? (watch ? 'Watch only' : 'Cameras only') : view === 'timer' ? 'Timer only' : 'Full view'} <Icon name="chevron-down" size={15} /></>} items={[
+        { label: 'Full view', onSelect: () => changeView('full') },
+        { label: watch ? 'Watch only' : 'Cameras only', onSelect: () => changeView('scene') },
+        { label: 'Timer only', onSelect: () => changeView('timer') },
+        { label: fullscreen ? 'Exit fullscreen' : 'Fullscreen', onSelect: toggleFullscreen },
+        { label: 'Hide pet', icon: hidePet ? 'check' : undefined, onSelect: () => setHidePet((value) => !value) },
+      ]} /><button type="button" className="focus-room__inline-dismiss" aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} onClick={toggleFullscreen}><Icon name="fullscreen" size={17} /></button></div>
+    {watch && <button type="button" className="focus-room__view-menu focus-room__view-trigger" onClick={openWatch}><Icon name="play" size={16} />{t("Videos")}</button>}
+  </section>
+
+  return <section ref={stage} className={`focus-room${compact ? ' focus-room--compact' : ''}${sceneOnly ? ' focus-room--scene-only' : ''}${timerOnly ? ' focus-room--timer-only' : ''}${hidePet ? ' focus-room--hide-pet' : ''}`}
     style={backdropColor && !timerOnly ? { backgroundColor: backdropColor, color: canvasTextColor(backdropColor) } : undefined}
-    data-nav-dock={navPosition} data-solo={panelLabel === 'Current chunk' || undefined} aria-labelledby={titleId}>
-    <header className={`focus-room__header${collapsedSidebar && navPosition === 'sidebar' ? ' focus-room__header--offset' : ''}`} hidden={compact}>
+    data-nav-dock={navPosition} data-goal-exceeded={goalExceeded || undefined} data-solo={panelLabel === 'Current chunk' || undefined} aria-labelledby={titleId}>
+    <header className={`focus-room__header${collapsedSidebar && navPosition === 'sidebar' ? ' focus-room__header--offset' : ''}`} hidden={compact && !roomControls}>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <h1 id={titleId}>{title}</h1>
-        {headerDetail}
+        {headerDetail}<h1 className="basis-full break-words" id={titleId}>{title}</h1>
       </div>
       <div className="focus-room__header-actions">
         {actions}
@@ -85,13 +167,14 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
     {status && <div className="focus-room__status" hidden={compact}>{status}</div>}
     <div className={`focus-room__desk${backdropActive && !timerOnly ? ' focus-room__desk--scene' : ''}`}>
       {backdrop}
+      {participants && !timerOnly && <ul aria-label="Room participants" className="focus-room__participant-names">{participants.map((member) => <li key={member.id} className="flex items-center gap-2"><Icon name="user" size={18} /><span className="truncate">{member.name}</span></li>)}</ul>}
       <div className="focus-room__controls">
-      <div className="focus-room__stage-timer" hidden={sceneOnly}>{timer}</div>
+      <div className="focus-room__stage-timer" hidden={sceneOnly}>{timer}{speakerSlot}</div>
       {panel && <div ref={panelAnchor} className="focus-room__chunk-anchor" hidden={compact}>
         <button type="button" className="focus-room__secondary focus-room__panel-toggle"
           aria-expanded={panelOpen} aria-controls={panelId} hidden={compact}
           onClick={() => setPanelOpen((open) => !open)}>
-          <Icon name={panelOpen ? 'right' : 'left'} size={15} />
+          <Icon name={panelOpen ? 'chevron-up' : 'chevron-down'} size={18} />
           <span className="min-w-0">
             {panelLabel}
             {panelSubtitle && <span className="focus-room__panel-subtitle" title={panelSubtitleTitle}>{panelSubtitle}</span>}
@@ -130,6 +213,7 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
       </div>}
       </div>
       <div className="focus-room__media-controls">
+      {roomControls && <div className="focus-room__room-tools">{roomControls}</div>}
       {sound && <div className="focus-room__music-slot" hidden={compact}>{sound}</div>}
       {!hideViewMenu && <div ref={viewMenu} className="focus-room__view-menu">
         <DropdownMenu portal label={`Focus Room view · ${views[view]}`}
@@ -140,7 +224,9 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
               label, icon: view === id ? 'check' : undefined, onSelect: () => changeView(id),
             })),
             { label: 'Hide pet', icon: hidePet ? 'check' : undefined, onSelect: () => setHidePet((hidden) => !hidden) },
+            { label: fullscreen ? 'Exit fullscreen' : 'Fullscreen', onSelect: toggleFullscreen },
           ]} />
+        <button type="button" className="focus-room__inline-dismiss" aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} onClick={toggleFullscreen}><Icon name="fullscreen" size={17} /></button>
         <button type="button" className="focus-room__inline-dismiss" aria-label="Hide view button. Press Escape to restore."
           onClick={() => {
             setHideViewMenu(true)

@@ -65,6 +65,16 @@ export default function Plans() {
 
     const form = event.currentTarget
     const payload = Object.fromEntries(new FormData(form))
+    payload.features = {
+      rooms: { create: payload.rooms_create === '1', max_participants: Number(payload.rooms_max_participants) },
+      camera: { custom_backgrounds: payload.camera_custom_backgrounds === '1' },
+        watch: { playlists: payload.watch_playlists === '1', max_videos: Number(payload.watch_max_videos || 50) },
+    }
+    delete payload.rooms_create
+    delete payload.rooms_max_participants
+    delete payload.camera_custom_backgrounds
+      delete payload.watch_playlists
+      delete payload.watch_max_videos
     const setFormError = plan ? setEditError : setCreateError
 
     setFormError('')

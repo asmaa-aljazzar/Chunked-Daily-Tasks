@@ -1,14 +1,20 @@
-import { useDispatch } from 'react-redux'
+import { useDispatch, useSelector } from 'react-redux'
 import { fetchCurrentUser } from '../../features/auth/authSlice'
 import Skeleton from '../ui/Skeleton'
 import Wordmark from '../user/Wordmark'
+import { resolveThemePalette } from '../user/themePalettes'
 
 export default function SessionStatus({ failed = false, embedded = false, label = 'Opening your space' }) {
   const dispatch = useDispatch()
+  const user = useSelector((state) => state.auth.user)
+  const mode = user?.appearance?.mode === 'dark' ? 'dark' : 'light'
+  const colors = user?.appearance ? resolveThemePalette(user.appearance.theme, mode) : null
+  const inheritCurrentTheme = Boolean(document.documentElement.style.getPropertyValue('--primary'))
+  const style = colors && !inheritCurrentTheme ? { '--primary': colors.primary, '--theme-background': colors.background, '--theme-surface': colors.surface, '--theme-text': colors.text, '--theme-accent': colors.accent } : undefined
   const Wrapper = embedded ? 'div' : 'main'
 
   return (
-    <Wrapper className={`grid place-items-center px-5 py-8 ${embedded ? 'min-h-[50dvh]' : 'chunked-user-shell min-h-dvh'}`}>
+    <Wrapper style={style} data-theme-mode={colors ? mode : undefined} className={`grid place-items-center px-5 py-8 ${embedded ? 'min-h-[50dvh]' : 'chunked-user-shell min-h-dvh'}`}>
       <section className="surface w-full max-w-sm rounded-3xl border border-soft p-7 text-left shadow-sm">
         <Wordmark />
         {failed ? <>

@@ -18,6 +18,7 @@ class FocusSoundController extends Controller
                 'premium' => false, 'url' => 'https://open.spotify.com/embed/album/561qUZZO6f2sILHUMlXmlM', 'expanded' => true],
             ['id' => 'spirited-away', 'label' => 'Studio Ghibli · Spirited Away', 'type' => 'spotify',
                 'premium' => false, 'url' => 'https://open.spotify.com/embed/album/766a5fKJYFy9ii4Kz2bQy9', 'expanded' => true],
+            ...app(\App\Services\RoomMusicCatalog::class)->tracks(),
         ]];
     }
 

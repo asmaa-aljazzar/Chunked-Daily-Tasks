@@ -1,14 +1,15 @@
 import { toast } from 'sonner'
+import { translate } from '../locale/translate'
 import { updateDayOrder } from './daySlice'
 
-export default function offerTaskUndo(dispatch, ids) {
+export default function offerTaskUndo(dispatch, ids, t = (text, values) => translate('en', text, values)) {
   if (!ids?.length) return
-  toast.success(ids.length === 1 ? 'Task deleted' : `${ids.length} tasks deleted`, {
+  toast.success(t(ids.length === 1 ? 'Task deleted' : '{count} tasks deleted', { count: ids.length }), {
     duration: 30000,
-    action: { label: 'Undo', onClick: async () => {
+    action: { label: t('Undo'), onClick: async () => {
       const result = await dispatch(updateDayOrder({ ids, restore: true }))
-      if (updateDayOrder.fulfilled.match(result)) toast.success('Restored')
-      else toast.error(result.payload?.message ?? 'Could not restore the tasks. Try again.')
+      if (updateDayOrder.fulfilled.match(result)) toast.success(t('Restored'))
+      else toast.error(t(result.payload?.message ?? 'Could not restore the tasks. Try again.'))
     } },
   })
 }

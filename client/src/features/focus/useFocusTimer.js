@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { queueFocusCompletion, syncFocusHistory } from './focusHistory'
+import { resizeTimer } from './timerMath'
 
-export const focusDefaults = { focus: 25, short: 5, long: 15, interval: 4, goal: 4, autoStart: false }
+export const focusDefaults = { focus: 25, short: 5, long: 15, interval: 4, goal: 4, autoStart: false, scope: 'day', cues: true, clockTick: false }
 export const phases = { focus: 'Focus', short: 'Short break', long: 'Long break' }
 
 function newTimer(mode, settings, completed = 0) {
@@ -13,7 +14,7 @@ function readRoom(key) {
   try {
     const saved = JSON.parse(sessionStorage.getItem(key))
     if (saved?.settings && saved?.timer) return {
-      ...saved, timer: { ...newTimer(saved.timer.mode, saved.settings), ...saved.timer },
+      ...saved, settings: { ...focusDefaults, ...saved.settings }, timer: { ...newTimer(saved.timer.mode, saved.settings), ...saved.timer },
     }
   } catch { /* A fresh room is available if storage is unavailable. */ }
   return { settings: focusDefaults, timer: newTimer('focus', focusDefaults) }
@@ -84,12 +85,13 @@ export default function useFocusTimer(userId) {
 
   function updateSettings(settings) {
     setRoom((current) => {
-      const { timer } = current
-      const untouched = timer.endsAt === null && timer.remaining === current.settings[timer.mode] * 60000
-      return { settings, timer: untouched ? newTimer(timer.mode, settings, timer.completed) : timer }
+      const merged = { ...current.settings, ...settings }
+      return { settings: merged, timer: resizeTimer(current.timer, merged[current.timer.mode] * 60000, Date.now()) }
     })
   }
 
+  function resetToday() { setRoom((current) => ({ settings: current.settings, timer: newTimer('focus', current.settings, 0) })) }
+
   const seconds = Math.ceil(Math.max(0, endsAt === null ? timer.remaining : endsAt - now) / 1000)
-  return { settings, timer, seconds, running: endsAt !== null, toggle, selectMode, updateSettings }
+  return { settings, timer, seconds, running: endsAt !== null, toggle, selectMode, updateSettings, resetToday }
 }

@@ -1,3 +1,4 @@
+import { useI18n } from '../../features/locale/useI18n'
 import { useEffect, useState } from 'react'
 import api from '../../api'
 import Icon from '../../components/ui/Icon'
@@ -5,6 +6,7 @@ import Icon from '../../components/ui/Icon'
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 export default function ReflectionCalendar({ initialMonth, onChoose }) {
+  const { t } = useI18n()
   const [month, setMonth] = useState(initialMonth)
   const [days, setDays] = useState(null)
   const [error, setError] = useState(false)
@@ -43,6 +45,6 @@ export default function ReflectionCalendar({ initialMonth, onChoose }) {
           aria-label={`${label} ${i + 1}${saved ? ', has reflections' : ''}`}>{i + 1}</button>
       })}
     </div>
-    {error && <p role="alert">Could not load this month. <button type="button" onClick={() => { setError(false); setRetry((value) => value + 1) }}>Retry</button></p>}
+    {error && <p role="alert">Could not load this month. <button type="button" onClick={() => { setError(false); setRetry((value) => value + 1) }}>{t("Retry")}</button></p>}
   </section>
 }

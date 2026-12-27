@@ -100,3 +100,7 @@
   .chunked-select,
   .chunked-select::picker-icon { transition: none; }
 }
+
+@supports (appearance: base-select) {
+  .chunked-goal-select::picker(select) { max-height: 14rem; overflow-y: auto; }
+}

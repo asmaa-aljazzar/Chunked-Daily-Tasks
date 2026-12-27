@@ -37,6 +37,8 @@ class DayStructureController extends Controller
         return response()->json([
             'day_structures' => $resolved,
             'active_day_structure' => $active,
+            'current_day_structure' => app(\App\Services\LocalRhythmTimes::class)->resolve($structures->firstWhere('id', $user->active_day_structure_id), \App\Support\ActivityDays::today($user)->toDateString(), $user->settings?->local_time_location),
+            'day_rhythm' => app(\App\Services\DayRhythmHistory::class)->forDate($user, $date, $structures->firstWhere('id', $user->active_day_structure_id)),
             'active_day_structure_id' => $user->active_day_structure_id,
         ]);
     }
@@ -132,6 +134,7 @@ class DayStructureController extends Controller
             'color_degree' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:3'],
         ]);
 
+        app(\App\Services\DayRhythmHistory::class)->freezeReferencedDates($request->user(), $rhythm);
         $rhythm->update($data);
 
         return response()->json($rhythm->load('chunks'));
@@ -146,6 +149,7 @@ class DayStructureController extends Controller
             ->dayStructures()
             ->findOrFail($day_structure);
 
+        app(\App\Services\DayRhythmHistory::class)->freezeReferencedDates($request->user(), $rhythm);
         $rhythm->delete();
 
         return response()->noContent();

@@ -5,6 +5,7 @@ import api from '../../api'
 import { clearSessionUser } from '../../features/auth/authSlice'
 import AdminIcon from './AdminIcon'
 import Logo from '../ui/Logo'
+import Wordmark from '../user/Wordmark'
 
 const navigation = [
   {
@@ -14,6 +15,7 @@ const navigation = [
       { label: 'Users', icon: 'users', href: '/admin/users' },
       { label: 'Plans', icon: 'analytics', href: '/admin/plans' },
       { label: 'Themes', icon: 'sun', href: '/admin/themes' },
+      { label: 'Decorations', icon: 'sun', href: '/admin/decorations' },
     ],
   },
   {
@@ -85,11 +87,10 @@ export default function AdminSidebar({ activePage, collapsed, onToggle }) {
         className={`flex min-h-18 shrink-0 items-center gap-2 border-b border-[var(--admin-sidebar-line)] ${collapsed ? 'flex-col justify-center px-1 py-3' : 'px-3'
           }`}
       >
-        <Logo size={32} />
-
-        <span className={collapsed ? 'sr-only' : 'min-w-0 flex-1 text-sm leading-tight sm:text-lg'}>
-          Chunked Admin
-        </span>
+        {collapsed ? <><Logo size={32} onDarkSurface /><span className="sr-only">Chunked Admin</span></> : <>
+          <span className="sm:hidden"><Logo size={28} onDarkSurface /></span>
+          <span className="hidden min-w-0 flex-1 sm:block"><Wordmark linked={false} size={28} onDarkSurface /><span className="block text-[10px] tracking-wide text-[var(--admin-sidebar-muted)]">Admin</span></span>
+        </>}
 
         <button
           type="button"

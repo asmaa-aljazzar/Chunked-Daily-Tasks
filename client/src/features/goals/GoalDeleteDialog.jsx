@@ -1,8 +1,10 @@
+import { useI18n } from '../locale/useI18n'
 import { useState } from 'react'
 import Modal from '../../components/ui/Modal'
 import Select from '../../components/ui/Select'
 
 export default function GoalDeleteDialog({ goal, goals, busy, error, onCancel, onDelete }) {
+  const { t } = useI18n()
   const [taskAction, setTaskAction] = useState('unassign')
   const [targetGoalId, setTargetGoalId] = useState('')
   const linkedCount = goal.tasks.length
@@ -26,7 +28,7 @@ export default function GoalDeleteDialog({ goal, goals, busy, error, onCancel, o
     </fieldset>}
     {error && <p role="alert" className="mt-3 text-xs text-[var(--theme-danger)]">{error.message}</p>}
     <div className="mt-5 flex justify-end gap-2">
-      <button type="button" disabled={busy} onClick={onCancel} className="min-h-10 rounded-lg border border-soft px-3 text-xs disabled:opacity-50">Cancel</button>
+      <button type="button" disabled={busy} onClick={onCancel} className="min-h-10 rounded-lg border border-soft px-3 text-xs disabled:opacity-50">{t("Cancel")}</button>
       <button type="button" disabled={busy || (linkedCount > 0 && taskAction === 'reassign' && !targetGoalId)} onClick={() => onDelete({
         id: goal.id,
         taskAction: linkedCount ? taskAction : undefined,

@@ -4,11 +4,11 @@ const supportedAudio = ['audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/x-wav', '
 
 export const fileAccept = {
   background: [...supportedImages, ...supportedVideos].join(','),
-  sound: supportedAudio.join(','),
+  sound: 'audio/*,.mp3,.wav,.m4a,.ogg,.webm,.aac,.flac',
 }
 
 export function deviceMedia(file, category) {
-  const type = category === 'sound' && supportedAudio.includes(file.type) ? 'audio'
+  const type = category === 'sound' && (supportedAudio.includes(file.type) || (!file.type && /\.(mp3|wav|m4a|ogg|webm|aac|flac)$/i.test(file.name))) ? 'audio'
     : category === 'background' && supportedImages.includes(file.type) ? 'image'
     : category === 'background' && supportedVideos.includes(file.type) ? 'video' : null
   if (!type) throw new Error(category === 'sound' ? 'Choose a supported audio file, such as MP3 or WAV.' : 'Choose a JPG, PNG, WebP, MP4, or WebM file.')
@@ -28,11 +28,11 @@ export function linkedMedia(value, category, format) {
     const id = host === 'youtu.be' ? parts[0] : url.searchParams.get('v') ??
       (['embed', 'shorts', 'live'].includes(parts[0]) ? parts[1] : '')
     const list = url.searchParams.get('list')
+    if (/^[\w-]+$/.test(list ?? '') && list) {
+      return { source: 'link', type: 'youtube', url: `https://www.youtube-nocookie.com/embed/videoseries?list=${list}`, label: 'YouTube playlist' }
+    }
     if (/^[\w-]{11}$/.test(id ?? '')) {
       return { source: 'link', type: 'youtube', url: `https://www.youtube-nocookie.com/embed/${id}`, label: 'YouTube video' }
-    }
-    if (category === 'sound' && /^[\w-]+$/.test(list ?? '')) {
-      return { source: 'link', type: 'youtube', url: `https://www.youtube-nocookie.com/embed/videoseries?list=${list}`, label: 'YouTube playlist' }
     }
     throw new Error('Enter a YouTube video link.')
   }
@@ -46,7 +46,22 @@ export function linkedMedia(value, category, format) {
     throw new Error('Use a YouTube or Spotify link for sound.')
   }
   if (host === 'open.spotify.com') throw new Error('Spotify links go in Sounds.')
-  return { source: 'link', type: format === 'video' ? 'video' : 'image', url: url.href, label: format === 'video' ? 'Linked video' : 'Linked photo' }
+  const video = /\.(mp4|webm|ogv|ogg)$/i.test(url.pathname) || format === 'video'
+  return { source: 'link', type: video ? 'video' : 'image', url: url.href, label: video ? 'Linked video' : 'Linked photo' }
+}
+
+export function validateLinkedMedia(media) {
+  if (!['image', 'video'].includes(media.type)) return Promise.resolve(media)
+  return new Promise((resolve, reject) => {
+    const element = media.type === 'image' ? new Image() : document.createElement('video')
+    const cleanup = () => { clearTimeout(timer); element.onload = element.onloadedmetadata = element.onerror = null; if (media.type === 'video') { element.removeAttribute('src'); element.load() } }
+    const loaded = () => { cleanup(); resolve(media) }
+    const failed = () => { cleanup(); reject(new Error(`That ${media.type === 'image' ? 'photo' : 'video'} could not load. Use a direct public HTTPS file link.`)) }
+    const timer = setTimeout(failed, 10000)
+    element.onload = loaded; element.onloadedmetadata = loaded; element.onerror = failed
+    if (media.type === 'video') element.preload = 'metadata'
+    element.src = media.url
+  })
 }
 
 function openMediaDatabase() {

@@ -19,9 +19,11 @@ class TaskSuggestionController extends Controller
             'planned_date' => ['required', 'date_format:Y-m-d'],
             'chunk_id' => ['nullable', 'integer'],
             'priority' => ['required', Rule::in(['low', 'medium', 'high'])],
+            'include_journal' => ['sometimes', 'boolean'],
             'goal_id' => ['nullable', 'integer', Rule::exists('goals', 'id')->where('user_id', $request->user()->id)],
         ]);
 
+        abort_if(($data['include_journal'] ?? false) && !$request->user()->hasPremiumSubscription(), 403, 'Reflection context is available with paid AI suggestions.');
         return response()->json($service->suggest($request->user(), $data));
     }
 }

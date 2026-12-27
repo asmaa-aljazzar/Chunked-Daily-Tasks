@@ -1,3 +1,4 @@
+import { useI18n } from '../locale/useI18n'
 import { useState } from 'react'
 import { useDispatch, useSelector, useStore } from 'react-redux'
 import { Link, useOutletContext } from 'react-router'
@@ -8,6 +9,8 @@ import { habitColors, habitProgress } from './habitTracking'
 import { saveHabit } from './habitsSlice'
 
 export default function DayHabitRow({ habit, date, editable }) {
+  const { t, language } = useI18n()
+  const number = new Intl.NumberFormat(language === 'ar' ? 'ar-JO' : 'en')
   const dispatch = useDispatch()
   const store = useStore()
   const { activity, celebrateHabit, celebrateActivity } = useOutletContext()
@@ -47,17 +50,17 @@ export default function DayHabitRow({ habit, date, editable }) {
     <HabitSymbol symbol={habit.symbol} title={habit.title} animated={habit.animated} />
     <div className="min-w-0 flex-1">
       <div className="habit-day-name truncate text-xs font-semibold" title={habit.title}>{habit.title}</div>
-      <div className="truncate text-[10px] text-muted">{['Habit', time, (measured || current > target) && `${current}/${target} ${unit ?? 'times'}`].filter(Boolean).join(' · ')}</div>
-      {error && <div role="alert" className="truncate text-[10px] text-[var(--theme-danger)]" title={error}>{error}</div>}
+      <div className="truncate text-[10px] text-muted">{[t('Habit'), time, (measured || current > target) && `${number.format(current)}/${number.format(target)} ${unit ?? t('times')}`].filter(Boolean).join(' · ')}</div>
+      {error && <div role="alert" className="truncate text-[10px] text-[var(--theme-danger)]" title={t(error)}>{t(error)}</div>}
     </div>
-    {frozenToday ? <Link to="/habits" className="shrink-0 rounded-lg border border-soft bg-[var(--theme-tint)] px-2 py-1.5 text-[10px] font-semibold text-[var(--theme-ink)] no-underline hover:underline" aria-label={`Manage freeze for ${habit.title}`}>
-      <span aria-hidden="true">❄ </span>Frozen
+    {frozenToday ? <Link to="/habits" className="shrink-0 rounded-lg border border-soft bg-[var(--theme-tint)] px-2 py-1.5 text-[10px] font-semibold text-[var(--theme-ink)] no-underline hover:underline" aria-label={t('Manage freeze for {title}', { title: habit.title })}>
+      <span aria-hidden="true">❄ </span>{t('Frozen')}
     </Link> : editable ? <button type="button" onClick={logProgress} aria-disabled={busy || undefined}
-      aria-label={`${measured ? 'Log progress for' : 'Check in for'} ${habit.title}`} aria-pressed={measured ? undefined : done}
+      aria-label={t(measured ? 'Log progress for {title}' : 'Check in for {title}', { title: habit.title })} aria-pressed={measured ? undefined : done}
       className={`grid size-8 shrink-0 place-items-center rounded-lg border ${done && completedWhileFrozen ? 'habit-day-gold' : 'border-[var(--habit-ink)] text-[var(--habit-ink)] hover:bg-current/5 aria-pressed:bg-[var(--habit-color)] aria-pressed:text-[var(--habit-on-color)]'}`}>
       <Icon name={done ? 'check' : 'plus'} size={15} />
     </button> : done && <Icon name="check" className="shrink-0 text-[var(--habit-ink)]" />}
-    {editable && done && !measured && <button type="button" aria-label={`Log more for ${habit.title}`} aria-disabled={busy || undefined}
+    {editable && done && !measured && <button type="button" aria-label={t('Log more for {title}', { title: habit.title })} aria-disabled={busy || undefined}
       onClick={(event) => { if (!busy) setLogging(event.currentTarget.getBoundingClientRect()) }}
       className="grid size-8 shrink-0 place-items-center rounded-lg text-[var(--habit-ink)] hover:bg-current/5">
       <Icon name="plus" size={14} />

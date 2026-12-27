@@ -1,3 +1,4 @@
+import { useI18n } from '../locale/useI18n'
 import CountUp from '../../components/ui/CountUp'
 import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
@@ -8,6 +9,7 @@ import usePagination from '../../hooks/usePagination'
 import { saveDayTask } from '../day/daySlice'
 
 export default function GoalCard({ goal, today, busy, onEdit, onTask, onIdeas, onDetails, onComplete, onUpdateGoal }) {
+  const { t } = useI18n()
   const dispatch = useDispatch()
   const day = useSelector((state) => state.day)
   const [connecting, setConnecting] = useState(false)
@@ -35,14 +37,14 @@ export default function GoalCard({ goal, today, busy, onEdit, onTask, onIdeas, o
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-soft pt-3">
       <button type="button" onClick={() => onDetails(goal)} className="min-h-9 rounded-lg text-[11px] text-muted hover:text-[var(--primary)] hover:underline">{goal.tasks.length ? <><CountUp value={done} />/<CountUp value={goal.tasks.length} /> tasks complete</> : 'View details'}</button>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => onComplete(goal)} disabled={busy} className="min-h-9 rounded-lg border border-[var(--theme-control-border)] px-3 text-xs font-medium text-[var(--primary)] hover:bg-[var(--theme-tint)] disabled:opacity-50">Mark as complete</button>
-        <button type="button" onClick={() => onIdeas(goal)} disabled={busy} className="min-h-9 rounded-lg border border-[var(--theme-control-border)] px-3 text-xs font-medium text-[var(--primary)] hover:bg-[var(--theme-tint)] disabled:opacity-50">Suggest task</button>
-        <button type="button" onClick={() => onTask(goal)} disabled={busy} className="min-h-9 rounded-lg px-2 text-xs font-medium text-[var(--primary)] hover:bg-[var(--theme-tint)] disabled:opacity-50">Add task</button>
+        <button type="button" onClick={() => onComplete(goal)} disabled={busy} className="min-h-9 rounded-lg border border-[var(--theme-control-border)] px-3 text-xs font-medium text-[var(--primary)] hover:bg-[var(--theme-tint)] disabled:opacity-50">{t("Mark as complete")}</button>
+        <button type="button" onClick={() => onIdeas(goal)} disabled={busy} className="min-h-9 rounded-lg border border-[var(--theme-control-border)] px-3 text-xs font-medium text-[var(--primary)] hover:bg-[var(--theme-tint)] disabled:opacity-50">{t("Suggest task")}</button>
+        <button type="button" onClick={() => onTask(goal)} disabled={busy} className="min-h-9 rounded-lg px-2 text-xs font-medium text-[var(--primary)] hover:bg-[var(--theme-tint)] disabled:opacity-50">{t("Add task")}</button>
       </div>
     </div>
     {connecting && <section aria-label={`Connect tasks to ${goal.title}`} className="mt-3 rounded-lg border border-soft p-3">
       <h4 className="m-0 text-xs font-semibold">Unlinked tasks from today</h4>
-      {day.tasksStatus === 'loading' ? <p role="status" className="text-xs text-muted">Loading tasks…</p> : <>
+      {day.tasksStatus === 'loading' ? <p role="status" className="text-xs text-muted">{t("Loading tasks…")}</p> : <>
         {availablePage.items.length ? availablePage.items.map((task) => <div key={task.id} className="flex items-center justify-between gap-3 py-2"><span className="min-w-0 text-xs">{task.title}</span><button type="button" onClick={() => dispatch(saveDayTask({ id: task.id, goalId: goal.id }))} disabled={busy} className="min-h-9 shrink-0 rounded-lg px-2 text-xs font-medium text-[var(--primary)] hover:bg-[var(--theme-tint)] disabled:opacity-50">Connect</button></div>) : <p className="text-xs text-muted">No unlinked tasks today.</p>}
         <Pagination {...availablePage.controls} alwaysVisible label={`Available tasks for ${goal.title}`} />
       </>}

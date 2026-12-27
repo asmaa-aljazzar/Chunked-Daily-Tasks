@@ -180,9 +180,11 @@ class ChunkController extends Controller
 
     private function ownedRhythm(Request $request, string $dayStructureId): DayStructure
     {
-        return $request->user()
+        $rhythm = $request->user()
             ->dayStructures()
             ->findOrFail($dayStructureId);
+        if (!$request->isMethod('get')) app(\App\Services\DayRhythmHistory::class)->freezeReferencedDates($request->user(), $rhythm);
+        return $rhythm;
     }
 
     private function unassignDeletedChunks(Request $request, Collection $chunkIds): void

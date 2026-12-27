@@ -1,3 +1,4 @@
+import UpgradeButton from '../../features/billing/UpgradeButton'
 import Modal from '../ui/Modal'
 import Pagination from '../ui/Pagination'
 import usePagination from '../../hooks/usePagination'
@@ -23,6 +24,7 @@ export default function ThemePickerDialog({ themes, themeId, mode, saving, error
         </button>
       })}
     </div>
+    <UpgradeButton feature="More themes and personalization" />
     <Pagination {...controls} label="Themes" />
     <button type="button" disabled={saving} onClick={onClose} className="mt-4 rounded-lg border border-soft px-3 py-2 text-xs">Close</button>
   </Modal>

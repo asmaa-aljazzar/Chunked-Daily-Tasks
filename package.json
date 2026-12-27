@@ -1,0 +1,23 @@
+{
+  "name": "chunked",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/chunked.mjs dev",
+    "dev:basic": "node scripts/chunked.mjs dev --no-media",
+    "dev:media": "node scripts/chunked.mjs dev --media",
+    "dev:plan": "node scripts/chunked.mjs dev --dry-run",
+    "build": "npm run build:media:if-ready && npm run build:client && npm run build:server",
+    "build:client": "npm --prefix client run build",
+    "build:server": "cd server && composer dump-autoload --optimize && php artisan view:cache",
+    "build:media": "npm --prefix client run build:media",
+    "build:media:if-ready": "node scripts/chunked.mjs build-media",
+    "setup:media": "powershell.exe -NoProfile -File scripts/setup-study-media.ps1",
+    "media:start": "powershell.exe -NoProfile -File scripts/start-study-media.ps1",
+    "media:stop": "powershell.exe -NoProfile -File scripts/stop-study-media.ps1",
+    "doctor": "node scripts/chunked.mjs doctor",
+    "test": "npm run test:client && npm run test:server",
+    "test:client": "node --test scripts/chunked.test.mjs client/src/features/focus/voiceActivity.test.js client/src/features/focus/voiceSignaling.test.js client/src/features/focus/media/participantPage.test.js client/src/features/focus/focusSessionPath.test.js client/src/features/focus/timerDock.test.js client/src/features/focus/timerMath.test.js client/src/features/focus/media/devicePreference.test.js client/src/features/theme/themeBootstrap.test.js client/src/features/locale/translate.test.js client/src/features/day/dayReviews.test.js client/src/components/user/pageScroll.test.js client/src/features/dashboard/dashboardData.test.js",
+    "test:server": "node scripts/chunked.mjs test-server"
+  }
+}

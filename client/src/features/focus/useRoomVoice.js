@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import api from '../../api'
+import { applyVoiceSignal, createSignalQueue } from './voiceSignaling'
 
 function iceServers() {
   try {
@@ -11,12 +12,17 @@ function iceServers() {
 
 export default function useRoomVoice(url, available) {
   const [stream, setStream] = useState(null)
-  const [muted, setMuted] = useState(false)
+  const [muted, setMuted] = useState(true)
   const [connecting, setConnecting] = useState(false)
   const [error, setError] = useState('')
   const [audio, setAudio] = useState({})
+  const [networkError, setNetworkError] = useState('')
+  const [peerError, setPeerError] = useState('')
+  const [status, setStatus] = useState('')
+  const [participants, setParticipants] = useState([])
   const currentStream = useRef(null)
   const generation = useRef(0)
+  const release = useRef(Promise.resolve())
 
   function leave() {
     generation.current++
@@ -25,10 +31,16 @@ export default function useRoomVoice(url, available) {
     setStream(null)
     setConnecting(false)
     setAudio({})
+    setMuted(true)
+    setStatus('')
+    setParticipants([])
+    setNetworkError(''); setPeerError('')
   }
 
   async function join() {
+    if (connecting || currentStream.current) return
     setError('')
+    setNetworkError(''); setPeerError('')
     if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection !== 'function') {
       setError('Voice requires a supported browser on HTTPS or localhost.')
       return
@@ -42,7 +54,8 @@ export default function useRoomVoice(url, available) {
         return
       }
       currentStream.current = media
-      setMuted(false)
+      media.getAudioTracks().forEach((track) => { track.enabled = false })
+      setMuted(true)
       setStream(media)
     } catch {
       if (generation.current === request) setError('Microphone access was unavailable.')
@@ -75,82 +88,144 @@ export default function useRoomVoice(url, available) {
     const controller = new AbortController()
     let timer
     let after = 0
+    let presenceRequest
+    const previousRelease = release.current
+    const networkIssues = new Map()
+
+    function networkIssue(key, message = '') {
+      if (controller.signal.aborted) return
+      if (message) networkIssues.set(key, message)
+      else networkIssues.delete(key)
+      setNetworkError(networkIssues.values().next().value || '')
+    }
+
+    function reportConnections() {
+      if (controller.signal.aborted) return
+      const connected = [...peers.values()].filter((peer) => peer.connection.connectionState === 'connected').length
+      setStatus(peers.size ? `Voice connected to ${connected} of ${peers.size}` : 'Waiting for another person to join voice')
+      if (connected === peers.size) setPeerError('')
+    }
+
+    function retryMessage(failure, label) {
+      const status = failure.response?.status
+      return status === 429 ? 'Voice requests were rate limited. Retrying automatically.'
+        : status ? `${label} (HTTP ${status}). Retrying automatically.` : `${label}. Retrying automatically.`
+    }
 
     function send(to, payload) {
-      return api.post(`${url}/signals`, { token, to, payload: JSON.stringify(payload) }, { signal: controller.signal, timeout: 6000 })
+      return api.post(`${url}/signals`, { token, to, payload: JSON.stringify(payload) }, { signal: controller.signal, timeout: 10000 })
+    }
+
+    async function publishDescription(peer, description) {
+      peer.collecting = true
+      try {
+        await peer.connection.setLocalDescription(description)
+        if (controller.signal.aborted || peer.closed) return
+        peer.outbox.push({ description: peer.connection.localDescription.toJSON() })
+        for (const candidate of peer.localIce.splice(0)) peer.outbox.push({ candidate })
+      } finally { peer.collecting = false }
+    }
+
+    function offer(peer, restart = false) {
+      peer.attemptedAt = Date.now()
+      peer.serial = peer.serial.then(async () => {
+        if (controller.signal.aborted || peer.closed) return
+        peer.attemptedAt = Date.now()
+        if (peer.connection.signalingState === 'have-local-offer') {
+          peer.outbox.push({ description: peer.connection.localDescription.toJSON() })
+          return
+        }
+        if (peer.connection.signalingState !== 'stable') return
+        await publishDescription(peer, await peer.connection.createOffer({ iceRestart: restart }))
+      }).catch(() => { if (!controller.signal.aborted && !peer.closed) setPeerError('Voice negotiation could not finish. Retrying automatically.') })
     }
 
     function connect(peerToken) {
       if (peers.has(peerToken)) return peers.get(peerToken)
       const connection = new RTCPeerConnection({ iceServers: iceServers() })
-      const peer = { connection, pendingIce: [] }
+      const peer = { connection, pendingIce: [], localIce: [], collecting: false, serial: Promise.resolve(), attemptedAt: 0, restarts: 0, closed: false }
+      peer.outbox = createSignalQueue((payload) => send(peerToken, payload), {
+        onError: (failure) => { if (!peer.closed) networkIssue(peerToken, retryMessage(failure, 'Voice signaling could not reach the server')) },
+        onRecovered: () => { if (!peer.closed) networkIssue(peerToken) },
+      })
       peers.set(peerToken, peer)
       stream.getTracks().forEach((track) => connection.addTrack(track, stream))
       connection.onicecandidate = ({ candidate }) => {
-        if (candidate && !controller.signal.aborted) send(peerToken, { candidate: candidate.toJSON() }).catch(() => {})
+        if (!candidate || controller.signal.aborted || peer.closed) return
+        const value = candidate.toJSON()
+        if (peer.collecting) peer.localIce.push(value)
+        else peer.outbox.push({ candidate: value })
       }
       connection.ontrack = ({ streams, track }) => {
         const remote = streams[0] ?? new MediaStream([track])
-        setAudio((current) => ({ ...current, [peerToken]: remote }))
+        if (!controller.signal.aborted && !peer.closed) setAudio((current) => ({ ...current, [peerToken]: remote }))
       }
       connection.onconnectionstatechange = () => {
-        if (connection.connectionState === 'failed') setError('A voice connection failed. Rejoin voice to retry.')
+        if (controller.signal.aborted || peer.closed) return
+        reportConnections()
+        if (connection.connectionState === 'failed') {
+          if (token < peerToken && peer.restarts < 3) { peer.restarts++; offer(peer, true) }
+          else if (token > peerToken && peer.restarts < 3) { peer.restarts++; peer.outbox.push({ restart: true }) }
+          else setPeerError('Voice could not establish a peer connection after retries. Leave voice and join again. If this persists, a browser or local network rule may be blocking WebRTC.')
+        }
       }
       return peer
     }
 
-    async function handleSignal({ sender, payload }) {
-      const { connection, pendingIce } = connect(sender)
-      if (payload.description) {
-        await connection.setRemoteDescription(payload.description)
-        for (const candidate of pendingIce.splice(0)) await connection.addIceCandidate(candidate)
-        if (payload.description.type === 'offer') {
-          await connection.setLocalDescription(await connection.createAnswer())
-          await send(sender, { description: connection.localDescription.toJSON() })
-        }
-      } else if (payload.candidate) {
-        if (connection.remoteDescription) await connection.addIceCandidate(payload.candidate)
-        else pendingIce.push(payload.candidate)
-      }
+    function handleSignal({ sender, payload }) {
+      const peer = connect(sender)
+      if (payload.restart) { if (token < sender && peer.restarts < 3) { peer.restarts++; offer(peer, true) } return }
+      peer.serial = peer.serial.then(() => {
+        if (!controller.signal.aborted && !peer.closed) return applyVoiceSignal(peer, payload, publishDescription)
+      }).catch(() => { if (!controller.signal.aborted && !peer.closed) setPeerError('Voice negotiation was interrupted. The connection will retry.') })
     }
 
     async function poll() {
       try {
-        const { data } = await api.post(`${url}/voice`, {
-          token, after, muted: !stream.getAudioTracks().some((track) => track.enabled),
-        }, { signal: controller.signal, timeout: 6000 })
+        await previousRelease
         if (controller.signal.aborted) return
+        // A pending registration may still finish on the server after cancellation.
+        // Cleanup waits for it before releasing the old token and admitting a retry.
+        presenceRequest = api.post(`${url}/voice`, {
+          token, after, muted: !stream.getAudioTracks().some((track) => track.enabled),
+        }, { timeout: 10000 })
+        const { data } = await presenceRequest
+        if (controller.signal.aborted) return
+        setParticipants(data.peers)
+        networkIssue('presence')
         const active = new Set(data.peers.map((peer) => peer.token).filter((peerToken) => peerToken !== token))
         for (const [peerToken, peer] of peers) {
           if (active.has(peerToken)) continue
-          peer.connection.close()
+          peer.closed = true; peer.outbox.close(); peer.connection.close()
           peers.delete(peerToken)
+          networkIssue(peerToken)
           setAudio(({ [peerToken]: _removed, ...other }) => other)
         }
         for (const peerToken of active) {
-          if (token >= peerToken || peers.has(peerToken)) continue
-          const { connection } = connect(peerToken)
-          await connection.setLocalDescription(await connection.createOffer())
-          await send(peerToken, { description: connection.localDescription.toJSON() })
+          const existing = peers.get(peerToken)
+          if (token >= peerToken || existing) continue
+          offer(connect(peerToken))
         }
         for (const signal of data.signals) {
           after = signal.id
-          if (active.has(signal.sender)) {
-            try { await handleSignal(signal) } catch {
-              if (!controller.signal.aborted) setError('A voice connection failed. Rejoin voice to retry.')
-            }
+          if (active.has(signal.sender)) handleSignal(signal)
+        }
+        for (const [peerToken, peer] of peers) {
+          if (token < peerToken && peer.connection.connectionState !== 'connected' && Date.now() - peer.attemptedAt > 12000 && peer.restarts < 3) {
+            peer.restarts++; offer(peer, true)
           }
         }
+        reportConnections()
       } catch (failure) {
         if (controller.signal.aborted) return
-        if ([403, 404, 409].includes(failure.response?.status)) {
+        if ([401, 403, 404, 409, 410].includes(failure.response?.status)) {
           setError(failure.response?.data?.message || 'Voice is unavailable.')
           leave()
           return
         }
-        setError('Voice connection interrupted.')
+        networkIssue('presence', retryMessage(failure, 'Voice presence could not reach the server'))
       } finally {
-        if (!controller.signal.aborted) timer = window.setTimeout(poll, 1100)
+        if (!controller.signal.aborted) timer = window.setTimeout(poll, 1500)
       }
     }
 
@@ -158,10 +233,10 @@ export default function useRoomVoice(url, available) {
     return () => {
       controller.abort()
       window.clearTimeout(timer)
-      for (const { connection } of peers.values()) connection.close()
-      api.post(`${url}/voice`, { token, after, muted: true, leave: true }, { timeout: 3000 }).catch(() => {})
+      for (const peer of peers.values()) { peer.closed = true; peer.outbox.close(); peer.connection.close() }
+      release.current = Promise.resolve(presenceRequest).catch(() => {}).then(() => api.post(`${url}/voice`, { token, after, muted: true, leave: true }, { timeout: 10000 })).catch(() => {})
     }
   }, [available, stream, url])
 
-  return { joined: Boolean(stream && available), connecting, muted, audio, error, join, leave, toggleMute }
+  return { joined: Boolean(stream && available), connecting, muted, audio, stream, participants, status, error: error || networkError || peerError, join, leave, toggleMute }
 }

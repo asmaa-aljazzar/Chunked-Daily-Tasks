@@ -8,7 +8,7 @@ export const fetchDay = createAsyncThunk('day/fetchDay', async (date, { signal, 
   try {
     const state = getState().day
     const datedRhythm = state.dayStructures.some((rhythm) => rhythm.localTimes)
-    return fulfillWithValue(await loadDay(date, signal, !state.initialized || datedRhythm, date === localDateKey(new Date())), { receivedAt: Date.now() })
+    return fulfillWithValue(await loadDay(date, signal, !state.initialized || datedRhythm || !state.rhythmsByDate[date], date === localDateKey(new Date())), { receivedAt: Date.now() })
   } catch (error) {
     return rejectWithValue(dayRequestError(error, 'Could not load your day. Try again.'))
   }
@@ -159,6 +159,7 @@ const initialState = {
   overdueDate: null,
   overdueTasks: [],
   unscheduledTasks: [],
+  rhythmsByDate: {},
   loadedDate: null,
   status: 'idle',
   error: null,
@@ -197,6 +198,7 @@ const daySlice = createSlice({
   name: 'day',
   initialState,
   reducers: {
+    invalidateDay(state, action) { if (state.tasksByDate[action.payload]) state.tasksByDate[action.payload].fetchedAt = 0; delete state.rhythmsByDate[action.payload] },
     selectCachedDay(state, action) {
       state.requestId = null
       state.loadedDate = action.payload
@@ -224,6 +226,7 @@ const daySlice = createSlice({
       .addCase(fetchDay.fulfilled, (state, action) => {
         if (state.requestId !== action.meta.requestId) return
         Object.assign(state, action.payload)
+        if (Object.hasOwn(action.payload, "dayRhythm")) state.rhythmsByDate[action.meta.arg] = action.payload.dayRhythm
         state.initialized = true
         state.tasksStatus = 'succeeded'
         state.tasksByDate[action.meta.arg] = { tasks: action.payload.tasks, fetchedAt: action.meta.receivedAt }
@@ -235,7 +238,7 @@ const daySlice = createSlice({
         }
         // Keep a bounded set of recently visited dates in memory.
         const dates = Object.keys(state.tasksByDate).sort((a, b) => state.tasksByDate[a].fetchedAt - state.tasksByDate[b].fetchedAt)
-        for (const date of dates.slice(0, Math.max(0, dates.length - 30))) delete state.tasksByDate[date]
+        for (const date of dates.slice(0, Math.max(0, dates.length - 30))) { delete state.tasksByDate[date]; delete state.rhythmsByDate[date] }
         state.loadedDate = action.meta.arg
         state.status = 'succeeded'
         if (Object.keys(state.completionsDuringRead).length) {
@@ -381,5 +384,5 @@ function unassignRemovedChunks(state, removedIds) {
   for (const cached of Object.values(state.tasksByDate)) cached.tasks = unassign(cached.tasks)
 }
 
-export const { clearDayMutationError, selectCachedDay } = daySlice.actions
+export const { clearDayMutationError, selectCachedDay, invalidateDay } = daySlice.actions
 export default daySlice.reducer

@@ -99,8 +99,9 @@ export async function loadDay(date, signal, includeStructure, isToday) {
     api.get('/api/day-structures', { signal, params: { date } }),
   ])
   return {
-    activeDayStructure: toDayStructure(structuresResponse.data.active_day_structure),
+    activeDayStructure: toDayStructure(structuresResponse.data.current_day_structure ?? structuresResponse.data.active_day_structure),
     ...day,
+    dayRhythm: toDayStructure(structuresResponse.data.day_rhythm ?? structuresResponse.data.active_day_structure),
     dayStructures: structuresResponse.data.day_structures.map(toDayStructure),
   }
 }

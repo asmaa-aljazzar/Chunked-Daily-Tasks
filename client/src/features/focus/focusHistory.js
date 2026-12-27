@@ -14,6 +14,7 @@ export async function syncFocusHistory(userId) {
     for (const entry of pending(userId)) {
       await api.post('/api/focus-history', entry)
       localStorage.setItem(storageKey(userId), JSON.stringify(pending(userId).filter(({ key }) => key !== entry.key)))
+      window.dispatchEvent(new CustomEvent('chunked:focus-history-synced', { detail: { userId } }))
     }
   })().finally(() => inFlight.delete(userId))
   inFlight.set(userId, request)

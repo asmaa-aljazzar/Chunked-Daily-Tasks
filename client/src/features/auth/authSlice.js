@@ -36,7 +36,7 @@ export const fetchCurrentUser = createAsyncThunk(
   },
   {
     // The root session check belongs to the app, including StrictMode remounts.
-    condition: (_, { getState }) => !getState().auth.requestId && getState().auth.status !== 'ready',
+    condition: (options, { getState }) => !getState().auth.requestId && (options?.refresh || getState().auth.status !== 'ready'),
   },
 )
 
@@ -70,7 +70,7 @@ const authSlice = createSlice({
     builder
       .addCase(fetchCurrentUser.pending, (state, action) => {
         state.requestId = action.meta.requestId
-        state.status = 'checking'
+        if (!state.user) state.status = 'checking'
         state.error = null
       })
       .addCase(fetchCurrentUser.fulfilled, (state, action) => {
@@ -85,6 +85,11 @@ const authSlice = createSlice({
         if (action.meta.aborted) {
           state.status = 'idle'
           state.error = null
+          return
+        }
+        if (action.meta.arg?.refresh && state.user && !action.payload?.unauthenticated) {
+          state.status = 'ready'
+          state.error = action.payload?.message ?? null
           return
         }
         state.status = action.payload?.unauthenticated ? 'ready' : 'error'
