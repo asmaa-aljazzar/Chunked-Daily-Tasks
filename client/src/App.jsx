@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { useDispatch } from 'react-redux'
-import { Route, Routes, Link } from 'react-router'
+import { Route, Routes, Link, Navigate } from 'react-router'
 import RequireAdmin from './components/admin/RequireAdmin'
 import SessionStatus from './components/auth/SessionStatus'
 import { fetchCurrentUser } from './features/auth/authSlice'
@@ -12,6 +12,10 @@ import './App.css'
 const AdminLayout = lazy(() => import('./layouts/admin/AdminLayout'))
 const Overview = lazy(() => import('./pages/admin/Overview'))
 const Users = lazy(() => import('./pages/admin/Users'))
+const LandingPage = lazy(() => import('./pages/public/LandingPage'))
+const PasswordRecovery = lazy(() => import('./pages/auth/PasswordRecovery'))
+const AdminRooms = lazy(() => import('./pages/admin/Rooms'))
+const AdminSystem = lazy(() => import('./pages/admin/System'))
 const AuthPage = lazy(() => import('./pages/auth/AuthPage'))
 const ResendVerification = lazy(() => import('./pages/auth/ResendVerification'))
 const Plans = lazy(() => import('./pages/admin/Plans'))
@@ -41,7 +45,10 @@ export default function App() {
   return (
     <Suspense fallback={<SessionStatus />}>
     <Routes>
-      <Route path="/" element={<AuthPage />} />
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/forgot-password" element={<PasswordRecovery />} />
+      <Route path="/password-reset/:token" element={<PasswordRecovery reset />} />
+      <Route path="/reset-password/:token" element={<PasswordRecovery reset />} />
       <Route path="/login" element={<AuthPage />} />
       <Route path="/register" element={<AuthPage />} />
       <Route
@@ -64,7 +71,8 @@ export default function App() {
       <Route element={<UserLayout />}>
         <Route path="/privacy" element={<PrivacyPolicy />} />
         <Route path="/terms" element={<TermsOfUse />} />
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/overview" element={<Dashboard />} />
+        <Route path="/dashboard" element={<Navigate to="/overview" replace />} />
         <Route path="/day" element={<Day />} />
         <Route path="/day/overdue" element={<OverdueTasks />} />
         <Route path="/settings" element={<Settings />} />
@@ -89,6 +97,8 @@ export default function App() {
       >
         <Route index element={<Overview />} />
         <Route path="users" element={<Users />} />
+        <Route path="rooms" element={<AdminRooms />} />
+        <Route path="system" element={<AdminSystem />} />
         <Route path="plans" element={<Plans />} />
         <Route path="themes" element={<Themes />} />
         <Route path="decorations" element={<Decorations />} />

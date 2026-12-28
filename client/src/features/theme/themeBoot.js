@@ -11,7 +11,7 @@ export function useThemeBoot() {
   const { status, user } = useSelector((state) => state.auth)
   useLayoutEffect(() => {
     const root = document.documentElement
-    const workspace = /^\/(dashboard|day|goals|habits|reflections|settings|focus-room)(\/|$)/.test(pathname) || Boolean(user?.email_verified_at && ['/privacy', '/terms'].includes(pathname))
+    const workspace = /^\/(overview|dashboard|day|goals|habits|reflections|settings|focus-room)(\/|$)/.test(pathname) || Boolean(user?.email_verified_at && ['/privacy', '/terms'].includes(pathname))
     const signedOut = status === 'ready' && !user
     if ((!workspace || signedOut) && root.dataset.themeBoot) {
       for (const name of ['--primary', '--theme-primary', '--theme-on-primary', '--theme-background', '--theme-surface', '--theme-text', '--theme-accent', '--theme-scheme', '--chunked-scroll-thumb']) root.style.removeProperty(name)

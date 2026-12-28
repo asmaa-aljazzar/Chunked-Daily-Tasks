@@ -1,3 +1,4 @@
+import { useI18n } from '../../features/locale/useI18n'
 import { useId, useState } from 'react'
 
 export function PasswordRules({ id }) {
@@ -11,9 +12,10 @@ export function PasswordRules({ id }) {
 }
 
 export default function PasswordInput({ label, name, autoComplete, error, describedBy }) {
+  const { t } = useI18n()
   const id = useId()
   const [visible, setVisible] = useState(false)
-  const toggleLabel = `${visible ? 'Hide' : 'Show'} ${label.toLowerCase()}`
+  const toggleLabel = t(visible ? 'Hide {label}' : 'Show {label}', { label })
 
   return (
     <div>
@@ -27,6 +29,8 @@ export default function PasswordInput({ label, name, autoComplete, error, descri
           type={visible ? 'text' : 'password'}
           autoComplete={autoComplete}
           aria-describedby={describedBy}
+          aria-invalid={Boolean(error)}
+          maxLength={autoComplete === 'new-password' ? 255 : undefined}
           required
         />
         <button

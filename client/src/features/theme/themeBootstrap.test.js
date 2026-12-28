@@ -28,3 +28,7 @@ test('malformed or unavailable storage does not prevent startup', () => {
   assert.deepEqual(boot('/settings', '{broken').properties, {})
   assert.deepEqual(boot('/settings', {}, true).properties, {})
 })
+
+test('Overview refresh preserves the selected theme', () => {
+  assert.equal(boot('/overview', { '--primary': '#123456' }).properties['--primary'], '#123456')
+})

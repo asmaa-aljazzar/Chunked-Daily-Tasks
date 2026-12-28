@@ -1,10 +1,10 @@
 # Optional Stripe setup and testing
 
-Status on 27 December 2026: checkout, portal, webhook and entitlement synchronization code exists. The official Stripe PHP SDK is not installed locally because the dependency host was unreachable. Purchases remain unavailable until the SDK, test credentials and plan prices are configured. Mocked tests do not prove a real payment works.
+Checkout, portal, webhook and entitlement synchronization code exists, and the official Stripe PHP SDK is a Composer dependency. Purchases remain unavailable until test credentials and plan prices are configured. Mocked tests do not prove a real payment works. See [USE_CHUNKED.md](../USE_CHUNKED.md) for local setup and test payment details.
 
 ## Setup on a computer with dependency access
 
-1. From `server`, install the official dependency: `composer require stripe/stripe-php`. Do not disable Composer security-advisory blocking.
+1. From `server`, run `composer install` to install the official Stripe PHP dependency with the rest of the app.
 2. Configure `STRIPE_SECRET_KEY` with a test secret and `STRIPE_WEBHOOK_SECRET` with the webhook endpoint's signing secret in your private environment. Keep `STRIPE_LIVE_ENABLED=false`. Never put a secret in React or commit it.
 3. Set Laravel's existing frontend URL to the actual app origin. Apply migrations with `php artisan migrate`, then restart the normal root `dev` command if configuration changed.
 4. Create a recurring **test-mode** Price for each paid plan you want to offer. In the admin plan editor set its `stripe_price_id`. Local amount, currency and month/year interval must match that Price. Configure the customer billing Portal in Stripe test mode.

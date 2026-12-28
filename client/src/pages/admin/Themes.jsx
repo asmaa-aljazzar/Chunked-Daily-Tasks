@@ -1,3 +1,4 @@
+import Select from '../../components/ui/Select'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import api from '../../api'
@@ -357,7 +358,7 @@ export default function Themes() {
 
           <label>
             Theme access
-            <select name="tier" className={fieldClass}>
+            <Select name="tier" className={fieldClass}>
               <option value="">All themes</option>
               <option value="all">All users</option>
               <option value="premium">Any paid plan (legacy)</option>
@@ -366,16 +367,16 @@ export default function Themes() {
                   {plan.name}{plan.is_active ? '' : ' (inactive)'}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           <label>
             Availability
-            <select name="status" className={fieldClass}>
+            <Select name="status" className={fieldClass}>
               <option value="">All statuses</option>
               <option value="enabled">Enabled</option>
               <option value="disabled">Disabled</option>
-            </select>
+            </Select>
           </label>
 
           <button type="submit" className={secondaryButtonClass}>

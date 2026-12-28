@@ -1,3 +1,4 @@
+import Select from '../../components/ui/Select'
 import { modalDraftKey, useModalDraft } from '../../hooks/useModalDraft'
 import { useI18n } from '../locale/useI18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -13,6 +14,7 @@ import FocusStage from './FocusStage'
 import Icon from '../../components/ui/Icon'
 import RoomTasks from './RoomTasks'
 import FocusDayTasks from './FocusDayTasks'
+import RoomCurrentChunk, { useRoomCurrentChunk } from './RoomCurrentChunk'
 import SidePanel from '../../components/ui/SidePanel'
 import TimerSettings from './TimerSettings'
 import RoomSettingsPanel from './RoomSettingsPanel'
@@ -36,6 +38,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
   const { t } = useI18n()
   const navigate = useNavigate()
   const userId = useSelector((state) => state.auth.user?.id)
+  const chunkContext = useRoomCurrentChunk()
   const [room, setRoom] = useState(null)
   const [reentry, setReentry] = useState(() => performance.getEntriesByType('navigation')[0]?.type === 'reload')
   const [joinCue, setJoinCue] = useState(0)
@@ -265,7 +268,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
   const me = room?.members.find((member) => member.id === userId)
   const sharedWatch = !watchHidden && followWatch && room?.watch_state?.enabled !== false && room?.watch_state?.items?.length
   return <><FocusStage title={room?.name ?? 'Study room'} backdrop={backdrop} backdropActive={backdropActive} backdropColor={backdropColor} sound={sound} time={room ? time : null}
-    headerDetail={room?.join_code && <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--theme-surface)] px-2 py-1 text-xs font-semibold text-[var(--theme-text)]" title="Copy room code" onClick={() => navigator.clipboard.writeText(room.join_code).then(() => toast.success('Room code copied')).catch(() => toast.info(`Room code: ${room.join_code}`))}>{room.join_code}<Icon name="link" size={13} /></button>}
+    headerDetail={<><RoomCurrentChunk chunk={chunkContext.currentChunk} {...chunkContext} />{room?.join_code && <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--theme-surface)] px-2 py-1 text-xs font-semibold text-[var(--theme-text)]" title="Copy room code" onClick={() => navigator.clipboard.writeText(room.join_code).then(() => toast.success('Room code copied')).catch(() => toast.info(`Room code: ${room.join_code}`))}>{room.join_code}<Icon name="link" size={13} /></button>}</>}
     watch={watchHidden ? null : sharedWatch ? <FocusWatch onEnd={async () => { if (!host || await action('watch', { ...room.watch_state, enabled: false, playing: false })) setWatchHidden(true) }} shared onPlaylist={setRoomPlaylist} editable={host} state={room.watch_state} onQueue={() => setRoomWatchOpen(true)} onChange={(state) => action('watch', state)} /> : watch}
     openWatch={sharedWatch ? () => setRoomWatchOpen(true) : openWatch}
     timerPhase={phase} completedSessions={completed} sessionGoal={goal} soundPreferences={personal.settings} joinCue={joinCue}
@@ -318,7 +321,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
     }} />}
     {confirmExit && room && <Modal title={confirmExit === 'close' ? 'Close this room?' : 'Leave this room?'} mascot={null} className="max-w-md" onClose={() => { if (!busy) setConfirmExit(null) }}>
       <p className="mt-3 text-sm text-muted">{confirmExit === 'close' ? 'Everyone will be disconnected and this invite link will stop working.' : host && room.members.length > 1 ? 'Choose who will host after you leave. If they leave first, the longest-present participant becomes host.' : room.is_fixed ? 'The public room stays available for everyone else.' : 'Your microphone and camera will stop when you leave.'}</p>
-      {host && confirmExit === 'leave' && room.members.length > 1 && <label className="mt-3 grid gap-1 text-sm">Next host<select className="rounded-lg border border-soft bg-[var(--theme-surface)] p-2" value={transferTo || room.members.find((member) => member.id !== userId)?.id} onChange={(event) => setTransferTo(event.target.value)}>{room.members.filter((member) => member.id !== userId).map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}</select></label>}
+      {host && confirmExit === 'leave' && room.members.length > 1 && <label className="mt-3 grid gap-1 text-sm">Next host<Select className="rounded-lg border border-soft bg-[var(--theme-surface)] p-2" value={transferTo || room.members.find((member) => member.id !== userId)?.id} onChange={(event) => setTransferTo(event.target.value)}>{room.members.filter((member) => member.id !== userId).map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}</Select></label>}
       <div className="mt-5 flex justify-end gap-2"><button type="button" disabled={busy} className="focus-room__secondary" onClick={() => setConfirmExit(null)}>Stay</button><button type="button" disabled={busy} className="focus-room__primary" onClick={() => action(confirmExit, confirmExit === 'leave' && host && room.members.length > 1 ? { transfer_to: Number(transferTo || room.members.find((member) => member.id !== userId)?.id) } : {})}>{confirmExit === 'close' ? 'Close room' : 'Leave room'}</button></div>
     </Modal>}
     {showTimerSettings && room && host && <TimerSettings room={room} settings={room.settings} busy={busy}

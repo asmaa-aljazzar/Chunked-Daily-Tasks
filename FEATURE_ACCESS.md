@@ -22,15 +22,15 @@ Updated 26 December 2026. This describes the implementation, not a pricing launc
 | Shared room scratch list | Read-only for guests | Owner edits; guests do not need paid plans | Laravel room permission |
 | AI task suggestions in Focus task form | Opt-in control unavailable | Opt-in toggle | Existing AI service/usage rules; suggestions remain advisory |
 | Reflection text as AI context | No | Separate per-request checkbox, default off | Backend checks paid status; only own recent seven-day notes, five entries, 1,500 characters each |
-| Existing AI tools elsewhere | Existing daily allowance remains | Existing daily allowance remains | `AiUsageService`, currently config-based, not plan-admin based |
+| Existing AI tools elsewhere | Active free-plan daily allowance, fallback 5 | Active paid-plan daily allowance, fallback 50 | `features.ai.daily_requests` in Admin; atomic usage reservation in `AiUsageService` |
 | Camera decorations/store | Backlog | Undecided | No purchase, wallet, or decoration ownership implemented |
-| Stripe checkout | Not integrated by this change | Not integrated by this change | Existing billing controller is a stub; plan comparison does not charge anyone |
+| Stripe checkout | Plan comparison | Checkout/portal code with signed webhooks | See `docs/billing-setup.md`; live provider payments remain unverified |
 
 ## Admin controls and boundaries
 
 The existing plan editor manages room hosting, participant limits, custom camera backgrounds, and now Watch playlist/queue limits. Feature checks do not compare plan names with “Premium” or “Pro”. Only active paid plans contribute paid entitlements. The global six-person rollout still limits every plan until higher capacities have been tested.
 
-Legacy personal upload and task-form UI still use the existing `is_premium` flag. Configurable AI quotas, theme collections, a universal upgrade dialog, checkout/webhooks, and decoration purchases belong to the general billing backlog. They are not represented as working payments or fully configurable quotas.
+Legacy personal upload and task-form UI still use the existing `is_premium` flag. AI quotas are now configurable in the plan editor; existing theme access controls remain. Decoration purchases and further theme collection controls remain backlog. See `docs/billing-setup.md` for the implemented checkout/webhook flow and its unverified deployment requirements. They are not represented as working payments or fully configurable quotas.
 
 Watch uses the requested user's YouTube links via the official embedded player; external providers may deny embedding or autoplay. No third-party recordings have been downloaded. New timer and join cues are short original Web Audio interface tones.
 
@@ -39,3 +39,5 @@ Watch uses the requested user's YouTube links via the official embedded player; 
 React JSX, Redux and Laravel remain in place. New panels, task controls and Watch tools primarily use Tailwind and existing theme variables. CSS remains for fullscreen layout, video clipping, canvas/media behavior, keyframes, responsive room grids, and native select pseudo-elements where it is clearer than repeated utility strings. No new UI framework was added.
 
 See `docs/study-together-learning-notes.md` for SFU/WebRTC, local preview, media authorization and what to learn for the presentation. Detailed user questions are answered in `errors/Focus_room/FOCUS_ROOM_ANSWERS.md`.
+
+Landing, password recovery, and current admin tools: [docs/landing-auth-admin.md](docs/landing-auth-admin.md).

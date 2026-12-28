@@ -1,7 +1,7 @@
 import UpgradeButton from '../../billing/UpgradeButton'
 import { useI18n } from '../../locale/useI18n'
 import { clearModalDraft, useModalDraft } from '../../../hooks/useModalDraft'
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useSelector } from 'react-redux'
 import Icon from '../../../components/ui/Icon'
 import Modal from '../../../components/ui/Modal'
@@ -10,12 +10,14 @@ import TextField from '../../../components/ui/TextField'
 import SproutMascot from '../../../components/user/SproutMascot'
 import {TASK_TITLE_MAX_LENGTH } from '../taskLimits'
 import TaskAiSuggestion from './TaskAiSuggestion'
+import { readTaskAiPreference, writeTaskAiPreference } from '../taskAiPreference'
 import GoalSelect from '../../goals/GoalSelect'
 import TaskStepCheckbox from './TaskStepCheckbox'
 
-export default function TaskDialog({ draftKey, chunks, date, task, initialChunkId, initialGoalId, onClose, onKeepDraft, onSave, isSaving = false, error, sidePanel = false }) {
-  const { t } = useI18n()
+export default function TaskDialog({ draftKey, chunks, date, task, initialChunkId, initialGoalId, onClose, onKeepDraft, onSave, isSaving = false, error }) {
+  const { t, direction } = useI18n()
   const formId = useId()
+  const suggestionId = useId()
   const [title, setTitle] = useModalDraft(draftKey, 'title', task?.title ?? '')
   const [description, setDescription] = useModalDraft(draftKey, 'description', task?.description ?? '')
   const [chunkId, setChunkId] = useModalDraft(draftKey, 'chunkId', String(task ? (task.chunkId ?? '') : (initialChunkId ?? '')))
@@ -26,16 +28,35 @@ export default function TaskDialog({ draftKey, chunks, date, task, initialChunkI
   const [watching, setWatching] = useState(false)
   const [closeConfirm, setCloseConfirm] = useState(false)
   const [titleError, setTitleError] = useState('')
-  const [aiEnabled, setAiEnabled] = useModalDraft(draftKey, 'aiEnabled', false)
+  const userId = useSelector((state) => state.auth.user?.id)
+  const premium = useSelector((state) => state.auth.user?.is_premium === true)
+  const [aiEnabled, setAiEnabled] = useState(() => {
+    try {
+      const legacy = Boolean(draftKey && sessionStorage.getItem(draftKey + ':aiEnabled') === 'true')
+      return readTaskAiPreference(localStorage, userId, legacy)
+    } catch { return false }
+  })
   const [includeJournal, setIncludeJournal] = useState(false)
-  const premium = useSelector((state) => Boolean(state.auth.user?.is_premium))
+  const [mobilePane, setMobilePane] = useState('task')
+  const showAi = premium && aiEnabled
+  useEffect(() => {
+    if (premium) {
+      try { writeTaskAiPreference(localStorage, userId, aiEnabled) } catch { /* Storage is optional. */ }
+    }
+  }, [premium, userId, aiEnabled])
+  function toggleAi() {
+    setAiEnabled((enabled) => !enabled)
+    setIncludeJournal(false)
+    setMobilePane('task')
+  }
+  const aiTask = useMemo(() => ({ id: task?.id, title, description, plannedDate: date, chunkId, priority, goalId, includeJournal }), [task?.id, title, description, date, chunkId, priority, goalId, includeJournal])
   const draggedStep = useRef(null)
   const titleTooLong = title.length > TASK_TITLE_MAX_LENGTH
   const hasData = task ? Boolean(newChecklistTitle) || JSON.stringify([title, description, chunkId, priority, goalId, checklistItems]) !== JSON.stringify([task.title, task.description || '', String(task.chunkId ?? ''), task.priority || 'medium', String(task.goalId ?? ''), task.checklistItems || []]) : Boolean(title || description || checklistItems.length || newChecklistTitle)
   function requestClose() { if (isSaving) return; if (hasData) setCloseConfirm(true); else onClose() }
   function keepDraft() {
     if (onKeepDraft) { onKeepDraft(); return }
-    const values = { title, description, chunkId, priority, goalId, checklistItems, newChecklistTitle, aiEnabled }
+    const values = { title, description, chunkId, priority, goalId, checklistItems, newChecklistTitle }
     onClose()
     if (draftKey) for (const [field, value] of Object.entries(values)) try { sessionStorage.setItem(`${draftKey}:${field}`, JSON.stringify(value)) } catch { /* Storage is optional. */ }
   }
@@ -65,16 +86,38 @@ export default function TaskDialog({ draftKey, chunks, date, task, initialChunkI
   }
 
   return (
-    <><Modal eyebrow={t("A small step")} title={task ? 'Edit task' : 'Add a task'} mascot={<SproutMascot gaze={watching ? -1 : 0} />} onClose={requestClose} rightInset={sidePanel ? 0 : undefined} className={sidePanel ? 'focus-media__drawer w-full! sm:max-w-xl!' : 'max-w-3xl'}
-      titleAside={<button type="button" aria-label={t("Close task form")} disabled={isSaving} onClick={requestClose} className="grid size-9 place-items-center rounded-full hover:bg-[var(--theme-tint)]"><Icon name="close" size={17} /></button>}
+    <><Modal eyebrow={t("A small step")} title={task ? 'Edit task' : 'Add a task'} mascot={<SproutMascot gaze={watching ? -1 : 0} />} onClose={requestClose}
+      className={showAi ? 'h-[min(780px,calc(100dvh-2rem))] max-w-6xl' : 'max-w-3xl'}
+      contentClassName={showAi ? 'flex flex-col overflow-hidden!' : ''}
+      titleAside={<div className="flex flex-wrap items-center justify-end gap-2">
+        {premium ? <button type="button" role="switch" aria-checked={aiEnabled} aria-controls={showAi ? suggestionId : undefined} aria-label={t('Make AI suggest')}
+          onClick={toggleAi} disabled={isSaving} className="flex min-h-10 items-center gap-2 rounded-xl border border-soft bg-[var(--theme-surface)] px-3 py-2 text-xs font-semibold text-[var(--theme-text)] hover:bg-[var(--theme-tint)] disabled:opacity-50">
+          <Icon name="sparkle" size={15} className="text-[var(--primary)]" />{t('AI suggestions')}
+          <span aria-hidden="true" className={`relative h-5 w-9 shrink-0 rounded-full transition-colors motion-reduce:transition-none ${showAi ? 'bg-[var(--primary)]' : 'bg-[var(--theme-track)]'}`}><span className={`absolute start-0.5 top-0.5 size-4 rounded-full bg-[var(--theme-surface)] shadow-sm transition-transform motion-reduce:transition-none ${showAi ? 'translate-x-4 rtl:-translate-x-4' : ''}`} /></span>
+        </button> : <UpgradeButton feature="AI task suggestions" className="min-h-10 border border-soft" />}
+        <button type="button" aria-label={t("Close task form")} disabled={isSaving} onClick={requestClose} className="grid size-9 place-items-center rounded-full hover:bg-[var(--theme-tint)]"><Icon name="close" size={17} /></button>
+      </div>}
       footer={<div className="flex flex-wrap items-center justify-end gap-3">
-        <button type="submit" form={formId} disabled={isSaving} className="inline-flex items-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-[var(--theme-on-primary)] transition-transform hover:-translate-y-0.5 disabled:opacity-60"><Icon name="plus" size={16} />{t(isSaving ? 'Saving…' : task ? 'Save changes' : 'Add to my day')}</button>
+        {showAi && mobilePane === 'ai' && <button type="button" onClick={() => setMobilePane('task')} className="min-h-10 rounded-xl border border-soft px-4 py-2 text-xs font-semibold lg:hidden">{t('Back to task')}</button>}
+        <button type="submit" form={formId} disabled={isSaving} className={`items-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-[var(--theme-on-primary)] transition-transform hover:-translate-y-0.5 disabled:opacity-60 ${showAi && mobilePane === 'ai' ? 'hidden lg:inline-flex' : 'inline-flex'}`}><Icon name="plus" size={16} />{t(isSaving ? 'Saving…' : task ? 'Save changes' : 'Add to my day')}</button>
       </div>}>
-      <form id={formId} onSubmit={submit} className="mt-5" onFocus={(event) => {
+      {showAi && <div className="mt-3 flex shrink-0 gap-1 rounded-xl bg-[var(--theme-tint)] p-1 lg:hidden" role="group" aria-label={t('Task workspace')}>
+        {[['task', 'Task'], ['ai', 'AI suggestions']].map(([key, label]) => <button type="button" key={key} aria-pressed={mobilePane === key} onClick={() => setMobilePane(key)} className={`min-h-10 flex-1 rounded-lg px-3 text-xs font-semibold ${mobilePane === key ? 'bg-[var(--theme-surface)] text-[var(--primary)] shadow-sm' : 'text-muted'}`}>{t(label)}</button>)}
+      </div>}
+      <div dir={showAi ? 'ltr' : undefined} className={showAi ? 'mt-4 grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-hidden lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]' : ''}>
+        {showAi && <aside id={suggestionId} dir={direction} aria-label={t('AI suggestions')} className={`ai-suggestions-panel min-w-0 min-h-0 overflow-y-auto overscroll-contain rounded-2xl border border-soft bg-[var(--theme-tint)] p-3 sm:p-4 ${mobilePane === 'ai' ? 'block' : 'hidden lg:block'}`}>
+          <TaskAiSuggestion task={aiTask} chunks={chunks} isSaving={isSaving} draft panel
+            options={<label className="mt-3 flex items-start gap-2 border-t border-soft pt-2 text-[11px] leading-5 text-[var(--theme-text)]"><input type="checkbox" className="mt-0.5 shrink-0 accent-[var(--primary)]" checked={includeJournal} onChange={(event) => setIncludeJournal(event.target.checked)} />{t('Include recent reflection notes in this AI request')}</label>}
+            onApply={(suggestion) => {
+              if (Object.hasOwn(suggestion, 'chunk_id')) setChunkId(suggestion.chunk_id == null ? '' : String(suggestion.chunk_id))
+              if (Object.hasOwn(suggestion, 'priority')) setPriority(suggestion.priority)
+            }} />
+        </aside>}
+      <form dir={showAi ? direction : undefined} id={formId} onSubmit={submit} className={showAi ? `min-h-0 min-w-0 overflow-y-auto overscroll-contain [scrollbar-width:thin] ps-1 pe-2 ${mobilePane === 'task' ? 'block' : 'hidden lg:block'}` : 'mt-5'} onFocus={(event) => {
         setWatching(event.target.name === 'title' || event.target.tagName === 'TEXTAREA')
       }} onBlur={() => setWatching(false)}>
         {error && <p role="alert" className="text-sm text-[var(--theme-danger)]">{t(error.message)}</p>}
-        <div className={`grid gap-5 ${sidePanel ? '' : 'sm:grid-cols-2'}`}>
+        <div className={`grid gap-5 ${showAi ? '' : 'sm:grid-cols-2'}`}>
           <div className="min-w-0 space-y-4">
           <TextField
           label={t("Task")}
@@ -90,6 +133,21 @@ export default function TaskDialog({ draftKey, chunks, date, task, initialChunkI
           <label className="block text-xs font-semibold text-[var(--theme-text)]">{t("Description")}<span className="font-normal text-muted">{t("(optional)")}</span>
           <textarea dir="auto" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} placeholder={t("Anything that will help you start?")} className="mt-2 w-full resize-y rounded-xl border border-soft bg-[var(--theme-surface)] px-3 py-2.5 text-sm font-normal text-[var(--theme-text)] outline-none focus:border-[var(--theme-control-border)]" />
           </label>
+
+          </div>
+          <div className="min-w-0 space-y-4">
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block text-xs font-semibold text-[var(--theme-text)]">{t("Part of your day")}
+            <Select name="chunk_id" value={chunkId} onChange={(event) => setChunkId(event.target.value)} className="mt-2" aria-invalid={Boolean(error?.errors?.chunk_id)}>
+              <option value="">{t("Unassigned")}</option>{chunks.map((chunk) => <option key={chunk.id} value={chunk.id}>{chunk.displayName ?? chunk.name}</option>)}
+            </Select>
+          </label>
+          <label className="block text-xs font-semibold text-[var(--theme-text)]">{t("Priority")}<Select name="priority" value={priority} onChange={(event) => setPriority(event.target.value)} className="mt-2" aria-invalid={Boolean(error?.errors?.priority)}>
+              <option value="low">{t("Low")}</option><option value="medium">{t("Usual")}</option><option value="high">{t("Important")}</option>
+            </Select>
+          </label>
+        </div>
+        <GoalSelect value={goalId} onChange={(event) => setGoalId(event.target.value)} error={error?.errors?.goal_id?.[0]} />
           <section aria-label={t("Task checklist")} className="rounded-xl border border-soft bg-[var(--theme-surface)] p-3 sm:p-4">
             <h3 className="m-0 text-xs font-semibold text-[var(--theme-text)]">{t("Break this into steps")}<span className="font-normal text-muted">{t("(optional)")}</span></h3>
             <div className="max-h-52 space-y-2 overflow-y-auto pe-1 empty:hidden [&:not(:empty)]:mt-3">
@@ -108,36 +166,11 @@ export default function TaskDialog({ draftKey, chunks, date, task, initialChunkI
               <button type="button" onClick={() => { const value = newChecklistTitle.trim(); if (value) { setChecklistItems((items) => [...items, { title: value, completed: false }]); setNewChecklistTitle('') } }} disabled={!newChecklistTitle.trim() || checklistItems.length >= 50} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-soft px-2.5 text-xs font-medium text-[var(--primary)] disabled:opacity-50"><Icon name="plus" size={13} />{t("Add")}</button>
             </div>
           </section>
-          </div>
-          <div className="min-w-0 space-y-4">
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block text-xs font-semibold text-[var(--theme-text)]">Part of your day
-            <Select name="chunk_id" value={chunkId} onChange={(event) => setChunkId(event.target.value)} className="mt-2" aria-invalid={Boolean(error?.errors?.chunk_id)}>
-              <option value="">{t("Unassigned")}</option>{chunks.map((chunk) => <option key={chunk.id} value={chunk.id}>{chunk.displayName ?? chunk.name}</option>)}
-            </Select>
-          </label>
-          <label className="block text-xs font-semibold text-[var(--theme-text)]">{t("Priority")}<Select name="priority" value={priority} onChange={(event) => setPriority(event.target.value)} className="mt-2" aria-invalid={Boolean(error?.errors?.priority)}>
-              <option value="low">{t("Low")}</option><option value="medium">{t("Usual")}</option><option value="high">{t("Important")}</option>
-            </Select>
-          </label>
-        </div>
-        <GoalSelect value={goalId} onChange={(event) => setGoalId(event.target.value)} error={error?.errors?.goal_id?.[0]} />
-        <label className="flex items-center gap-2 rounded-xl bg-[var(--theme-tint)] p-3 text-xs"><span className="flex-1 font-semibold">♛ Make AI suggest</span><input type="checkbox" role="switch" checked={premium && aiEnabled} disabled={!premium} onChange={(event) => setAiEnabled(event.target.checked)} /></label>
-        {!premium && <UpgradeButton feature="AI task suggestions" />}
-        {premium && aiEnabled && <label className="flex items-start gap-2 text-xs text-muted"><input type="checkbox" checked={includeJournal} onChange={(event) => setIncludeJournal(event.target.checked)} />{t("Include recent reflection notes in this AI request")}</label>}
-        {premium && aiEnabled && <TaskAiSuggestion
-          task={{ id: task?.id, title, description, plannedDate: date, chunkId, priority, goalId, includeJournal }}
-          chunks={chunks}
-          isSaving={isSaving}
-          draft
-          onApply={(suggestion) => {
-            if (Object.hasOwn(suggestion, 'chunk_id')) setChunkId(suggestion.chunk_id == null ? '' : String(suggestion.chunk_id))
-            if (Object.hasOwn(suggestion, 'priority')) setPriority(suggestion.priority)
-          }}
-        />}
+
           </div>
         </div>
       </form>
+      </div>
     </Modal>
     {closeConfirm && <Modal title={t("Close this task?")} mascot={null} className="max-w-md" onClose={() => setCloseConfirm(false)}><p className="mt-3 text-sm">{t("Keep editing, save the form as a draft, or discard your changes.")}</p><div className="mt-5 flex flex-wrap justify-end gap-2"><button type="button" className="focus-room__secondary" onClick={() => setCloseConfirm(false)}>{t("Keep editing")}</button><button type="button" className="focus-room__secondary" onClick={keepDraft}>{t("Keep draft")}</button><button type="button" className="focus-room__primary" onClick={() => { clearModalDraft(draftKey); onClose() }}>{t("Discard")}</button></div></Modal>}
     </>

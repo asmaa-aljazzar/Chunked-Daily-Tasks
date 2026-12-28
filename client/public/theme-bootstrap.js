@@ -1,7 +1,7 @@
 // A theme hint only; authentication and the server's saved preference remain authoritative.
 // Run before first paint on workspace URLs to avoid a default-theme flash on refresh.
 try {
-  const workspace = /^\/(dashboard|day|goals|habits|reflections|settings|focus-room)(\/|$)/.test(location.pathname)
+  const workspace = /^\/(overview|dashboard|day|goals|habits|reflections|settings|focus-room)(\/|$)/.test(location.pathname)
   const hint = workspace && JSON.parse(sessionStorage.getItem('chunked:theme-boot') || 'null')
   if (hint) {
     const colors = ['--primary', '--theme-primary', '--theme-on-primary', '--theme-background', '--theme-surface', '--theme-text', '--theme-accent', '--chunked-scroll-thumb']

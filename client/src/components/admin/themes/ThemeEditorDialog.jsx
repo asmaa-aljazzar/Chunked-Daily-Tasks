@@ -1,3 +1,4 @@
+import Select from '../../ui/Select'
 import AdminDialog, { AdminDialogTitle } from '../AdminDialog'
 
 const colorKeys = ['primary', 'background', 'surface', 'text', 'accent']
@@ -70,7 +71,7 @@ export default function ThemeEditorDialog({
               </div>
               <label className="flex items-center gap-2 text-xs">
                 Who can use it?
-                <select
+                <Select
                   value={accessScope}
                   onChange={(event) => setAccessScope(event.target.value)}
                   disabled={isCreating}
@@ -83,7 +84,7 @@ export default function ThemeEditorDialog({
                       {plan.name}{plan.is_active ? '' : ' (inactive)'}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </div>
           </div>

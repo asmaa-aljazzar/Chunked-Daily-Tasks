@@ -22,3 +22,44 @@
 }
 .chunked-wordmark.chunked-auth__brand { gap: calc(var(--wordmark-size, 40px) * .035); letter-spacing: normal; text-transform: none; }
 .chunked-wordmark:focus-visible { outline: 2px solid var(--primary, #284d40); outline-offset: 5px; border-radius: .4rem; }
+/* A single quiet membership detail in the signed-in navigation. */
+.chunked-wordmark--premium {
+  position: relative;
+  --premium-glint: color-mix(in srgb, var(--theme-accent, #e4a66b) 55%, var(--brand-ink));
+  --premium-crown: color-mix(in srgb, var(--brand-ink) 55%, var(--theme-accent, #e4a66b));
+}
+.chunked-wordmark__crown {
+  position: absolute;
+  inset-inline-end: calc(var(--wordmark-size) * .15);
+  inset-block-start: calc(var(--wordmark-size) * -.25);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--premium-crown);
+  pointer-events: none;
+  transform: rotate(-9deg);
+  animation: chunked-premium-float 5s ease-in-out infinite;
+}
+.chunked-wordmark__crown svg { width: calc(var(--wordmark-size) * .41); height: calc(var(--wordmark-size) * .41); }
+@supports (background-clip: text) {
+  .chunked-wordmark--premium .chunked-wordmark__letters {
+    background-image: linear-gradient(110deg, var(--brand-ink) 40%, var(--premium-glint) 49%, var(--brand-ink) 58%);
+    background-size: 250% 100%;
+    background-position: 100% 50%;
+    background-clip: text;
+    color: transparent;
+    animation: chunked-premium-shimmer 10s ease-in-out infinite;
+  }
+}
+@keyframes chunked-premium-float {
+  0%, 100% { transform: translateY(0) rotate(-9deg); }
+  50% { transform: translateY(-2px) rotate(3deg); }
+}
+@keyframes chunked-premium-shimmer {
+  0%, 68% { background-position: 100% 50%; }
+  90%, 100% { background-position: 0% 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chunked-wordmark--premium .chunked-wordmark__letters { animation: none; background: none; color: var(--brand-ink); }
+  .chunked-wordmark__crown { animation: none; }
+}

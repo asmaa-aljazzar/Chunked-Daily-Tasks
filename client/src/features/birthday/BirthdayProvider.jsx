@@ -1,3 +1,4 @@
+import Select from '../../components/ui/Select'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import api from '../../api'
 import Modal from '../../components/ui/Modal'
@@ -21,20 +22,20 @@ function BirthdayForm({ birthday, busy, onSave, children }) {
   }}>
     <div className="flex flex-wrap gap-3">
       <label className="grid gap-1 text-sm">Month
-        <select required className={secondary} value={month} onChange={(event) => {
+        <Select required className={secondary} value={month} onChange={(event) => {
           const next = event.target.value
           if (Number(day) > new Date(Date.UTC(2000, Number(next), 0)).getUTCDate()) setDay('')
           setMonth(next)
         }}>
           <option value="">Choose month</option>
           {months.map((name, index) => <option key={name} value={twoDigits(index + 1)}>{name}</option>)}
-        </select>
+        </Select>
       </label>
       <label className="grid gap-1 text-sm">Day
-        <select required className={secondary} value={day} onChange={(event) => setDay(event.target.value)}>
+        <Select required className={secondary} value={day} onChange={(event) => setDay(event.target.value)}>
           <option value="">Choose day</option>
           {Array.from({ length: days }, (_, index) => <option key={index + 1} value={twoDigits(index + 1)}>{index + 1}</option>)}
-        </select>
+        </Select>
       </label>
     </div>
     <div className="flex flex-wrap gap-2">

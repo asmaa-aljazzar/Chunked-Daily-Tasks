@@ -25,6 +25,7 @@ import PersistentFocusSession from '../../features/focus/PersistentFocusSession'
 import { FocusDestinationContext } from '../../features/focus/FocusSessionContext'
 import { resolveThemePalette } from '../../components/user/themePalettes'
 import UpgradeProvider from '../../features/billing/UpgradeProvider'
+import { isPremiumMember } from '../../features/billing/premiumPresentation'
 import SiteFooter from '../../components/user/SiteFooter'
 import { useI18n } from '../../features/locale/useI18n'
 import { rememberBootTheme } from '../../features/theme/themeBoot'
@@ -80,6 +81,7 @@ function UserWorkspace({ status, user }) {
   const horizontal = navPosition === 'top' || bottom
   const right = navPosition === 'right'
   const colors = resolveThemePalette(activeTheme, themeMode)
+  const premium = isPremiumMember(user)
 
   useLayoutEffect(() => {
     if (!user?.email_verified_at) return
@@ -262,7 +264,7 @@ function UserWorkspace({ status, user }) {
         onKeyDown={(event) => { if (collapsed && event.key === 'Escape') { setEdgeOpen(false); requestAnimationFrame(() => collapsedButton.current?.focus()) } }}
         className={`sidebar user-navigation-surface hidden flex-col gap-5 border-soft px-4 pb-4 pt-5 md:flex ${right ? 'order-last border-s' : 'border-e'} ${collapsed ? 'sidebar-overlay' : ''}`}>
         <header dir={right ? 'rtl' : 'ltr'} className="flex shrink-0 items-center justify-between gap-2 px-1">
-          <Wordmark size={33} />
+          <Wordmark size={33} premium={premium} />
           <button type="button" ref={sidebarButton} aria-label={collapsed ? 'Keep sidebar open' : 'Close sidebar'}
             title={collapsed ? 'Keep sidebar open' : 'Close sidebar'} onClick={toggleSidebar}
             className="grid size-9 shrink-0 place-items-center rounded-lg border border-soft text-[var(--theme-text)] hover:bg-current/5"><Icon name="sidebar" size={19} /></button>
@@ -283,7 +285,7 @@ function UserWorkspace({ status, user }) {
       <div className={`user-workspace min-w-0 flex-1 ${bottom ? 'md:pb-[72px]' : ''}`}>
         {horizontal && <header className={`user-navigation-surface hidden h-[72px] shrink-0 items-center justify-between gap-2 border-soft px-4 md:flex lg:gap-4 lg:px-8 ${bottom ? 'fixed inset-x-0 bottom-0 z-40 border-t' : 'border-b'}`}>
           <div className="flex shrink-0 items-center gap-1">
-            <Wordmark />
+            <Wordmark premium={premium} />
             <NavigationGrip position={navPosition} onDock={setNavPosition} />
           </div>
           <UserNavigation horizontal />
@@ -297,7 +299,7 @@ function UserWorkspace({ status, user }) {
           <button type="button" onClick={() => setMobileOpen((open) => !open)} className="rounded-xl p-2 text-[var(--theme-text)]" aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}>
             <Icon name={mobileOpen ? 'close' : 'menu'} size={19} />
           </button>
-          <Wordmark />
+          <Wordmark premium={premium} />
           <div className="flex items-center gap-2">
             <ActivityStreak activity={activity} compact pulseKey={streakPulseKey} />
             {languageIndicator}
@@ -306,7 +308,7 @@ function UserWorkspace({ status, user }) {
         </header>
 
         {mobileOpen && <div className="user-navigation-surface fixed inset-0 z-40 overflow-y-auto p-6 text-[var(--theme-text)] md:hidden">
-          <div className="flex items-center justify-between"><Wordmark /><button type="button" onClick={() => setMobileOpen(false)} className="rounded-lg p-2 text-muted hover:bg-[var(--theme-tint)]" aria-label="Close navigation"><Icon name="close" /></button></div>
+          <div className="flex items-center justify-between"><Wordmark premium={premium} /><button type="button" onClick={() => setMobileOpen(false)} className="rounded-lg p-2 text-muted hover:bg-[var(--theme-tint)]" aria-label="Close navigation"><Icon name="close" /></button></div>
           <div className="mt-12"><UserNavigation onNavigate={() => setMobileOpen(false)} /></div>
           <p className="mt-10 max-w-xs text-sm leading-6 text-muted">Your day is a guide, not a scorecard. Plans can change.</p>
         </div>}

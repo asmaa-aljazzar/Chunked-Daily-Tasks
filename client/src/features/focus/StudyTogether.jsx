@@ -23,6 +23,7 @@ function feedback(failure, fallback) {
 export default function StudyTogether({ settings, onClose }) {
   const { t } = useI18n()
   const userId = useSelector((state) => state.auth.user?.id)
+  const premiumMember = useSelector((state) => state.auth.user?.is_premium === true)
   const draftKey = modalDraftKey(userId, 'study-entry')
   const navigate = useNavigate()
   const [mode, setMode] = useModalDraft(draftKey, 'mode', null)
@@ -120,7 +121,7 @@ export default function StudyTogether({ settings, onClose }) {
     {mode === 'create' && <section className="mt-5" aria-label="Create a study room">
       {!capabilities ? <p role="status" className="text-sm text-muted">{configError || 'Loading your room allowances…'}{configError && <button type="button" onClick={() => setConfigRetry((value) => value + 1)} className="ml-2 underline">{t("Retry")}</button>}</p>
         : !canCreate ? <div className="rounded-xl bg-[var(--theme-tint)] p-3 text-sm">
-          <p className="mt-0 font-medium">Room creation is a paid feature.</p><UpgradeButton feature="Create study rooms" /><p className="text-xs text-muted">Joining rooms is free. Compare the current hosting plans below.</p>
+          <p className="mt-0 font-medium">{t(premiumMember ? 'Room creation is not included in your current plan.' : 'Room creation is a paid feature.')}</p><UpgradeButton feature="Create study rooms" featureUnavailable /><p className="text-xs text-muted">Joining rooms is free. Compare the current hosting plans below.</p>
           <ul className="m-0 grid gap-2 p-0">{capabilities.available_plans?.filter((plan) => plan.room_creation).map((plan) => <li key={plan.name} className="flex items-center justify-between gap-3 rounded-lg border border-soft p-3"><div><strong className="block text-sm">{plan.name}</strong><span className="text-xs text-muted">Up to {plan.max_members} participants</span></div><span className="text-xs">{plan.price} {plan.currency}/{plan.billing_interval}</span></li>)}</ul>
           {!capabilities.available_plans?.some((plan) => plan.room_creation) && <p className="text-xs text-muted">Paid plans are not available yet.</p>}
         </div>

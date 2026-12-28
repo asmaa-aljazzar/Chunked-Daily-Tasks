@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { useState } from "react";
 import PasswordInput from '../../components/auth/PasswordInput'
 
@@ -46,6 +47,7 @@ export default function Login({ submitAuth, isSubmitting, emailMascot }) {
           error={errors.password?.[0]}
         />
 
+        <div className="text-end"><Link to="/forgot-password" className="text-xs font-semibold underline">Forgot password?</Link></div>
         {errors.form && <p role="alert" className="text-sm text-red-600">{errors.form}</p>}
         <button
           type="submit"

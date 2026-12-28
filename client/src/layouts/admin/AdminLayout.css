@@ -37,59 +37,15 @@
   outline-offset: -2px;
 }
 
-.chunked-admin select {
-  border-radius: 0.75rem;
-  border: 1px solid var(--admin-line);
-  background-color: var(--admin-canvas);
-  color: var(--admin-text);
+.chunked-admin {
+  --select-border: var(--admin-line);
+  --select-surface: var(--admin-surface);
+  --select-text: var(--admin-text);
+  --select-accent: var(--admin-gold);
+  --select-focus: var(--admin-gold);
+  --select-hover: var(--admin-canvas);
+  --select-selected: color-mix(in srgb, var(--admin-gold) 22%, var(--admin-surface));
 }
-
-@supports (appearance: base-select) and selector(::picker(select)) {
-
-  .chunked-admin select,
-  .chunked-admin select::picker(select) {
-    appearance: base-select;
-  }
-
-  .chunked-admin select::picker(select) {
-    border: 1px solid var(--admin-line);
-    border-radius: 0.75rem;
-    background-color: var(--admin-surface);
-    color: var(--admin-text);
-    padding: 0.25rem;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
-  }
-
-  .chunked-admin select option {
-    border-radius: 0.5rem;
-    padding: 0.5rem 0.75rem;
-  }
-
-  .chunked-admin select option:is(:hover, :focus-visible) {
-    background-color: var(--admin-canvas);
-  }
-
-  .chunked-admin select option:checked {
-    background-color: color-mix(in srgb,
-        var(--admin-gold) 20%,
-        var(--admin-surface));
-    font-weight: 600;
-  }
-
-  .chunked-admin select {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-
-  .chunked-admin select::picker-icon {
-    flex-shrink: 0;
-    margin-inline-start: auto;
-    color: var(--admin-muted);
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
 
   .chunked-admin tbody>tr,

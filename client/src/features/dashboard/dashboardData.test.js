@@ -1,7 +1,49 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { dashboardClock, dashboardTasks, nextTasks, currentDashboardChunk, todayHabits, goalProgress, dashboardGoals } from './dashboardData.js'
+import { dashboardClock, dashboardTasks, nextTasks, currentDashboardChunk, todayHabits, goalProgress, dashboardGoals, focusAxis, focusDateLabel, focusDuration, dashboardReadStates, focusYears } from './dashboardData.js'
 import { translate } from '../locale/translate.js'
+
+test('empty responses stay loaded during refresh, while initial data is pending', () => {
+  const today = '2026-12-28'
+  const day = { tasksByDate: {}, initialized: false, tasksStatus: 'idle' }
+  const goals = { items: [], status: 'idle', fetchedAt: null }
+  const habits = { month: null, week: null }
+  const first = dashboardReadStates(day, goals, habits, today)
+  assert.equal(first.loadingTasks, true)
+  assert.equal(first.loadingRhythm, true)
+  assert.equal(first.loadingGoals, true)
+  assert.equal(first.loadingHabits, true)
+  const ready = dashboardReadStates({ ...day, initialized: true, tasksByDate: { [today]: { tasks: [] } } }, { ...goals, status: 'loading', fetchedAt: 1 }, { month: '2026-12', week: null }, today)
+  assert.equal(ready.loadingTasks, false)
+  assert.equal(ready.loadingRhythm, false)
+  assert.equal(ready.loadingGoals, false)
+  assert.equal(ready.loadingHabits, false)
+})
+test('only current-range data or errors appear in Overview cards', () => {
+  const today = '2026-12-28'
+  const day = { tasksByDate: {}, initialized: true, loadedDate: '2026-12-27', tasksStatus: 'failed', error: 'old error' }
+  const goals = { items: [], status: 'error', error: { message: 'failed' }, fetchedAt: null }
+  const habits = { month: '2026-12', week: '2026-12-21', requestedRange: '2026-12-21', error: 'wrong week' }
+  const pending = dashboardReadStates(day, goals, habits, today)
+  assert.equal(pending.loadingTasks, true)
+  assert.equal(pending.tasksError, null)
+  assert.equal(pending.loadingHabits, true)
+  assert.equal(pending.habitsError, null)
+  assert.equal(pending.loadingGoals, false)
+  assert.deepEqual(pending.goalsError, goals.error)
+  const failed = dashboardReadStates({ ...day, loadedDate: today }, goals, { ...habits, requestedRange: '2026-12' }, today)
+  assert.equal(failed.loadingTasks, false)
+  assert.equal(failed.loadingHabits, false)
+  assert.equal(failed.tasksError, 'old error')
+  assert.equal(failed.habitsError, 'wrong week')
+})
+
+test('focus year choices start at membership, not a fixed four-year lookback', () => {
+  assert.deepEqual(focusYears(2026, 2026), [2026])
+  assert.deepEqual(focusYears(2023, 2026), [2026, 2025, 2024, 2023])
+  assert.deepEqual(focusYears(null, 2026), [2026])
+  assert.deepEqual(focusYears(2028, 2026), [2026])
+})
 
 test('dashboard dates use the saved timezone across midnight and recover invalid zones', () => {
   const now = new Date('2026-12-31T22:30:00Z')
@@ -51,4 +93,17 @@ test('dashboard Arabic interpolates names and counts while English remains reada
   assert.equal(translate('ar', 'Good morning, {name}', { name: 'Asma' }), 'صباح الخير، Asma')
   assert.equal(translate('ar', '{done} of {total} done', { done: 2, total: 3 }), 'أُنجزت ٢ من ٣')
   assert.equal(translate('en', 'Good morning, {name}', { name: 'Asma' }), 'Good morning, Asma')
+})
+
+test('focus chart scales to recorded time and provides four clean intervals', () => {
+  const empty = focusAxis([])
+  assert.equal(empty.maximum, 1200)
+  assert.deepEqual(empty.ticks, [0, 300, 600, 900, 1200])
+  const busy = focusAxis([0, 4560, 9850])
+  assert.ok(busy.maximum >= 9850)
+  assert.equal(busy.ticks.length, 5)
+  assert.ok(busy.ticks.every((tick, i) => tick === i * busy.ticks[1]))
+  assert.ok(focusAxis([360000], 'year').maximum >= 360000)
+  assert.equal(focusDateLabel('2026-12-31', 'en', { month: 'short', day: 'numeric' }), 'Dec 31')
+  assert.equal(focusDuration(30), '30 sec')
 })

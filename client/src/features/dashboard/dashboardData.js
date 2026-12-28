@@ -1,5 +1,26 @@
 import { chunkAtTime } from '../day/chunkTimes.js'
-import { habitOccurs, habitProgress } from '../habits/habitTracking.js'
+import { habitOccurs, habitProgress, weekStart } from '../habits/habitTracking.js'
+
+// An empty successful response is data, not a loading state. Do not show
+// an error or completions from a different day/week while its replacement loads.
+export function dashboardReadStates(day, goals, habits, today) {
+  const month = today.slice(0, 7)
+  const dayReady = Boolean(day.tasksByDate[today])
+  const tasksError = !dayReady && day.loadedDate === today && day.tasksStatus === 'failed' ? day.error : null
+  const habitsReady = habits.week ? habits.week === weekStart(today) : habits.month === month
+  const habitsError = !habitsReady && habits.requestedRange === month ? habits.error : null
+  const goalsReady = goals.fetchedAt != null || goals.items.length > 0
+  return {
+    loadingTasks: !dayReady && !tasksError,
+    loadingRhythm: !day.initialized && !tasksError,
+    tasksError,
+    habitsReady,
+    loadingHabits: !habitsReady && !habitsError,
+    habitsError,
+    loadingGoals: !goalsReady && goals.status !== 'error',
+    goalsError: !goalsReady && goals.status === 'error' ? goals.error : null,
+  }
+}
 
 export function dashboardClock(now, timezone = 'Asia/Amman') {
   let formatter
@@ -52,10 +73,29 @@ export function dashboardGoals(goals, tasks) {
     .sort((a, b) => Number(relevant.has(b.id)) - Number(relevant.has(a.id)) || String(b.updated_at ?? '').localeCompare(String(a.updated_at ?? '')) || b.id - a.id)
 }
 
+export function focusYears(firstYear, currentYear) {
+  const start = Number.isInteger(firstYear) && firstYear >= 1900 ? Math.min(firstYear, currentYear) : currentYear
+  return Array.from({ length: currentYear - start + 1 }, (_, i) => currentYear - i)
+}
+
 export function focusDuration(seconds, language = 'en') {
   const locale = language === 'ar' ? 'ar-JO' : 'en'
-  const minutes = Math.floor(Math.max(0, Number(seconds) || 0) / 60)
+  const duration = Math.max(0, Number(seconds) || 0)
+  const minutes = Math.floor(duration / 60)
   const format = (value, unit) => new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'short' }).format(value)
+  if (duration > 0 && duration < 60) return format(Math.floor(duration), 'second')
   if (minutes < 60) return format(minutes, 'minute')
   return [format(Math.floor(minutes / 60), 'hour'), minutes % 60 ? format(minutes % 60, 'minute') : null].filter(Boolean).join(' ')
+}
+
+export function focusDateLabel(date, locale, options) {
+  return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(new Date(date + 'T12:00:00Z'))
+}
+
+export function focusAxis(values, period = 'week') {
+  const highest = Math.max(period === 'year' ? 4 * 3600 : 20 * 60, ...values.map((value) => Math.max(0, Number(value) || 0)))
+  const required = highest / 4
+  const choices = [1, 2, 5, 10, 15, 30, 60, 120, 180, 300, 600, 1200, 1800, 3600, 7200, 14400, 28800].map((minutes) => minutes * 60)
+  const step = choices.find((seconds) => seconds >= required) ?? Math.ceil(required / 3600) * 3600
+  return { maximum: step * 4, ticks: Array.from({ length: 5 }, (_, index) => index * step) }
 }

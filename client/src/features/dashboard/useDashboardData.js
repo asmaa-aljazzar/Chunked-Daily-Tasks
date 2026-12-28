@@ -7,7 +7,7 @@ import { fetchGoals } from '../goals/goalsSlice'
 import { fetchHabits } from '../habits/habitsSlice'
 import { syncFocusHistory } from '../focus/focusHistory'
 import { useI18n } from '../locale/useI18n'
-import { currentDashboardChunk, dashboardClock, dashboardGoals, dashboardTasks, todayHabits } from './dashboardData'
+import { currentDashboardChunk, dashboardClock, dashboardGoals, dashboardTasks, todayHabits, dashboardReadStates } from './dashboardData'
 
 const empty = []
 export default function useDashboardData() {
@@ -19,7 +19,16 @@ export default function useDashboardData() {
   const habits = useSelector((state) => state.habits)
   const [now, setNow] = useState(() => new Date())
   const { today, minute, hour } = dashboardClock(now, user?.timezone)
-  const [focus, setFocus] = useState(null)
+  const [focusByKey, setFocusByKey] = useState({})
+  const [period, setPeriod] = useState('week')
+  const [chosenYear, setChosenYear] = useState(null)
+  const [chosenMonth, setChosenMonth] = useState(null)
+  const [firstYear, setFirstYear] = useState(null)
+  const currentYear = Number(today.slice(0, 4))
+  const currentMonth = Number(today.slice(5, 7))
+  const year = Math.max(firstYear ?? currentYear, Math.min(chosenYear ?? currentYear, currentYear))
+  const month = Math.min(chosenMonth ?? currentMonth, year === currentYear ? currentMonth : 12)
+  const focusKey = [user.id, today, period, period === 'week' ? '' : year, period === 'month' ? month : ''].join(':')
   const [focusAttempt, setFocusAttempt] = useState(0)
   useEffect(() => {
     const tick = () => setNow(new Date())
@@ -27,25 +36,44 @@ export default function useDashboardData() {
     document.addEventListener('visibilitychange', tick)
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', tick) }
   }, [])
+  // Goals and habits belong to the shared Redux store. Let accepted reads finish
+  // even if this page unmounts (including React StrictMode's effect replay).
+  const dayWriting = day.mutationStatus === 'loading'
+  const habitsWriting = Boolean(habits.pending || Object.keys(habits.checkIns).length)
   useEffect(() => {
-    const requests = [dispatch(fetchDay(today)), dispatch(fetchGoals()), dispatch(fetchHabits(today.slice(0, 7)))]
-    return () => requests.forEach((request) => request.abort())
-  }, [dispatch, today, user?.id])
+    if (dayWriting) return
+    const request = dispatch(fetchDay(today))
+    return () => request.abort()
+  }, [dispatch, today, user.id, dayWriting])
+  useEffect(() => { dispatch(fetchGoals()) }, [dispatch, user.id])
+  useEffect(() => {
+    if (!habitsWriting) dispatch(fetchHabits(today.slice(0, 7)))
+  }, [dispatch, today, user.id, habitsWriting])
+  useEffect(() => { syncFocusHistory(user.id).catch(() => {}) }, [user.id])
   useEffect(() => {
     const request = new AbortController()
     async function load() {
-      await syncFocusHistory(user.id).catch(() => {})
-      if (request.signal.aborted) return
       try {
-        const { data } = await api.get('/api/focus-history', { params: { daily: 1 }, signal: request.signal, timeout: 10000 })
-        if (!request.signal.aborted) setFocus({ date: today, data })
-      } catch { if (!request.signal.aborted) setFocus({ date: today, error: true }) }
+        const { data } = await api.get('/api/focus-history', { params: { period, year, month }, signal: request.signal, timeout: 10000 })
+        if (!request.signal.aborted) {
+          setFirstYear(data.first_year)
+          setFocusByKey((previous) => Object.fromEntries([...Object.entries(previous).filter(([key]) => key !== focusKey).slice(-7), [focusKey, { data }]]))
+        }
+      } catch {
+        if (!request.signal.aborted) setFocusByKey((previous) => ({ ...previous, [focusKey]: { ...previous[focusKey], error: true } }))
+      }
     }
     load()
     return () => request.abort()
-  }, [user.id, today, focusAttempt])
+  }, [focusKey, focusAttempt, period, year, month])
   useEffect(() => {
-    const refresh = (event) => { if (event.type === 'visibilitychange' ? !document.hidden : event.detail?.userId === user.id) setFocusAttempt((attempt) => attempt + 1) }
+    const refresh = (event) => {
+      if (event.type === 'visibilitychange') {
+        if (document.hidden) return
+        syncFocusHistory(user.id).catch(() => {})
+      } else if (event.detail?.userId !== user.id) return
+      setFocusAttempt((attempt) => attempt + 1)
+    }
     window.addEventListener('chunked:focus-history-synced', refresh)
     document.addEventListener('visibilitychange', refresh)
     return () => { window.removeEventListener('chunked:focus-history-synced', refresh); document.removeEventListener('visibilitychange', refresh) }
@@ -55,16 +83,16 @@ export default function useDashboardData() {
   const rhythm = day.activeDayStructure
   const chunks = (rhythm?.chunks ?? empty).map((chunk) => ({ ...chunk, displayName: chunkLabel(rhythm, chunk, t) }))
   const current = currentDashboardChunk(chunks, minute)
-  const scheduledHabits = habits.month === today.slice(0, 7) ? todayHabits(habits.items, today, habits.checkIns) : empty
+  const reads = dashboardReadStates(day, goals, habits, today)
+  const scheduledHabits = reads.habitsReady ? todayHabits(habits.items, today, habits.checkIns) : empty
   return { user, today, now, hour, tasks, rhythm, chunks, ...current,
     overdueCount: day.overdueDate === today ? day.overdueTasks.length : 0,
     habits: scheduledHabits, goals: dashboardGoals(goals.items, tasks),
-    loadingTasks: !day.tasksByDate[today] && day.tasksStatus !== 'failed',
-    tasksError: day.tasksStatus === 'failed' ? day.error : null,
-    loadingHabits: habits.month !== today.slice(0, 7) && !habits.error,
-    habitsError: habits.error, loadingGoals: (goals.status === 'loading' || goals.status === 'idle') && !goals.items.length, goalsError: goals.error,
-    focus: focus?.date === today ? focus : null, focusAttempt,
-    retryTasks: () => dispatch(fetchDay(today)), retryHabits: () => dispatch(fetchHabits(today.slice(0, 7))), retryGoals: () => dispatch(fetchGoals()), retryFocus: () => { setFocus(null); setFocusAttempt((attempt) => attempt + 1) },
+    ...reads,
+    focus: focusByKey[focusKey] ?? null, focusAttempt,
+    focusFilter: { period, year, month, firstYear: firstYear ?? currentYear, currentYear, currentMonth },
+    setFocusPeriod: setPeriod, setFocusYear: setChosenYear, setFocusMonth: setChosenMonth,
+    retryTasks: () => dispatch(fetchDay(today)), retryHabits: () => dispatch(fetchHabits(today.slice(0, 7))), retryGoals: () => dispatch(fetchGoals()), retryFocus: () => { setFocusByKey((previous) => { const next = { ...previous }; delete next[focusKey]; return next }); setFocusAttempt((attempt) => attempt + 1) },
     mutationBusy: day.mutationStatus === 'loading', mutationError: day.mutationError,
   }
 }

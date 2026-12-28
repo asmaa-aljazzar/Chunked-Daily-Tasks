@@ -1,3 +1,4 @@
+import Select from '../../components/ui/Select'
 import { useState } from 'react'
 import { DecorationAmbient, DecorationFrame, useDecoration } from './DecorationProvider'
 
@@ -14,20 +15,20 @@ export function DecorationEditor({ value, onChange, onSave, onCancel, busy, admi
     </div>
     <label>Name<input required minLength={2} maxLength={60} value={value.name} onChange={(event) => onChange({ ...value, name: event.target.value })} placeholder="My starry evening" /></label>
     <div className="decoration-editor__row">
-      <label>Moving element<select value={value.motif} onChange={(event) => onChange({ ...value, motif: event.target.value })}>
+      <label>Moving element<Select value={value.motif} onChange={(event) => onChange({ ...value, motif: event.target.value })}>
         {Object.entries(motifs).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-      </select></label>
-      <label>Profile & camera frame<select value={value.frame} onChange={(event) => onChange({ ...value, frame: event.target.value })}>
+      </Select></label>
+      <label>Profile & camera frame<Select value={value.frame} onChange={(event) => onChange({ ...value, frame: event.target.value })}>
         {Object.entries(frames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-      </select></label>
+      </Select></label>
     </div>
     <div className="decoration-editor__row decoration-editor__colors">
       <label>First color<input type="color" value={value.primary_color} onChange={(event) => onChange({ ...value, primary_color: event.target.value })} /></label>
       <label>Second color<input type="color" value={value.secondary_color} onChange={(event) => onChange({ ...value, secondary_color: event.target.value })} /></label>
     </div>
-    {admin && <div className="decoration-editor__row"><label>Season<select value={value.season || ''} onChange={(event) => onChange({ ...value, season: event.target.value || null })}>
+    {admin && <div className="decoration-editor__row"><label>Season<Select value={value.season || ''} onChange={(event) => onChange({ ...value, season: event.target.value || null })}>
       <option value="">Any time</option>{['winter', 'spring', 'summer', 'autumn', 'birthday', 'custom'].map((item) => <option key={item} value={item}>{item === 'custom' ? 'Scheduled dates' : item}</option>)}
-    </select></label><label className="decoration-editor__check"><input type="checkbox" checked={value.is_active !== false} onChange={(event) => onChange({ ...value, is_active: event.target.checked })} /> Available</label></div>}
+    </Select></label><label className="decoration-editor__check"><input type="checkbox" checked={value.is_active !== false} onChange={(event) => onChange({ ...value, is_active: event.target.checked })} /> Available</label></div>}
     {admin && value.season === 'custom' && <div className="decoration-editor__row"><label>Starts<input required type="date" value={value.starts_on || ''} onChange={(event) => onChange({ ...value, starts_on: event.target.value })} /></label><label>Ends<input required type="date" min={value.starts_on || undefined} value={value.ends_on || ''} onChange={(event) => onChange({ ...value, ends_on: event.target.value })} /></label></div>}
     <div className="decoration-editor__actions"><button type="button" onClick={onCancel}>Cancel</button><button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save decoration'}</button></div>
   </form>
@@ -51,9 +52,9 @@ export default function DecorationSettings() {
     <div className="decoration-settings__heading"><div><h2>Decorations</h2><p>Make the quiet spaces feel like yours.</p></div><span className="decoration-settings__symbol" aria-hidden="true">✦</span></div>
     <div className="decoration-settings__controls"><div role="group" aria-label="Decoration choice">
       {Object.entries({ auto: 'Seasonal', manual: 'My choice', off: 'Off' }).map(([key, label]) => <button type="button" key={key} aria-pressed={state.mode === key} disabled={busy} onClick={() => setPreference({ mode: key })}>{label}</button>)}
-    </div><label>Movement<select value={state.motion} disabled={busy} onChange={(event) => setPreference({ motion: event.target.value })}>
+    </div><label>Movement<Select value={state.motion} disabled={busy} onChange={(event) => setPreference({ motion: event.target.value })}>
       <option value="off">Still</option><option value="subtle">Subtle</option><option value="full">Full</option>
-    </select></label></div>
+    </Select></label></div>
     <p className="decoration-settings__hint">Seasonal follows the time of year. Birthday mode adds its celebration on your birthday. Your profile and Study Together camera can use the matching frame.</p>
     {error && <p role="alert" className="decoration-settings__error">{error}</p>}
     <div className="decoration-settings__grid">{[...state.presets, ...state.custom].map((item) => <DecorationCard key={item.id} item={item} busy={busy} selected={state.mode === 'manual' && state.selected_id === item.id}

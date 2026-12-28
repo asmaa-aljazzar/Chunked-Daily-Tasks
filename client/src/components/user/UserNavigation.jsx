@@ -6,7 +6,7 @@ import { sessionReviewMode } from '../../features/focus/sessionReview'
 import { useI18n } from '../../features/locale/useI18n'
 
 const navigation = [
-  { label: 'Dashboard', icon: 'home', href: '/dashboard' },
+  { label: 'Overview', icon: 'home', href: '/overview' },
   { label: 'Day', icon: 'compass', href: '/day' },
   { label: 'Goals', icon: 'goals', href: '/goals' },
   { label: 'Habits', icon: 'repeat', href: '/habits' },

@@ -262,3 +262,27 @@
     transition: none;
   }
 }
+
+/* Authentication and public pages share one explicit light/dark preference. */
+.chunked-auth[data-public-theme] {
+  --ink: var(--public-text);
+  --forest: var(--public-panel);
+  --cream: var(--public-background);
+  --paper: var(--public-surface);
+  --sage: var(--public-sage);
+  --line: var(--public-border);
+  --theme-background: var(--public-background);
+  --theme-surface: var(--public-surface);
+  --theme-text: var(--public-text);
+  --theme-tint: color-mix(in srgb, var(--primary) 10%, var(--paper));
+  --theme-tint-strong: color-mix(in srgb, var(--primary) 20%, var(--paper));
+  --theme-track: var(--line);
+  --theme-on-primary: var(--public-primary-ink);
+  color-scheme: inherit;
+}
+.chunked-auth[data-public-theme] .chunked-auth__panel { background: var(--public-panel); color: var(--public-panel-text); }
+.chunked-auth[data-public-theme] .chunked-auth__panel a { color: var(--public-panel-text); }
+.chunked-auth[data-public-theme] .chunked-auth__panel a:hover { color: var(--public-panel); }
+.chunked-auth[data-public-theme] .chunked-auth__submit { background: var(--primary); color: var(--theme-on-primary); }
+.chunked-auth[data-public-theme] .chunked-auth__submit:not(:disabled):is(:hover,:focus-visible) { background: color-mix(in srgb, var(--primary) 85%, var(--ink)); color: var(--theme-on-primary); }
+.chunked-auth[data-public-theme] .text-muted { color: var(--public-muted); }

@@ -65,11 +65,14 @@ export default function Plans() {
 
     const form = event.currentTarget
     const payload = Object.fromEntries(new FormData(form))
+    payload.is_active = payload.is_active === '1'
     payload.features = {
+      ...(payload.ai_daily_requests !== '' ? { ai: { daily_requests: Number(payload.ai_daily_requests) } } : {}),
       rooms: { create: payload.rooms_create === '1', max_participants: Number(payload.rooms_max_participants) },
       camera: { custom_backgrounds: payload.camera_custom_backgrounds === '1' },
         watch: { playlists: payload.watch_playlists === '1', max_videos: Number(payload.watch_max_videos || 50) },
     }
+    delete payload.ai_daily_requests
     delete payload.rooms_create
     delete payload.rooms_max_participants
     delete payload.camera_custom_backgrounds

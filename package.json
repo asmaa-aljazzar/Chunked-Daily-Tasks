@@ -16,8 +16,9 @@
     "media:start": "powershell.exe -NoProfile -File scripts/start-study-media.ps1",
     "media:stop": "powershell.exe -NoProfile -File scripts/stop-study-media.ps1",
     "doctor": "node scripts/chunked.mjs doctor",
+    "stripe:webhook": "powershell.exe -NoProfile -File scripts/stripe-webhook.ps1",
     "test": "npm run test:client && npm run test:server",
-    "test:client": "node --test scripts/chunked.test.mjs client/src/features/focus/voiceActivity.test.js client/src/features/focus/voiceSignaling.test.js client/src/features/focus/media/participantPage.test.js client/src/features/focus/focusSessionPath.test.js client/src/features/focus/timerDock.test.js client/src/features/focus/timerMath.test.js client/src/features/focus/media/devicePreference.test.js client/src/features/theme/themeBootstrap.test.js client/src/features/locale/translate.test.js client/src/features/day/dayReviews.test.js client/src/components/user/pageScroll.test.js client/src/features/dashboard/dashboardData.test.js",
+    "test:client": "node --test scripts/chunked.test.mjs client/src/features/focus/voiceActivity.test.js client/src/features/focus/voiceSignaling.test.js client/src/features/focus/media/participantPage.test.js client/src/features/focus/focusSessionPath.test.js client/src/features/focus/timerDock.test.js client/src/features/focus/timerMath.test.js client/src/features/focus/media/devicePreference.test.js client/src/features/theme/themeBootstrap.test.js client/src/features/locale/translate.test.js client/src/features/day/dayReviews.test.js client/src/components/user/pageScroll.test.js client/src/features/dashboard/dashboardData.test.js client/src/components/ui/selectNavigation.test.js client/src/features/billing/premiumPresentation.test.js client/src/features/day/taskAiPreference.test.js client/src/pages/public/landingSky.test.js client/src/features/day/aiSuggestionSelection.test.js client/src/features/focus/roomChunk.test.js",
     "test:server": "node scripts/chunked.mjs test-server"
   }
 }

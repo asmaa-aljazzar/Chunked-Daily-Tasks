@@ -1,3 +1,4 @@
+import Select from '../../components/ui/Select'
 import { useI18n } from '../locale/useI18n'
 import { useState } from 'react'
 import SidePanel from '../../components/ui/SidePanel'
@@ -30,7 +31,7 @@ export default function RoomBackgroundPanel({ room, selection, busy, action, onC
       catch (failure) { setError(failure.message) }
     }}>
       <label className="grid gap-1 text-xs">Photo, video, or YouTube link<input type="url" required value={link} onChange={(event) => setLink(event.target.value)} className="rounded-lg border border-soft bg-[var(--theme-surface)] p-2 text-sm" placeholder="https://…" /></label>
-      <label className="grid gap-1 text-xs">Direct link type<select className="rounded-lg border border-soft bg-[var(--theme-surface)] p-2 text-sm" value={format} onChange={(event) => setFormat(event.target.value)}><option value="image">Photo</option><option value="video">Video</option></select></label>
+      <label className="grid gap-1 text-xs">Direct link type<Select className="rounded-lg border border-soft bg-[var(--theme-surface)] p-2 text-sm" value={format} onChange={(event) => setFormat(event.target.value)}><option value="image">Photo</option><option value="video">Video</option></Select></label>
       <button className="focus-room__secondary" disabled={busy}>Share background</button>
     </form>
     <label className="mt-5 grid gap-2 text-xs">Upload a photo or video (paid feature)<input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) uploadFile(file); event.target.value = '' }} /></label>

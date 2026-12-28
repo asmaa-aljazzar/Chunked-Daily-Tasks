@@ -61,4 +61,62 @@ class DashboardFocusHistoryTest extends TestCase
         $this->getJson('/api/focus-history?daily=1')->assertUnauthorized();
         $this->actingAs($this->user())->getJson('/api/focus-history?daily=invalid')->assertUnprocessable();
     }
+
+    public function test_overview_year_range_starts_when_the_account_joined_even_without_sessions(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2027-03-15T12:00:00+03:00'));
+        $user = $this->user();
+        $user->forceFill(['created_at' => CarbonImmutable::parse('2025-08-15T12:00:00Z')])->save();
+
+        $this->actingAs($user)->getJson('/api/focus-history?period=week')
+            ->assertOk()->assertJsonPath('first_year', 2025);
+        $this->getJson('/api/focus-history?period=year&year=2025')
+            ->assertOk()->assertJsonPath('total_seconds', 0);
+        $this->getJson('/api/focus-history?period=year&year=2024')->assertUnprocessable();
+
+        FocusHistory::record($user, (string) Str::uuid(), 600, now()->timestamp);
+        $this->getJson('/api/focus-history?period=year&year=2027')
+            ->assertOk()->assertJsonPath('first_year', 2025)->assertJsonPath('total_seconds', 600);
+    }
+
+    public function test_join_year_respects_the_saved_timezone(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2027-03-15T12:00:00+03:00'));
+        $user = $this->user();
+        $user->forceFill(['created_at' => CarbonImmutable::parse('2025-12-31T22:30:00Z')])->save();
+
+        $this->actingAs($user)->getJson('/api/focus-history?period=week')
+            ->assertOk()->assertJsonPath('first_year', 2026);
+    }
+
+    public function test_overview_periods_return_actual_owned_recorded_time_and_zero_buckets(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2027-03-15T12:00:00+03:00'));
+        $user = $this->user();
+        $user->forceFill(['created_at' => CarbonImmutable::parse('2024-01-01')])->save();
+        $other = $this->user();
+        foreach ([['2024-02-29T10:00:00+03:00', 600], ['2026-01-12T10:00:00+03:00', 3600], ['2026-01-12T14:00:00+03:00', 1200], ['2026-12-28T15:00:00+03:00', 1800], ['2027-03-12T10:00:00+03:00', 900]] as [$date, $seconds]) {
+            FocusHistory::record($user, (string) Str::uuid(), $seconds, CarbonImmutable::parse($date)->timestamp);
+        }
+        FocusHistory::record($other, (string) Str::uuid(), 7200, CarbonImmutable::parse('2026-01-12T10:00:00+03:00')->timestamp);
+        $this->actingAs($user)->getJson('/api/focus-history?period=month&year=2026&month=1')
+            ->assertOk()->assertJsonCount(31, 'series')->assertJsonPath('series.0.date', '2026-01-01')
+            ->assertJsonPath('series.0.seconds', 0)->assertJsonPath('series.11.seconds', 4800)
+            ->assertJsonPath('total_seconds', 4800)->assertJsonPath('active_days', 1)
+            ->assertJsonPath('average_seconds', 4800)->assertJsonPath('best_day.date', '2026-01-12')
+            ->assertJsonPath('first_year', 2024);
+        $this->getJson('/api/focus-history?period=month&year=2024&month=2')->assertOk()
+            ->assertJsonCount(29, 'series')->assertJsonPath('series.28.seconds', 600);
+        $this->getJson('/api/focus-history?period=year&year=2026')->assertOk()
+            ->assertJsonCount(12, 'series')->assertJsonPath('series.0.seconds', 4800)
+            ->assertJsonPath('series.11.seconds', 1800)->assertJsonPath('total_seconds', 6600)
+            ->assertJsonPath('active_days', 2)->assertJsonPath('average_seconds', 3300);
+        $this->getJson('/api/focus-history?period=week')->assertOk()
+            ->assertJsonCount(7, 'series')->assertJsonPath('series.0.date', '2027-03-09')
+            ->assertJsonPath('series.3.seconds', 900)->assertJsonPath('total_seconds', 900);
+        $this->getJson('/api/focus-history?period=month&year=2027&month=4')->assertUnprocessable();
+        $this->getJson('/api/focus-history?period=year&year=2028')->assertUnprocessable();
+        $this->getJson('/api/focus-history?period=bad')->assertUnprocessable();
+    }
+
 }

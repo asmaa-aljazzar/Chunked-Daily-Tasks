@@ -8,7 +8,7 @@ import HabitSymbol from './HabitSymbol'
 import { habitColors, habitProgress } from './habitTracking'
 import { saveHabit } from './habitsSlice'
 
-export default function DayHabitRow({ habit, date, editable }) {
+export default function DayHabitRow({ habit, date, editable, compact = false }) {
   const { t, language } = useI18n()
   const number = new Intl.NumberFormat(language === 'ar' ? 'ar-JO' : 'en')
   const dispatch = useDispatch()
@@ -46,7 +46,7 @@ export default function DayHabitRow({ habit, date, editable }) {
   }
 
   const time = habit.planned_time?.slice(0, 5)
-  return <div className="flex h-[var(--task-row-height)] items-start gap-2 rounded-xl px-2.5 py-1.5 hover:bg-current/5" style={habitColors(habit.color)}>
+  return <div className={`flex min-w-0 gap-2 rounded-xl px-2.5 py-1.5 hover:bg-current/5 ${compact ? 'min-h-12 items-center' : 'h-[var(--task-row-height)] items-start'}`} style={habitColors(habit.color)}>
     <HabitSymbol symbol={habit.symbol} title={habit.title} animated={habit.animated} />
     <div className="min-w-0 flex-1">
       <div className="habit-day-name truncate text-xs font-semibold" title={habit.title}>{habit.title}</div>

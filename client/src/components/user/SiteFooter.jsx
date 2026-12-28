@@ -18,7 +18,7 @@ export default function SiteFooter({ publicPage = false, sidebarSide = null, bot
   const groups = [
     { title: publicPage ? 'Get started' : 'Explore Chunked', links: publicPage
       ? [{ to: '/', label: 'Home' }, { to: '/login', label: 'Sign in' }, { to: '/register', label: 'Create account' }]
-      : [{ to: '/dashboard', label: 'Dashboard' }, { to: '/day', label: 'Day' }, { to: '/goals', label: 'Goals' }, { to: '/habits', label: 'Habits' }, { to: '/reflections', label: 'Reflections' }, { to: focusPath, label: 'Focus Room' }] },
+      : [{ to: '/overview', label: 'Overview' }, { to: '/day', label: 'Day' }, { to: '/goals', label: 'Goals' }, { to: '/habits', label: 'Habits' }, { to: '/reflections', label: 'Reflections' }, { to: focusPath, label: 'Focus Room' }] },
     { title: 'Help and contact', links: [
       ...(!publicPage ? [{ to: '/settings', label: 'Settings' }] : []),
       ...(footerLinks.support ? [{ href: footerLinks.support, label: 'Contact us' }] : []),
@@ -36,7 +36,7 @@ export default function SiteFooter({ publicPage = false, sidebarSide = null, bot
     <div className="mx-auto max-w-[1070px]">
       <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
         <div className="col-span-2 min-w-0 sm:col-span-3 lg:col-span-1">
-          <Link to={publicPage ? '/' : '/dashboard'} onClick={navigateToTop} aria-label={t('Chunked home')} className="inline-flex w-fit rounded-md no-underline"><Wordmark size={30} linked={false} /></Link>
+          <Link to={publicPage ? '/' : '/overview'} onClick={navigateToTop} aria-label={t('Chunked home')} className="inline-flex w-fit rounded-md no-underline"><Wordmark size={30} linked={false} /></Link>
           <p className="mb-0 mt-3 max-w-60 text-sm font-medium leading-6 text-[var(--theme-text)]">{t('Make room for what matters.')}</p>
           <p className="mb-0 mt-1 max-w-60 text-xs leading-6 text-muted">{t('One chunk at a time.')}</p>
         </div>

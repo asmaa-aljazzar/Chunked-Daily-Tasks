@@ -1,5 +1,5 @@
 import { useI18n } from '../locale/useI18n'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useDispatch, useSelector, useStore } from 'react-redux'
 import { Link } from 'react-router'
 import Icon from '../../components/ui/Icon'
@@ -35,14 +35,15 @@ export default function FocusDayTasks({ sharing, onShare, sharingBusy = false, o
   const [feedback, setFeedback] = useState('')
   const [shining, setShining] = useState(null)
   const dragged = useRef(null)
-  const focusChunk = choice === 'unassigned' ? null : chunks.find((chunk) => String(chunk.id) === choice) ?? currentChunk
+  const effectiveChoice = choice === 'unassigned' || chunks.some((chunk) => String(chunk.id) === choice) ? choice : ''
+  const focusChunk = effectiveChoice === 'unassigned' ? null : chunks.find((chunk) => String(chunk.id) === effectiveChoice) ?? currentChunk
   const chunkId = focusChunk?.id ?? null
   const list = tasks.filter((task) => (task.chunkId ?? null) === chunkId)
   const selectedIds = sharing?.source === 'day' && sharing.chunk_id === chunkId && Array.isArray(sharing.task_ids) ? sharing.task_ids : []
   const editing = form?.taskId ? tasks.find((task) => task.id === form.taskId) : undefined
   const fieldsKey = `${key}:fields:${form?.taskId || 'new'}`
 
-  useEffect(() => { const request = dispatch(fetchDay(today)); return () => request.abort() }, [dispatch, today])
+
 
   function choose(value) {
     setChoice(value)
@@ -82,7 +83,7 @@ export default function FocusDayTasks({ sharing, onShare, sharingBusy = false, o
 
   return <div className="grid min-w-0 gap-3">
     <div className="focus-room__task-header grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-      <Select aria-label="Choose task chunk" value={choice} onChange={(event) => choose(event.target.value)} className={!choice ? 'focus-room__current-select' : undefined}>
+      <Select aria-label="Choose task chunk" value={effectiveChoice} onChange={(event) => choose(event.target.value)} className={!effectiveChoice ? 'focus-room__current-select' : undefined}>
         <option value="">Follow time{currentChunk ? ` · ${currentChunk.name}` : ''}</option>
         {chunks.map((chunk) => <option key={chunk.id} value={chunk.id}>{chunk.name}</option>)}
         <option value="unassigned">{t("Unassigned")}</option>
@@ -108,6 +109,6 @@ export default function FocusDayTasks({ sharing, onShare, sharingBusy = false, o
       </div>
       {sharing?.shared && <button type="button" className="mt-3 text-sm underline" disabled={sharingBusy} onClick={() => share(false, [])}>{t("Stop sharing my list")}</button>}
     </details>}
-    {form?.open && (!form.taskId || editing) && <TaskDialog key={fieldsKey} sidePanel draftKey={fieldsKey} task={editing} date={form.date} initialChunkId={form.chunkId} chunks={chunks} isSaving={busy} error={error} onSave={saveTask} onClose={() => close()} onKeepDraft={() => close(false)} />}
+    {form?.open && (!form.taskId || editing) && <TaskDialog key={fieldsKey} draftKey={fieldsKey} task={editing} date={form.date} initialChunkId={form.chunkId} chunks={chunks} isSaving={busy} error={error} onSave={saveTask} onClose={() => close()} onKeepDraft={() => close(false)} />}
   </div>
 }

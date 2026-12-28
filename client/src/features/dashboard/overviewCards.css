@@ -1,0 +1,29 @@
+/* Keep paired cards aligned; long content scrolls, never expands a grid row. */
+.overview-card-scroll {
+  min-height: 0;
+  max-height: 16rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: stable;
+  padding-inline-end: .25rem;
+}
+.overview-card-scroll:hover,
+.overview-card-scroll:focus-within {
+  scrollbar-color: var(--chunked-scroll-thumb, var(--primary)) transparent;
+}
+.overview-card-scroll::-webkit-scrollbar { width: 5px; }
+.overview-card-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+.overview-card-scroll:hover::-webkit-scrollbar-thumb,
+.overview-card-scroll:focus-within::-webkit-scrollbar-thumb {
+  background: var(--chunked-scroll-thumb, var(--primary));
+}
+@media (min-width: 64rem) {
+  .overview-primary-card { height: 21rem; }
+  .overview-secondary-card { height: 21rem; }
+  .overview-card-scroll { max-height: none; }
+}

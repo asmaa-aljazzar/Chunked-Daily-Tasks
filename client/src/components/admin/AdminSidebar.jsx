@@ -21,8 +21,8 @@ const navigation = [
   {
     label: 'Platform',
     items: [
-      { label: 'Analytics', icon: 'analytics', disabled: true },
-      { label: 'Settings', icon: 'settings', disabled: true },
+      { label: 'Rooms', icon: 'users', href: '/admin/rooms' },
+      { label: 'System', icon: 'settings', href: '/admin/system' },
     ],
   },
 ]

@@ -90,3 +90,7 @@ Study together architecture and learning notes: [docs/study-together-learning-no
 Free local media setup: [docs/study-together-setup.md](docs/study-together-setup.md).
 
 Verification and two-user testing: [docs/study-together-testing.md](docs/study-together-testing.md).
+
+## Public pages and administration
+
+The landing page is at `/`. Sign-in includes **Forgot password?**; email links open the password-reset form. Admin includes user search/details, room moderation, plan AI allowances, and a system readiness page. Implementation details, mail setup and manual checks: [docs/landing-auth-admin.md](docs/landing-auth-admin.md).

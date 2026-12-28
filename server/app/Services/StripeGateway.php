@@ -3,13 +3,14 @@
 namespace App\Services;
 
 // The official SDK owns request authentication and webhook signature verification.
-// Optional installation: composer require stripe/stripe-php
 class StripeGateway
 {
     public function ready(): bool
     {
         $key = (string) config('services.stripe.secret');
-        return class_exists(\Stripe\StripeClient::class) && $key !== '' && (!str_starts_with($key, 'sk_live_') || (bool) config('services.stripe.live_enabled'));
+        $webhookSecret = (string) config('services.stripe.webhook_secret');
+        $allowedKey = str_starts_with($key, 'sk_test_') || (str_starts_with($key, 'sk_live_') && (bool) config('services.stripe.live_enabled'));
+        return class_exists(\Stripe\StripeClient::class) && $allowedKey && str_starts_with($webhookSecret, 'whsec_');
     }
     private function client(): object
     {

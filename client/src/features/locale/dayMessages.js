@@ -36,6 +36,7 @@ export const dayArabic = {
   'Morning': 'الصباح', 'Afternoon': 'بعد الظهر', 'Evening': 'المساء', 'Fajr': 'الفجر', 'Dhuhr': 'الظهر', 'Asr': 'العصر', 'Maghrib': 'المغرب', 'Isha': 'العشاء', 'Duha': 'الضحى',
   'Edit task': 'تعديل المهمة', 'Add a task': 'إضافة مهمة', 'Add task': 'إضافة مهمة', 'Duplicate task': 'نسخ المهمة', 'View details': 'عرض التفاصيل', 'Mark as unfinished': 'إلغاء الاكتمال', 'Mark as done': 'تحديد كمكتملة', 'Delete task': 'حذف المهمة',
   'Name': 'الاسم', 'Title': 'العنوان', 'Description': 'الوصف', 'Priority': 'الأولوية', 'Low': 'منخفضة', 'Usual': 'عادية', 'Important': 'مهمة',
+  'AI suggestions': 'اقتراحات الذكاء الاصطناعي', 'Task workspace': 'مساحة عمل المهمة', 'Back to task': 'العودة إلى المهمة',
   'Break this into steps': 'قسّم المهمة إلى خطوات', 'Include recent reflection notes in this AI request': 'تضمين ملاحظات التأمل الأخيرة في هذا الطلب',
   'Keep editing, save the form as a draft, or discard your changes.': 'يمكنك متابعة التعديل، أو حفظ مسودة، أو تجاهل التغييرات.', 'Close this task?': 'إغلاق نموذج المهمة؟', 'A small step': 'خطوة صغيرة',
   'Loading Day': 'جارٍ تحميل اليوم…', 'Loading tasks for this date': 'جارٍ تحميل مهام هذا اليوم…',

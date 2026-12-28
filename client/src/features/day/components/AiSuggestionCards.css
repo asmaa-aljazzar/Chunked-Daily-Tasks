@@ -1,0 +1,27 @@
+.ai-suggestions-panel { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.ai-suggestions-panel:hover,.ai-suggestions-panel:focus-within { scrollbar-color: var(--theme-track,var(--primary)) transparent; }
+.ai-suggestions-panel::-webkit-scrollbar { width: 4px; }
+.ai-suggestions-panel::-webkit-scrollbar-thumb { background: transparent; border-radius: 20px; }
+.ai-suggestions-panel:hover::-webkit-scrollbar-thumb,.ai-suggestions-panel:focus-within::-webkit-scrollbar-thumb { background: color-mix(in srgb,var(--primary) 38%,transparent); }
+.ai-details summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 3px; }
+
+.ai-result-tabs [role="tab"]:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ai-recommendations [role="tabpanel"][hidden] { display: none !important; }
+
+.ai-info-trigger { border: 1px solid var(--theme-control-border); }
+.ai-info-trigger[aria-expanded="true"] { border-color: var(--primary); }
+.ai-info-explanation[hidden] { display: none !important; }
+
+/* Top-layer tooltip remains above the scrolling suggestion panel. */
+.ai-info-tooltip {
+  position: fixed; inset: auto; margin: 0; box-sizing: border-box;
+  width: max-content; max-width: min(300px,calc(100vw - 24px));
+  padding: 9px 12px; border: 1px solid var(--theme-control-border);
+  border-radius: 10px; background: var(--theme-surface); color: var(--theme-text);
+  font-size: 11px; line-height: 1.5; text-align: start;
+  box-shadow: 0 5px 20px #0002; pointer-events: none;
+  overflow-wrap: anywhere; z-index: 500;
+  animation: ai-tooltip-in .12s ease-out both;
+}
+@keyframes ai-tooltip-in { from { opacity: 0; translate: 0 2px; } to { opacity: 1; translate: none; } }
+@media(prefers-reduced-motion:reduce) { .ai-info-tooltip { animation:none; } }

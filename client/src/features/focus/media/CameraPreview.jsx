@@ -242,7 +242,7 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
         <div role="status" className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted">{uploadedName && <><Icon name="check" size={14} className="shrink-0 text-[var(--primary)]" /><span className="truncate" title={uploadedName}>Uploaded: {uploadedName}</span></>}</div>
         {effect.startsWith('custom:') && <button type="button" className="shrink-0 text-xs underline" disabled={busy || joining} onClick={removeCustom}>Delete background</button>}
       </div>
-    </div> : <UpgradeButton feature="Custom camera backgrounds" />}
+    </div> : <UpgradeButton feature="Custom camera backgrounds" featureUnavailable />}
     </div>
       </div>
     </div>

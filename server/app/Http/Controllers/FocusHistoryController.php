@@ -32,9 +32,72 @@ class FocusHistoryController extends Controller
         return response()->noContent();
     }
 
+    private function overview(Request $request)
+    {
+        $user = $request->user();
+        $today = ActivityDays::today($user);
+        $period = $request->input('period');
+        $year = (int) $request->input('year', $today->year);
+        $month = (int) $request->input('month', $today->month);
+        // The statistics selector begins in the year the account was created,
+        // even if the member has not recorded a focus session yet.
+        $firstYear = min($today->year, $user->created_at?->copy()->setTimezone($today->timezoneName)->year ?? $today->year);
+        $request->validate(['year' => 'sometimes|integer|min:'.$firstYear.'|max:'.$today->year]);
+        if ($period === 'month' && $year === $today->year && $month > $today->month) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['month' => 'Choose a month that has started.']);
+        }
+
+        $start = match ($period) {
+            'week' => $today->subDays(6),
+            'month' => $today->setDate($year, $month, 1),
+            'year' => $today->setDate($year, 1, 1),
+        };
+        $end = match ($period) {
+            'week' => $today,
+            'month' => $start->endOfMonth(),
+            'year' => $start->endOfYear(),
+        };
+        $query = DB::table('focus_sessions')->where('user_id', $user->id)
+            ->where('status', 'completed')->where('planned_date', '<=', $today->toDateString());
+        $rows = (clone $query)->whereBetween('planned_date', [$start->toDateString(), $end->toDateString()])
+            ->selectRaw('planned_date, SUM(focused_seconds) AS seconds')->groupBy('planned_date')->get();
+        $daily = $rows->keyBy('planned_date');
+        $series = [];
+        if ($period === 'year') {
+            $monthly = $rows->groupBy(fn ($row) => substr($row->planned_date, 0, 7));
+            for ($i = 0; $i < 12; $i++) {
+                $date = $start->addMonths($i)->toDateString();
+                $series[] = ['date' => $date, 'seconds' => (int) ($monthly->get(substr($date, 0, 7))?->sum('seconds') ?? 0)];
+            }
+        } else {
+            for ($day = $start; $day->lte($end); $day = $day->addDay()) {
+                $date = $day->toDateString();
+                $series[] = ['date' => $date, 'seconds' => (int) ($daily->get($date)?->seconds ?? 0)];
+            }
+        }
+        $total = (int) $rows->sum('seconds');
+        $activeDays = $rows->filter(fn ($row) => $row->seconds > 0)->count();
+        $best = $rows->filter(fn ($row) => $row->seconds > 0)->sortByDesc('seconds')->first();
+
+        return [
+            'period' => $period, 'today' => $today->toDateString(), 'timezone' => $today->timezoneName,
+            'start_date' => $start->toDateString(), 'end_date' => $end->toDateString(),
+            'first_year' => $firstYear,
+            'series' => $series, 'total_seconds' => $total, 'active_days' => $activeDays,
+            'average_seconds' => $activeDays ? (int) round($total / $activeDays) : 0,
+            'best_day' => $best ? ['date' => $best->planned_date, 'seconds' => (int) $best->seconds] : null,
+        ];
+    }
+
     public function show(Request $request)
     {
-        $request->validate(['daily' => 'sometimes|boolean']);
+        $request->validate([
+            'daily' => 'sometimes|boolean',
+            'period' => 'sometimes|in:week,month,year',
+            'year' => 'sometimes|integer|min:1900|max:9999',
+            'month' => 'sometimes|integer|min:1|max:12',
+        ]);
+        if ($request->filled('period')) return $this->overview($request);
         $includeDaily = $request->boolean('daily');
         $user = $request->user();
         $today = ActivityDays::today($user);

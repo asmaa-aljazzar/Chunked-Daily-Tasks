@@ -29,7 +29,9 @@ class SubscriptionController extends Controller
             $prior = DB::table('billing_checkouts')->where('request_key', $input['request_key'])->first();
             if ($prior) { abort_unless($prior->user_id === $user->id && $prior->plan_id === $plan->id, 409); if ($prior->url && $prior->expires_at > now()) return ['url' => $prior->url]; abort(409, 'Start a fresh checkout attempt.'); }
             $price = $stripe->price($plan->stripe_price_id);
-            $factor = in_array($plan->currency, ['BHD','JOD','KWD','OMR','TND'], true) ? 1000 : (in_array($plan->currency, ['BIF','CLP','DJF','GNF','JPY','KMF','KRW','MGA','PYG','RWF','UGX','VND','VUV','XAF','XOF','XPF'], true) ? 1 : 100);
+            // Stripe charge amounts use two decimal places for JOD. The ISO
+            // currency exponent is not the amount exponent used by its API.
+            $factor = in_array($plan->currency, ['BIF','CLP','DJF','GNF','JPY','KMF','KRW','MGA','PYG','RWF','UGX','VND','VUV','XAF','XOF','XPF'], true) ? 1 : 100;
             abort_unless(($price['active'] ?? false) && ($price['currency'] ?? '') === strtolower($plan->currency) && ($price['unit_amount'] ?? null) === (int) round((float) $plan->price * $factor) && ($price['recurring']['interval'] ?? '') === $plan->billing_interval, 422, 'This plan needs its Stripe price configuration corrected.');
             $front = rtrim(config('app.frontend_url'), '/');
             $session = $stripe->checkout(['mode' => 'subscription', 'line_items' => [['price' => $plan->stripe_price_id, 'quantity' => 1]], 'customer_email' => $user->email,

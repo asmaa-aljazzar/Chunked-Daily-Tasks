@@ -45,6 +45,7 @@ function RhythmCard({ rhythm, active, onView, saving, children, timingPreview })
       </li>)}
     </ul>
     {timingPreview && <p className="m-0 text-[11px] text-muted">{t("Calculated by AlAdhan; local mosque times may differ. Times use the city's timezone.")}</p>}
+    {!hasTimes && rhythm.id && rhythm.type === 'prayer' && !rhythm.localTimes && <p className="m-0 text-[11px] text-muted">{t('No prayer times set. Edit this rhythm or choose the automatic Prayer periods template.')}</p>}
     <div className="pointer-events-none relative mt-auto flex flex-wrap items-center gap-1 pt-1 [&>*]:pointer-events-auto">
       {children}
     </div>
@@ -137,7 +138,7 @@ export default function DayRhythmsDialog({ rhythms, templates, templatesError, a
       {templatesError && <p role="alert" className="text-xs text-[var(--theme-danger)]">{t("Could not load default rhythms. Close and reopen Day rhythms to retry.")}</p>}
       <div role="group" aria-label={t("Choose a default rhythm to preview")} className="mt-2 flex flex-wrap gap-2">
         {templates.map((template) => <button key={template.key} type="button" style={rhythmColor(template)} aria-pressed={selectedTemplateKey === template.key}
-          onClick={() => { setSelectedTemplateKey(template.key); setLocalTimes(false); setLocalPreview(null); setIncludeDuha(false) }} className={`${action} flex-1 whitespace-nowrap ${selectedTemplateKey === template.key ? 'bg-[var(--theme-tint)] ring-1 ring-[var(--primary)]' : ''}`}>{rhythmLabel(template, t)}</button>)}
+          onClick={() => { setSelectedTemplateKey(template.key); setLocalTimes(template.key === 'prayer'); setLocalPreview(null); setIncludeDuha(false) }} className={`${action} flex-1 whitespace-nowrap ${selectedTemplateKey === template.key ? 'bg-[var(--theme-tint)] ring-1 ring-[var(--primary)]' : ''}`}>{rhythmLabel(template, t)}</button>)}
       </div>
       {selectedTemplate && <div className="mt-3">
         <RhythmCard rhythm={selectedTemplate} timingPreview={preview} onView={() => setViewing(preview ? { ...selectedTemplate, chunks: preview.chunks.map((chunk) => ({ ...chunk, startTime: chunk.start_time, endTime: chunk.end_time })) } : selectedTemplate)} saving={saving}>
@@ -146,6 +147,10 @@ export default function DayRhythmsDialog({ rhythms, templates, templatesError, a
               setLocalTimes(event.target.checked); setLocalPreview(null)
               if (event.target.checked && !location) setEditingLocation(true)
             }} />{t("Automatic local times")}</label>}
+          {localTimes && profile && !location && <div className="flex w-full flex-wrap items-center gap-2 text-xs">
+            <span className="text-muted">{t('Set your city to calculate local prayer times.')}</span>
+            <button type="button" className={action} disabled={saving || locationSaving} onClick={() => setEditingLocation(true)}>{t('Set location')}</button>
+          </div>}
           {localTimes && location && <LocalRhythmTimesPreview key={selectedTemplate.key} type={selectedTemplate.key} location={location} includeDuha={includeDuha} saving={saving}
             onIncludeDuhaChange={(value) => { setIncludeDuha(value); setLocalPreview(null) }} onPreviewChange={setLocalPreview} onEditLocation={() => setEditingLocation(true)} />}
           {!profile && ['prayer', 'time_of_day'].includes(selectedTemplate.key) && <p role="status" className="m-0 w-full text-xs text-muted">

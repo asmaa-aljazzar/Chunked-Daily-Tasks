@@ -128,7 +128,7 @@ function loadSprout() {
   return sproutFile
 }
 
-export default function SproutMascot({ mood = 'idle', gaze = 0, reactionId, className = '', resolution = size }) {
+export default function SproutMascot({ mood = 'idle', gaze = 0, reactionId, className = '', resolution = size, pointerScope = 'window', maxFps = 60 }) {
   const canvasRef = useRef(null)
   const tintId = useId()
   const player = useRef(null)
@@ -233,6 +233,7 @@ export default function SproutMascot({ mood = 'idle', gaze = 0, reactionId, clas
       }
 
       function tick(time) {
+        if (lastFrame !== undefined && time - lastFrame < 1000 / maxFps - 1) { requestId = runtime.requestAnimationFrame(tick); return }
         const step = lastFrame === undefined ? 0 : Math.min((time - lastFrame) / 1000, 0.05)
         lastFrame = time
         if (remaining > 0) {
@@ -277,18 +278,20 @@ export default function SproutMascot({ mood = 'idle', gaze = 0, reactionId, clas
       player.current = update
       applyMotionPreference()
       motion.addEventListener('change', applyMotionPreference)
-      window.addEventListener('pointermove', trackPointer, { passive: true })
+      const pointerTarget = pointerScope === 'self' ? display.parentElement : window
+      const leaveTarget = pointerScope === 'self' ? display.parentElement : document.documentElement
+      pointerTarget?.addEventListener('pointermove', trackPointer, { passive: true })
       window.addEventListener('scroll', invalidateGaze, { capture: true, passive: true })
       window.addEventListener('resize', invalidateGaze)
       window.addEventListener('blur', clearPointer)
-      document.documentElement.addEventListener('pointerleave', clearPointer)
+      leaveTarget?.addEventListener('pointerleave', clearPointer)
       disposePlayer = () => {
         motion.removeEventListener('change', applyMotionPreference)
-        window.removeEventListener('pointermove', trackPointer)
+        pointerTarget?.removeEventListener('pointermove', trackPointer)
         window.removeEventListener('scroll', invalidateGaze, true)
         window.removeEventListener('resize', invalidateGaze)
         window.removeEventListener('blur', clearPointer)
-        document.documentElement.removeEventListener('pointerleave', clearPointer)
+        leaveTarget?.removeEventListener('pointerleave', clearPointer)
         if (requestId !== undefined) runtime.cancelAnimationFrame(requestId)
         machine.delete()
         board.delete()
@@ -303,7 +306,7 @@ export default function SproutMascot({ mood = 'idle', gaze = 0, reactionId, clas
       player.current = null
       disposePlayer?.()
     }
-  }, [resolution, sad])
+  }, [resolution, sad, pointerScope, maxFps])
 
   function greet() { player.current?.({ mood: 'happy', gaze: 0 }); clearTimeout(greeting.current); greeting.current = setTimeout(() => player.current?.(requested.current), 1800) }
   return <span role="button" tabIndex={0} aria-label="Say hello to Sprout" onClick={greet} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); greet() } }} className={`sprout-mascot ${className}`}>

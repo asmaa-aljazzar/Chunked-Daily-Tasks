@@ -1,3 +1,5 @@
+import usePublicTheme from '../../features/theme/usePublicTheme'
+import PublicThemeToggle from '../../features/theme/PublicThemeToggle'
 import SiteFooter from '../../components/user/SiteFooter'
 import { cloneElement, useState } from 'react'
 import { Link, useLocation } from 'react-router'
@@ -6,6 +8,7 @@ import SproutMascot from '../../components/user/SproutMascot'
 import './AuthLayout.css'
 
 export default function AuthLayout({ login, register, focusInvite }) {
+  const { mode, toggle } = usePublicTheme()
   const { pathname } = useLocation()
   const isLogin = pathname === '/login'
   const nextPath = isLogin ? '/register' : '/login'
@@ -14,7 +17,8 @@ export default function AuthLayout({ login, register, focusInvite }) {
   const emailMascot = <SproutMascot className="chunked-auth__sprout" mood={field === 'password' ? 'sleep' : 'idle'} gaze={field === 'text' ? -1 : 0} />
 
   return (
-    <main className="chunked-auth">
+    <main className="chunked-auth" data-public-theme={mode}>
+      <header className="mb-4 flex w-full max-w-[58rem] items-center justify-between gap-4"><Link to="/" className="text-xs font-semibold">Back to Chunked</Link><PublicThemeToggle mode={mode} onToggle={toggle} /></header>
       <div className="chunked-auth__card" data-mode={isLogin ? 'login' : 'register'}>
         <div className="chunked-auth__forms" onFocus={(event) => {
           if (event.target.tagName === 'INPUT') {

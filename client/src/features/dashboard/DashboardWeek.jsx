@@ -1,29 +1,91 @@
+import Select from '../../components/ui/Select'
 import { useState } from 'react'
 import { useI18n } from '../locale/useI18n'
-import { focusDuration } from './dashboardData'
+import { focusDuration, focusAxis, focusDateLabel, focusYears } from './dashboardData'
 import { card } from './dashboardStyles'
-import { CardHeading, DashboardError, DashboardSkeleton } from './DashboardParts'
+import { DashboardError, FocusChartSkeleton } from './DashboardParts'
 
-export default function DashboardWeek({ focus, onRetry }) {
+const selectClass = 'chunked-select-compact max-w-full'
+const periods = { week: 'Week', month: 'Month', year: 'Year' }
+
+export default function DashboardWeek({ focus, filter, onPeriod, onYear, onMonth, onRetry }) {
   const { t, language } = useI18n()
   const [selected, setSelected] = useState(null)
-  const days = focus?.data?.daily ?? []
-  const active = days.find((day) => day.date === selected) ?? days.at(-1)
-  const total = days.reduce((sum, day) => sum + day.seconds, 0)
-  const maximum = Math.max(60, ...days.map((day) => day.seconds))
+  const data = focus?.data
+  const points = data?.series ?? []
+  const active = points.find((point) => point.date === selected) ?? [...points].reverse().find((point) => point.seconds > 0) ?? points.at(-1)
+  const { maximum, ticks } = focusAxis(points.map((point) => point.seconds), filter.period)
   const locale = language === 'ar' ? 'ar-JO-u-ca-gregory' : 'en'
-  const label = (date, options) => new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`))
-  return <section className={`${card} lg:col-span-7`}>
-    <CardHeading icon="clock" title={t('Your week in focus')} />
-    {!focus ? <DashboardSkeleton rows={3} /> : focus.error ? <DashboardError message="Could not load your focus history." onRetry={onRetry} /> : <>
-      <div className="flex flex-wrap items-end justify-between gap-2"><p className="m-0 text-2xl font-semibold tracking-tight">{focusDuration(total, language)}</p><span className="text-[11px] text-muted">{t('Last 7 days')}</span></div>
-      <div role="group" aria-label={t('Daily recorded focus')} className="mt-4 grid h-32 grid-cols-7 gap-2">
-        {days.map((day) => <button key={day.date} type="button" aria-pressed={active?.date === day.date} aria-label={t('{date}: {duration}', { date: label(day.date, { dateStyle: 'long' }), duration: focusDuration(day.seconds, language) })} onClick={() => setSelected(day.date)} className="group flex min-w-0 flex-col items-center gap-2 rounded-lg p-1 focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
-          <span aria-hidden="true" className="flex h-24 w-full max-w-9 items-end overflow-hidden rounded-lg bg-[var(--theme-tint)]"><span className={`w-full rounded-lg transition-[height] duration-500 motion-reduce:transition-none ${active?.date === day.date ? 'bg-[var(--primary)]' : 'bg-[var(--theme-control-border)] group-hover:bg-[var(--primary)]'}`} style={{ height: day.seconds ? `${Math.max(5, day.seconds / maximum * 100)}%` : '0%' }} /></span>
-          <span className="max-w-full truncate text-[10px] text-muted">{day.date === focus.data.today ? t('Today') : label(day.date, { weekday: 'short' })}</span>
-        </button>)}
+  const dateLabel = (date, options) => focusDateLabel(date, locale, options)
+  const exactLabel = (date) => dateLabel(date, filter.period === 'year' ? { month: 'long', year: 'numeric' } : { dateStyle: 'long' })
+  const monthName = (month) => dateLabel('2000-' + String(month).padStart(2, '0') + '-01', { month: 'long' })
+  const years = focusYears(filter.firstYear, filter.currentYear)
+  const axisLabel = (seconds) => {
+    const unit = seconds >= 3600 && seconds % 3600 === 0 ? 'hour' : 'minute'
+    return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'narrow', maximumFractionDigits: 1 }).format(seconds / (unit === 'hour' ? 3600 : 60))
+  }
+  const labels = (point, index) => {
+    if (filter.period === 'week') return [dateLabel(point.date, { month: 'numeric', day: 'numeric' }), true, true]
+    if (filter.period === 'year') return [dateLabel(point.date, { month: 'short' }), true, index % 2 === 0]
+    const last = points.length - 1
+    return [dateLabel(point.date, { day: 'numeric' }), index === last || (index % 5 === 0 && index < last - 2), index === last || (index % 10 === 0 && index < last - 3)]
+  }
+
+  return <section className={card + ' lg:col-span-12'} aria-labelledby="overview-focus-heading" aria-busy={!focus}>
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 id="overview-focus-heading" className="m-0 text-base font-semibold">{t('Focus time')}</h2>
+        <p className="mb-0 mt-1 text-xs text-muted">{t('Time recorded in completed focus sessions')}</p>
       </div>
-      <p role="status" className="mb-0 mt-4 min-h-5 text-xs text-muted">{active && (total ? t('{date} / {duration} recorded', { date: label(active.date, { month: 'short', day: 'numeric' }), duration: focusDuration(active.seconds, language) }) : t('Your first focus session will appear here.'))}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label={t('Focus period')} className="flex rounded-xl bg-[var(--theme-tint)] p-1">
+          {Object.entries(periods).map(([key, label]) => <button type="button" key={key} aria-pressed={filter.period === key} onClick={() => { setSelected(null); onPeriod(key) }} className={'rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ' + (filter.period === key ? 'bg-[var(--theme-surface)] text-[var(--primary)] shadow-sm' : 'text-muted hover:text-[var(--theme-text)]')}>{t(label)}</button>)}
+        </div>
+        {filter.period === 'month' && <Select className={selectClass} aria-label={t('Choose month')} value={filter.month} onChange={(event) => { setSelected(null); onMonth(Number(event.target.value)) }}>
+          {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => <option value={month} key={month} disabled={filter.year === filter.currentYear && month > filter.currentMonth}>{monthName(month)}</option>)}
+        </Select>}
+        {filter.period !== 'week' && <Select className={selectClass} aria-label={t('Choose year')} value={filter.year} onChange={(event) => { setSelected(null); onYear(Number(event.target.value)) }}>
+          {years.map((year) => <option value={year} key={year}>{new Intl.NumberFormat(locale, { useGrouping: false }).format(year)}</option>)}
+        </Select>}
+      </div>
+    </header>
+    {!focus ? <FocusChartSkeleton {...filter} /> : !data && focus.error ? <DashboardError message="Could not load your focus history." onRetry={onRetry} /> : <>
+      {focus.error && <div className="mt-3"><DashboardError message="Could not load your focus history." onRetry={onRetry} /></div>}
+      <dl className="mb-4 mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          [t('Total focus'), focusDuration(data.total_seconds, language)],
+          [t('Active days'), new Intl.NumberFormat(locale).format(data.active_days)],
+          [t('Average per active day'), focusDuration(data.average_seconds, language)],
+          [t('Best day'), data.best_day ? focusDuration(data.best_day.seconds, language) : t('No sessions yet'), data.best_day && dateLabel(data.best_day.date, { month: 'short', day: 'numeric' })],
+        ].map(([label, value, detail]) => <div key={label} className="min-w-0 rounded-xl bg-[var(--theme-tint)] px-3 py-2.5"><dt className="text-[11px] text-muted">{label}</dt><dd className="m-0 mt-1 text-base font-semibold tabular-nums sm:text-xl">{value}</dd>{detail && <span className="text-[10px] text-muted">{detail}</span>}</div>)}
+      </dl>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+        <span>{t(filter.period === 'year' ? 'Monthly recorded focus' : 'Daily recorded focus')}</span>
+        <span dir="ltr">{dateLabel(data.start_date, { month: 'short', day: 'numeric' })} – {dateLabel(data.end_date, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+      </div>
+      <div dir="ltr" className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-2 sm:grid-cols-[3.5rem_minmax(0,1fr)]" role="group" aria-label={t('Recorded focus chart')}>
+        <div aria-hidden="true" className="flex h-40 flex-col justify-between text-end text-[10px] tabular-nums text-muted sm:h-44">
+          {[...ticks].reverse().map((tick) => <span key={tick} className="leading-none">{axisLabel(tick)}</span>)}
+        </div>
+        <div className="relative h-40 border-b border-soft sm:h-44">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid grid-rows-4">{ticks.slice(1).map((tick) => <div key={tick} className="border-t border-dashed border-soft opacity-70" />)}</div>
+          <div className="relative grid h-full gap-[2px] sm:gap-1.5" style={{ gridTemplateColumns: 'repeat(' + points.length + ', minmax(0, 1fr))' }}>
+            {points.map((point) => <button key={point.date} type="button" aria-pressed={active?.date === point.date} aria-label={t('{date}: {duration}', { date: exactLabel(point.date), duration: focusDuration(point.seconds, language) })} title={exactLabel(point.date) + ': ' + focusDuration(point.seconds, language)} onClick={() => setSelected(point.date)} className="group flex min-w-0 items-end justify-center rounded-t-md focus-visible:outline-2 focus-visible:outline-[var(--primary)] hover:bg-[var(--theme-tint)]">
+              <span aria-hidden="true" className={'w-full max-w-12 rounded-t-md transition-[height,background-color] duration-300 motion-reduce:transition-none ' + (active?.date === point.date ? 'bg-[var(--primary)]' : 'bg-[color-mix(in_srgb,var(--primary)_65%,var(--theme-surface))] group-hover:bg-[var(--primary)]')} style={{ height: point.seconds / maximum * 100 + '%', minHeight: point.seconds > 0 ? 2 : 0 }} />
+            </button>)}
+          </div>
+        </div>
+        <div />
+        <div aria-hidden="true" className="grid min-h-7 gap-[2px] pt-2 text-center text-[10px] text-muted sm:gap-1.5" style={{ gridTemplateColumns: 'repeat(' + points.length + ', minmax(0, 1fr))' }}>
+          {points.map((point, index) => {
+            const [label, desktop, mobile] = labels(point, index)
+            return <span key={point.date} className={'min-w-0 whitespace-nowrap ' + (desktop ? mobile ? '' : 'invisible sm:visible' : 'invisible')}>{label}</span>
+          })}
+        </div>
+      </div>
+      <p role="status" className="mb-0 mt-1 min-h-5 text-xs text-muted">
+        {data.total_seconds > 0 && active ? t('{date} / {duration} recorded', { date: exactLabel(active.date), duration: focusDuration(active.seconds, language) }) : t('No focus time recorded in this period.')}
+      </p>
     </>}
   </section>
 }

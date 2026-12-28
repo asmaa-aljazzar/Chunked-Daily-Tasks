@@ -4,8 +4,9 @@ import { useSelector } from 'react-redux'
 import api from '../../../api'
 import Skeleton from '../../../components/ui/Skeleton'
 import AiSuggestionCards from './AiSuggestionCards'
+import { taskAiSignature } from '../taskAiPreference'
 
-export default function TaskAiSuggestion({ task, chunks, onApply, isSaving = false, draft = false }) {
+export default function TaskAiSuggestion({ task, chunks, onApply, isSaving = false, draft = false, panel = false, options }) {
   const { t } = useI18n()
   const [result, setResult] = useState(null)
   const [requestError, setRequestError] = useState(null)
@@ -15,7 +16,7 @@ export default function TaskAiSuggestion({ task, chunks, onApply, isSaving = fal
   const requestRef = useRef(null)
   const autoRequested = useRef(null)
   // Keep the advice visible while the user creates its suggested next steps.
-  const signature = JSON.stringify({ task, chunks })
+  const signature = taskAiSignature(task, chunks, draft)
   const busy = pendingSignature === signature
   const currentResult = result?.signature === signature ? result.data : null
   const error = requestError?.signature === signature ? requestError.message : null
@@ -72,23 +73,24 @@ export default function TaskAiSuggestion({ task, chunks, onApply, isSaving = fal
       if (autoRequested.current === signature) return
       autoRequested.current = signature
       requestSuggestion()
-    }, 800)
+    }, 1400)
     return () => window.clearTimeout(timer)
   }, [draft, isPremium, ready, busy, currentResult, signature, requestSuggestion])
 
   return (
-    <section aria-label={t("AI task suggestion")} className="@container mt-5 mb-3 min-w-0 rounded-2xl border border-[var(--theme-control-border)] bg-[var(--theme-tint)] p-4 [overflow-wrap:anywhere]">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><h3 className="m-0 text-sm font-semibold text-[var(--theme-ink)]">{t("Suggest with AI")}</h3>{usage && <span aria-live="polite" className="mt-1 inline-block rounded-full bg-[var(--theme-surface)] px-2 py-1 text-[10px] font-medium tabular-nums text-[var(--primary)]">{t('{remaining}/{limit} left today / App-wide', { remaining: usage.remaining, limit: usage.limit })}</span>}</div>
-        <button type="button" onClick={requestSuggestion} disabled={!ready || busy} className="min-h-10 rounded-xl border border-[var(--theme-control-border)] bg-[var(--theme-surface)] px-3 text-xs font-semibold text-[var(--theme-ink)] hover:bg-[var(--theme-tint)] disabled:opacity-50">
-          {t(busy ? 'Thinking…' : suggestion ? 'Refresh suggestion' : draft && !isPremium && signatureIsLarge ? 'Suggest task split' : isPremium && draft ? 'Suggestion appears automatically' : 'Get suggestion')}
+    <section aria-label={t("AI task suggestion")} className={panel ? '@container min-w-0 [overflow-wrap:anywhere]' : '@container mt-5 mb-3 min-w-0 rounded-2xl border border-[var(--theme-control-border)] bg-[var(--theme-tint)] p-4 [overflow-wrap:anywhere]'}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div><h3 className="m-0 text-sm font-semibold text-[var(--theme-ink)]">{t(panel ? 'AI suggestions' : 'Suggest with AI')}</h3>{usage && <span aria-live="polite" className="mt-1 inline-block rounded-full bg-[var(--theme-surface)] px-2 py-1 text-[10px] font-medium tabular-nums text-[var(--primary)]">{t('{remaining}/{limit} left today / App-wide', { remaining: usage.remaining, limit: usage.limit })}</span>}</div>
+        <button type="button" onClick={requestSuggestion} disabled={!ready || busy} className="min-h-9 rounded-lg border border-[var(--theme-control-border)] bg-[var(--theme-surface)] px-2.5 text-[11px] font-semibold text-[var(--theme-ink)] hover:bg-[var(--theme-tint)] disabled:opacity-50">
+          {t(busy ? 'Thinking…' : suggestion ? 'Refresh suggestion' : draft && !isPremium && signatureIsLarge ? 'Suggest task split' : 'Get suggestion')}
         </button>
       </div>
-      {draft && isPremium && ready && !currentResult && <p className="mt-2 text-[10px] text-muted">{t("We’ll suggest a plan after you pause typing.")}</p>}
+      {options}
+      {draft && isPremium && ready && !currentResult && !busy && !error && <p className="mt-2 text-[10px] text-muted">{t("We’ll suggest a plan after you pause typing.")}</p>}
       {usage && <details className="mt-2 text-[10px] text-muted"><summary className="w-fit cursor-pointer">{t("Usage details")}</summary><p className="mt-1">{t('Resets at midnight ({timezone}). All requests sent to AI count, including failed attempts.', { timezone: usage.timezone })}</p></details>}
       {dailyLimitReached && <p className="mt-2 rounded-xl border border-[var(--theme-danger-border)] bg-[var(--theme-danger-tint)] p-3 text-xs text-[var(--theme-danger)]">{t("Daily AI limit reached. You can still add, edit, and organize tasks.")}</p>}
       {!task.title?.trim() && <p className="mt-2 text-xs text-muted">{t("Enter a task title to get a suggestion.")}</p>}
-      {busy && <div role="status" className="mt-4 space-y-3"><span className="sr-only">{t("Reading your task and planning history")}</span><Skeleton className="h-20 w-full rounded-xl" /><div className="grid gap-3 @sm:grid-cols-2">{[1, 2, 3, 4].map((id) => <Skeleton key={id} className="h-36 w-full rounded-xl" />)}</div></div>}
+      {busy && <div role="status" className="mt-4 space-y-3 rounded-2xl border border-soft bg-[var(--theme-surface)] p-4"><span className="sr-only">{t("Reading your task and planning history")}</span><Skeleton className="h-5 w-1/2 rounded-md" /><Skeleton className="h-10 w-full rounded-md" /><div className="flex gap-2"><Skeleton className="h-8 w-1/2 rounded-lg" /><Skeleton className="h-8 w-1/3 rounded-lg" /></div>{[1, 2, 3].map(id=><Skeleton key={id} className="h-8 w-full rounded-md" />)}</div>}
       {error && <p role="alert" className="mt-3 text-xs leading-5 text-[var(--theme-danger)]">{t(error)}</p>}
       {suggestion && <AiSuggestionCards suggestion={suggestion} chunkName={chunkName} history={currentResult.history} task={task} onApply={onApply} isSaving={isSaving} draft={draft} />}
     </section>

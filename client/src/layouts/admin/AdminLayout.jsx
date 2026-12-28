@@ -22,6 +22,8 @@ function AdminWorkspace() {
   const activePage = {
     '/admin': 'Overview',
     '/admin/users': 'Users',
+    '/admin/rooms': 'Rooms',
+    '/admin/system': 'System',
     '/admin/plans': 'Plans',
     '/admin/themes': 'Themes',
     '/admin/decorations': 'Decorations',

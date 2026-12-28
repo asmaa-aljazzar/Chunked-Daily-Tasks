@@ -37,7 +37,7 @@ export default function WatchQueueEditor({ state, premium, editable = true, onCh
     </li>)}</ol>
     {!items.length && <p className="text-sm text-muted">Add a lesson or video to watch while you study.</p>}
     {editable && <form onSubmit={add} className="grid gap-2"><label className="grid gap-2 text-xs font-semibold">YouTube {premium ? 'videos or playlist' : 'video'}<textarea value={links} onChange={(event) => setLinks(event.target.value)} rows={premium ? 3 : 2} placeholder={premium ? 'One link per line' : 'Paste one video link'} className="min-w-0 resize-none rounded-xl border border-soft bg-[var(--theme-surface)] p-3 text-xs font-normal" /></label><button type="submit" disabled={busy || !links.trim()} className="focus-room__primary justify-self-end">{busy ? 'Updating…' : !premium && items.length ? 'Replace video' : 'Add to Watch'}</button></form>}
-    {!premium && editable && <UpgradeButton feature="Watch playlists and video queues" />}
+    {!premium && editable && <UpgradeButton feature="Watch playlists and video queues" featureUnavailable />}
     {!editable && <p className="m-0 text-xs text-muted">The room owner chooses the videos.</p>}
     <p role="status" className="min-h-5 text-xs text-[var(--theme-danger)]">{error}</p>
   </div></SidePanel>
