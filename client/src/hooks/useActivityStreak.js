@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import api from '../api'
 
-export default function useActivityStreak(userId) {
+export default function useActivityStreak(userId,timezone) {
   const [activity, setActivity] = useState(null)
 
   useEffect(() => {
@@ -43,7 +43,7 @@ export default function useActivityStreak(userId) {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', checkDate)
     }
-  }, [userId])
+  }, [userId,timezone])
 
   return activity?.userId === userId ? activity : null
 }

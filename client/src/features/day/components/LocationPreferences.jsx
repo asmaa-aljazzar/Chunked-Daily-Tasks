@@ -14,6 +14,12 @@ const primary = 'min-h-9 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibo
 const secondary = 'min-h-9 rounded-lg border border-soft px-3 text-xs font-medium hover:bg-[var(--theme-tint)] disabled:opacity-50'
 const methods = { 23: 'Ministry of Awqaf, Jordan', 3: 'Muslim World League', 2: 'Islamic Society of North America', 4: 'Umm Al-Qura, Makkah', 5: 'Egyptian General Authority of Survey', 1: 'University of Islamic Sciences, Karachi' }
 
+export function LocationSummary({ location }) {
+  const { t, language } = useI18n()
+  if (!location) return <span>{t('Not set. Add your location to use automatic prayer and daylight times.')}</span>
+  return <><span className="block truncate">{t(location.city)}, {countryLabel(location.country, language)}</span><span className="block text-[11px] font-normal text-muted">{t(methods[location.method] ?? ('Method ' + location.method))}</span></>
+}
+
 export function LocationPreferencesProvider({ user, children }) {
 
   const birthday = useBirthday()
@@ -32,7 +38,7 @@ export function LocationPreferencesProvider({ user, children }) {
       .then(({ data }) => { if (!controller.signal.aborted) { setProfile(data); setError('') } })
       .catch(() => { if (!controller.signal.aborted) setError('Could not load your location settings.') })
     return () => controller.abort()
-  }, [enabled, retry])
+  }, [enabled, user?.id, user?.timezone, retry])
 
   async function save(changes) {
     if (saving.current) return false
@@ -116,11 +122,11 @@ function LocationForm({ initialLocation, busy, error, onSave, onClose, onboardin
   </form>
 }
 
-export function LocationSettingsDialog({ onClose, onSaved, onboarding = false, onBack, onCloseAll }) {
+export function LocationSettingsDialog({ onClose, onSaved, onboarding = false, onBack, onCloseAll, dismissOnBackdrop = true, dismissOnEscape = true }) {
   const { t } = useI18n()
 
   const { profile, busy, error, save } = useLocationPreferences()
-  return <Modal onBack={onBack} onCloseAll={onCloseAll} title={onboarding ? 'Set your local times?' : 'Location & local times'} className="max-w-sm" titleClassName="m-0 text-xl font-semibold" onClose={() => { if (!busy) onClose() }}>
+  return <Modal dismissOnBackdrop={dismissOnBackdrop} dismissOnEscape={dismissOnEscape} onBack={onBack} onCloseAll={onCloseAll} title={onboarding ? 'Set your local times?' : 'Location & local times'} className="max-w-sm" titleClassName="m-0 text-xl font-semibold" onClose={() => { if (!busy) onClose() }}>
     <p className="mb-0 mt-3 text-xs text-muted">{t(onboarding ? 'Optional: choose your location once for automatic prayer and daylight times.' : 'Choose the location and calculation method for your automatic times.')}</p>
     <LocationForm initialLocation={profile?.location} busy={busy} error={t(error)} onboarding={onboarding} onClose={onClose}
       onSave={async (location) => { if (await save({ local_times: location })) { if (onSaved) onSaved(location); else if (!onboarding) onClose() } }} />

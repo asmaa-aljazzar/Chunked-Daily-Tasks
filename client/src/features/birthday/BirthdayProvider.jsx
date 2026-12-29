@@ -1,10 +1,13 @@
 import Select from '../../components/ui/Select'
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { BirthdayContext, useBirthday } from './birthdayContext'
+export { useBirthday }
 import api from '../../api'
 import Modal from '../../components/ui/Modal'
 import SproutMascot from '../../components/user/SproutMascot'
+import { useI18n } from '../locale/useI18n'
 
-const BirthdayContext = createContext(null)
+
 const endpoint = '/api/user/birthday'
 const primary = 'rounded-lg bg-[var(--primary,#3f6e5d)] px-3 py-2 text-sm font-semibold text-[var(--theme-on-primary,#fff)] disabled:opacity-60'
 const secondary = 'rounded-lg border border-soft px-3 py-2 text-sm disabled:opacity-60'
@@ -48,7 +51,8 @@ function BirthdayForm({ birthday, busy, onSave, children }) {
 export function BirthdayProvider({ user, children }) {
   const [profile, setProfile] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [dismissed, setDismissed] = useState(null)
+  const [reopen, setReopen] = useState(false)
+  const { t } = useI18n()
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
   const saving = useRef(false)
@@ -63,7 +67,15 @@ export function BirthdayProvider({ user, children }) {
       if (!controller.signal.aborted) setError('Couldn’t load birthday preferences.')
     })
     return () => controller.abort()
-  }, [enabled, retry])
+  }, [enabled, user?.id, user?.timezone, retry])
+
+  useEffect(() => {
+    if (!enabled) return
+    const refresh = () => setRetry(n => n + 1)
+    window.addEventListener('focus', refresh)
+    const timer = setInterval(() => { if (!document.hidden) refresh() }, 15 * 60 * 1000)
+    return () => { window.removeEventListener('focus', refresh); clearInterval(timer) }
+  }, [enabled, user?.id])
 
   async function save(changes) {
     if (saving.current) return false
@@ -83,29 +95,32 @@ export function BirthdayProvider({ user, children }) {
     }
   }
 
+  async function celebrate(mode) {
+    if (busy) return
+    if (await save({ mode, dismiss_greeting: true })) setReopen(false)
+  }
   function dismiss(kind) {
     if (busy) return
-    setDismissed(kind)
-    save(kind === 'greeting' ? { dismiss_greeting: true } : { finish_onboarding: true })
+    if (kind === 'greeting') return celebrate(false)
+    return save({ finish_onboarding: true })
   }
 
-  const greeting = profile?.show_greeting && dismissed !== 'greeting'
-  const onboarding = profile?.needs_onboarding && user?.role === 'user' && dismissed !== 'onboarding'
-  return <BirthdayContext.Provider value={{ profile, busy, save, error, reload: () => setRetry((value) => value + 1) }}>
+  const greeting = profile?.is_birthday && (profile.show_greeting || reopen)
+  const onboarding = profile?.needs_onboarding && user?.role === 'user'
+  return <BirthdayContext.Provider value={{ profile, busy, save, error, openGreeting: () => setReopen(true), reload: () => setRetry((value) => value + 1) }}>
     {children}
-    {greeting ? <Modal title={`Happy Birthday ${user.name}!`} className="max-w-lg" onClose={() => dismiss('greeting')}
-      mascot={<SproutMascot mood="happy" />}>
+    {greeting ? <Modal title={`${t("Happy Birthday")}, ${user.name}!`} translateTitle={false} className="max-w-lg" onClose={() => dismiss('greeting')}
+      mascot={user?.role==="admin"?null:<SproutMascot mood="happy" outfit={{hat:"party",seasonal:false}} previewWardrobe />}>
       <div className="mt-4 grid gap-3 text-sm">
-        <p>Hope your day brings you something to smile about.</p>
-        {!profile.mode && <p>Would you like to switch to Birthday mode? You can also turn it on later in Settings.</p>}
+        <p>{t("Hope your day brings you something to smile about.")}</p>
+        <p>{t("Would you like to celebrate with the birthday look today? Your usual appearance returns tomorrow.")}</p>
         {error && <p role="alert" className="text-[var(--theme-danger)]">{error}</p>}
         <div className="flex flex-wrap gap-2">
-          {!profile.mode && <button className={primary} type="button" disabled={busy}
-            onClick={() => save({ mode: true, dismiss_greeting: true })}>Switch to Birthday mode</button>}
-          <button className={secondary} type="button" disabled={busy} onClick={() => dismiss('greeting')}>{profile.mode ? 'Done' : 'Maybe later'}</button>
+          <button className={primary} type="button" disabled={busy} onClick={() => celebrate(true)}>{t("Celebrate my birthday")}</button>
+          <button className={secondary} type="button" disabled={busy} onClick={() => celebrate(false)}>{t("Keep my usual look")}</button>
         </div>
       </div>
-    </Modal> : onboarding && <Modal title="When’s your birthday?" className="max-w-lg" onClose={() => dismiss('onboarding')}>
+    </Modal> : onboarding && <Modal mascot={user?.role==="admin"?null:undefined} title="When’s your birthday?" className="max-w-lg" onClose={() => dismiss('onboarding')}>
       <p className="my-3 text-sm text-muted">This is optional. Add the month and day for a birthday greeting, or leave it blank and set it later in Settings.</p>
       <BirthdayForm busy={busy} onSave={(birthday) => save({ birthday, finish_onboarding: true })}>
         <button className={secondary} type="button" disabled={busy} onClick={() => dismiss('onboarding')}>Skip</button>
@@ -115,10 +130,10 @@ export function BirthdayProvider({ user, children }) {
   </BirthdayContext.Provider>
 }
 
-export function useBirthday() { return useContext(BirthdayContext) }
+
 
 export function BirthdayProfile() {
-  const { profile, busy, save, error, reload } = useBirthday()
+  const { profile, busy, save, error, reload, openGreeting } = useBirthday(); const { t } = useI18n()
   if (!profile) return error ? <p role="alert">{error} <button className="underline" type="button" onClick={reload}>Retry</button></p>
     : <p role="status" className="text-sm text-muted">Loading birthday preferences…</p>
 
@@ -126,11 +141,7 @@ export function BirthdayProfile() {
     <BirthdayForm key={profile.birthday ?? 'none'} birthday={profile.birthday} busy={busy} onSave={(birthday) => save({ birthday })}>
       {profile.birthday && <button className={secondary} type="button" disabled={busy} onClick={() => save({ birthday: null })}>Remove birthday</button>}
     </BirthdayForm>
-    <label className="flex items-center gap-2 text-sm">
-      <input type="checkbox" role="switch" checked={profile.mode} disabled={busy}
-        onChange={(event) => save({ mode: event.target.checked })} />
-      Birthday mode
-    </label>
+    {profile.is_birthday && !profile.show_greeting && <button type="button" className={secondary+" justify-self-start"} disabled={busy} onClick={profile.mode?()=>save({mode:false,dismiss_greeting:true}):openGreeting}>{t(profile.mode?"Return to my usual look":"Celebrate my birthday")}</button>}
     {error && <p role="alert" className="text-sm text-[var(--theme-danger)]">{error}</p>}
   </div>
 }

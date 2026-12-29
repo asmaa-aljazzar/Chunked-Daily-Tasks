@@ -7,7 +7,7 @@ export default function useTimerSounds({ running, phase, cues = true, clockTick 
   const lastJoin = useRef(joinCue)
   const tone = useEffectEvent(async (kind) => {
     const Audio = window.AudioContext || window.webkitAudioContext
-    if (!Audio || muted) return
+    if (!Audio || muted || volume<=0) return
     context.current ??= new Audio()
     const audio = context.current
     if (audio.state !== 'running') await audio.resume().catch(() => {})

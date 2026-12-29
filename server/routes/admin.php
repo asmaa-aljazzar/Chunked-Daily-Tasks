@@ -14,7 +14,7 @@ Route::apiResource('plans', PlanController::class)
     ->only(['index', 'store', 'show', 'update']);
 Route::patch('themes/bulk', [ThemeController::class, 'bulk']);
 Route::apiResource('themes', ThemeController::class)
-    ->only(['index', 'store', 'show', 'update']);
+    ->only(['index', 'store', 'show', 'update', 'destroy']);
 Route::post('themes/suggest-palette', ThemePaletteController::class);
 Route::get('decorations', [\App\Http\Controllers\Settings\DecorationController::class, 'adminIndex']);
 Route::post('decorations', [\App\Http\Controllers\Settings\DecorationController::class, 'adminStore']);

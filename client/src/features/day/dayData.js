@@ -1,6 +1,14 @@
-export function localDateKey(date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+export function plannerClock(date, timezone) {
+  if (timezone) {
+    let formatter
+    try { formatter=new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}) }
+    catch { formatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Amman',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}) }
+    const parts=Object.fromEntries(formatter.formatToParts(date).map(({type,value})=>[type,value]))
+    return {today:parts.year+'-'+parts.month+'-'+parts.day,minute:Number(parts.hour)*60+Number(parts.minute),second:Number(parts.second)}
+  }
+  return {today:date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0'),minute:date.getHours()*60+date.getMinutes(),second:date.getSeconds()}
 }
+export function localDateKey(date,timezone) { return plannerClock(date,timezone).today }
 
 export function readDateKey(value) {
   if (!value || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return null
@@ -8,9 +16,9 @@ export function readDateKey(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : null
 }
 
-export function displayDate(dateKey, language) {
+export function displayDate(dateKey, language, timezone) {
   if (!dateKey) return language === 'ar' ? 'بلا موعد' : 'Unscheduled'
-  if (dateKey === localDateKey(new Date())) return language === 'ar' ? 'اليوم' : 'Today'
+  if (dateKey === localDateKey(new Date(),timezone)) return language === 'ar' ? 'اليوم' : 'Today'
   return new Intl.DateTimeFormat(language === 'ar' ? 'ar-JO-u-ca-gregory' : undefined, { weekday: 'short', month: 'short', day: 'numeric' })
     .format(new Date(`${dateKey}T12:00:00`))
 }

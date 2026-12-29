@@ -70,12 +70,16 @@ export default function Plans() {
       ...(payload.ai_daily_requests !== '' ? { ai: { daily_requests: Number(payload.ai_daily_requests) } } : {}),
       rooms: { create: payload.rooms_create === '1', max_participants: Number(payload.rooms_max_participants) },
       camera: { custom_backgrounds: payload.camera_custom_backgrounds === '1' },
+      decorations: { custom: payload.decorations_custom === '1', animated_frame: payload.decorations_animated_frame === '1', sprout_accessories: payload.decorations_sprout_accessories === '1' },
         watch: { playlists: payload.watch_playlists === '1', max_videos: Number(payload.watch_max_videos || 50) },
     }
     delete payload.ai_daily_requests
     delete payload.rooms_create
     delete payload.rooms_max_participants
     delete payload.camera_custom_backgrounds
+    delete payload.decorations_custom
+    delete payload.decorations_animated_frame
+    delete payload.decorations_sprout_accessories
       delete payload.watch_playlists
       delete payload.watch_max_videos
     const setFormError = plan ? setEditError : setCreateError

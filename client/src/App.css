@@ -10,6 +10,7 @@
   --theme-tint-strong: color-mix(in srgb, var(--primary) 18%, var(--theme-surface, #fffefb));
   --theme-track: color-mix(in srgb, var(--primary) 23%, var(--theme-surface, #fffefb));
   --theme-control-border: color-mix(in srgb, var(--primary) 44%, var(--theme-surface, #fffefb));
+  --theme-muted: color-mix(in srgb, var(--theme-text, #253a30) 68%, var(--theme-surface, #fffefb));
   --theme-ink: color-mix(in srgb, var(--primary) 42%, var(--theme-text, #253a30));
   --theme-danger: color-mix(in srgb, #c45243 45%, var(--theme-text, #253a30));
   --theme-danger-tint: color-mix(in srgb, var(--theme-danger) 12%, var(--theme-surface, #fffefb));
@@ -259,3 +260,14 @@ html[data-page-scrolling] .chunked-user-shell .main-canvas {
 .chunked-user-shell .list-reorder-handle { cursor: grab; flex: none; align-self: center; border-radius: .4rem; padding: .25rem; color: var(--theme-ink); }
 .chunked-user-shell .list-reorder-handle:active { cursor: grabbing; }
 .chunked-user-shell [data-reorder-target] { outline: 1px solid var(--primary); outline-offset: -1px; }
+
+/* Workspace decoration is behind the cards; only their fill can be customized. */
+.chunked-user-shell .main-canvas :is(.workspace-card,.surface,.reflection-toolbar,.reflection-history,.settings-section,.profile-page__card),
+.chunked-user-shell .main-canvas :is(section,article,aside,div)[class~="bg-[var(--theme-surface)]"][class*="rounded"]{
+  background-color:var(--theme-surface,#fffefb);
+  background-color:color-mix(in srgb,var(--theme-surface,#fffefb) var(--workspace-card-opacity,100%),transparent);
+}
+.chunked-user-shell .main-canvas .settings-section-nav{background:var(--theme-surface,#fffefb)}
+.chunked-user-shell .main-canvas .reflection-toolbar{background-color:color-mix(in srgb,var(--theme-surface,#fffefb) var(--workspace-card-opacity,100%),transparent)}
+.chunked-user-shell .main-canvas .reflection-history{border:1px solid var(--theme-track);border-radius:1rem;padding:.75rem}
+.chunked-user-shell .main-canvas{overflow-x:hidden}

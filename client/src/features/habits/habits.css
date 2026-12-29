@@ -133,3 +133,5 @@ button.habit-cell:hover:not(:disabled) { outline: 1px solid var(--habit-ink); ou
 @media (prefers-reduced-motion: reduce) {
   .habit-symbol-animated > * { animation: none; }
 }
+
+.habit-grid-scroll{min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--primary) 35%,transparent) transparent;overscroll-behavior-x:contain}

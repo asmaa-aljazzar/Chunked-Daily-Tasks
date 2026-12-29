@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { chunkAtTime } from '../chunkTimes'
-import { localDateKey, shiftedDate } from '../dayData'
+import { plannerClock, shiftedDate } from '../dayData'
+import { useSelector } from 'react-redux'
 
 export default function useCurrentChunk(chunks) {
   const [now, setNow] = useState(() => new Date())
+  const timezone=useSelector(state=>state.auth.user?.timezone)||'Asia/Amman'
 
   useEffect(() => {
     let timer
@@ -23,7 +25,7 @@ export default function useCurrentChunk(chunks) {
     }
   }, [])
 
-  const today = localDateKey(now)
-  const { currentChunk, previousChunk, dayOffset } = chunkAtTime(chunks, now.getHours() * 60 + now.getMinutes())
-  return { currentChunk, previousChunk, previousDate: shiftedDate(today, dayOffset), today, now }
+  const {today,minute}=plannerClock(now,timezone)
+  const { currentChunk, previousChunk, dayOffset } = chunkAtTime(chunks,minute)
+  return { currentChunk, previousChunk, previousDate: shiftedDate(today, dayOffset), today, now, timezone }
 }

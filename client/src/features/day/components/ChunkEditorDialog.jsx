@@ -2,6 +2,7 @@ import { useI18n } from '../../locale/useI18n'
 import { useModalDraft } from '../../../hooks/useModalDraft'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useThemeVariables } from '../../theme/ThemeContext'
 import Modal from '../../../components/ui/Modal'
 import Pagination from '../../../components/ui/Pagination'
 import Icon from '../../../components/ui/Icon'
@@ -28,6 +29,7 @@ function ChunkCardTitle({ chunk, index }) {
 
 export default function ChunkEditorDialog({ draftKey, structure, template, onClose, onCloseAll, onSave, isSaving, error }) {
   const { t } = useI18n()
+  const themeVariables=useThemeVariables()
   const creating = structure.id == null
   const [name, setName] = useModalDraft(draftKey, 'name', structure.name)
   const [colorDegree, setColorDegree] = useModalDraft(draftKey, 'colorDegree', structure.colorDegree ?? null)
@@ -122,7 +124,7 @@ export default function ChunkEditorDialog({ draftKey, structure, template, onClo
 
   if (editing) return <ChunkFormDialog draftKey={draftKey && draftKey + ':chunk:' + editing.key} key={editing.key} chunk={editing} chunks={chunks} onClose={() => setEditing(null)} onCommit={commit} onCloseAll={onCloseAll} />
   if (showSuggestions) return <ChunkSuggestionDialog structureId={structure.id} chunks={chunks} onApply={applySuggestions} onCloseAll={onCloseAll} onClose={() => setShowSuggestions(false)} />
-  if (confirmReset) return <Modal title={t("Reset chunks?")} titleClassName="m-0 text-xl font-semibold" onBack={() => setConfirmReset(false)} onCloseAll={onCloseAll} onClose={() => setConfirmReset(false)} className="max-w-md">
+  if (confirmReset) return <Modal dismissOnBackdrop={false} dismissOnEscape={false} title={t("Reset chunks?")} titleClassName="m-0 text-xl font-semibold" onBack={() => setConfirmReset(false)} onCloseAll={onCloseAll} onClose={() => setConfirmReset(false)} className="max-w-md">
     <p className="mt-3 text-sm text-muted">Restore the default chunks and times for {template.name}. When you save, tasks in removed chunks will become unassigned.</p>
     <div className="mt-4 flex flex-wrap justify-end gap-2">
       <button type="button" onClick={() => setConfirmReset(false)} className="min-h-10 rounded-lg border border-soft px-3 text-xs">{t("Cancel")}</button>
@@ -130,7 +132,7 @@ export default function ChunkEditorDialog({ draftKey, structure, template, onClo
     </div>
   </Modal>
 
-  return <Modal title={creating ? 'New day rhythm' : 'Day chunks'} titleClassName="m-0 text-xl font-semibold" onBack={onClose} onCloseAll={onCloseAll} onClose={() => { if (!isSaving) onClose() }} className="max-w-xl">
+  return <Modal dismissOnBackdrop={false} dismissOnEscape={false} title={creating ? 'New day rhythm' : 'Day chunks'} titleClassName="m-0 text-xl font-semibold" onBack={onClose} onCloseAll={onCloseAll} onClose={() => { if (!isSaving) onClose() }} className="max-w-xl">
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
       <span className="min-w-0 text-xs text-muted">{!creating && `${structure.name} / `}{chunks.length} chunks</span>
       <div className="flex flex-wrap gap-2">{<button type="button" onClick={() => setShowSuggestions(true)} disabled={isSaving} className="min-h-10 rounded-lg border border-soft px-3 py-2 text-xs font-medium text-[var(--primary)] hover:bg-[var(--theme-tint)] disabled:opacity-50">{t("Suggest chunks")}</button>}<button type="button" onClick={addChunk} disabled={isSaving || chunks.length >= 30} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-[var(--theme-on-primary)] hover:bg-[var(--theme-ink)] disabled:opacity-50"><Icon name="plus" size={14} />{t("Add chunk")}</button></div>
@@ -215,11 +217,11 @@ export default function ChunkEditorDialog({ draftKey, structure, template, onClo
             <Icon name="left" size={14} />{t("Back to rhythms")}</button>
           {template && <button type="button" onClick={() => setConfirmReset(true)} disabled={isSaving} className="min-h-10 rounded-lg px-3 text-xs text-[var(--theme-ink)] hover:bg-[var(--theme-tint)] disabled:opacity-50">{t("Reset to defaults")}</button>}
         </div>
-        <div className="flex flex-wrap items-center gap-3">{changed && <span role="status" className="text-[11px] text-muted">{t("Unsaved changes")}</span>}<button type="submit" disabled={isSaving || (creating && !name.trim()) || Object.keys(errors).length > 0} className="min-h-10 rounded-lg bg-[var(--primary)] px-4 text-xs font-semibold text-[var(--theme-on-primary)] hover:bg-[var(--theme-ink)] disabled:opacity-50">{t(isSaving ? 'Saving…' : creating ? 'Save rhythm' : 'Save changes')}</button></div>
+        <div className="flex flex-wrap items-center gap-3">{changed && <span role="status" className="text-[11px] text-muted">{t("Unsaved changes")}</span>}<button type="submit" disabled={isSaving || !chunks.length || (creating && !name.trim()) || Object.keys(errors).length > 0} className="min-h-10 rounded-lg bg-[var(--primary)] px-4 text-xs font-semibold text-[var(--theme-on-primary)] hover:bg-[var(--theme-ink)] disabled:opacity-50">{t(isSaving ? 'Saving…' : creating ? 'Save rhythm' : 'Save changes')}</button></div>
       </div>
     </form>
     {drag && createPortal(
-      <div aria-hidden="true" className="chunked-user-shell contents">
+      <div aria-hidden="true" className="chunked-user-shell contents" style={themeVariables}>
         <div className="pointer-events-none fixed left-0 top-0 z-[110] rounded-xl border border-soft bg-[var(--theme-surface)] p-3 shadow-xl"
           style={{ width: drag.width, transform: `translate3d(${drag.x - drag.offsetX}px, ${drag.y - drag.offsetY}px, 0)` }}>
           <div className="flex min-w-0 items-start gap-2"><ChunkCardTitle chunk={chunks[drag.from]} index={drag.from} /></div>

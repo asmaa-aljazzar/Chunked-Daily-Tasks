@@ -3,6 +3,7 @@ import SurfaceVisibilityContext from './SurfaceVisibilityContext'
 import { createPortal } from 'react-dom'
 import Icon from './Icon'
 import { useI18n } from '../../features/locale/useI18n'
+import { useThemeVariables } from '../../features/theme/ThemeContext'
 
 function MenuEntries({ items, close }) {
   const { t } = useI18n()
@@ -32,6 +33,7 @@ function MenuEntries({ items, close }) {
 }
 export default function DropdownMenu({ label, items, portal = false, portalScope = 'user', portalAlign = 'right', trigger, triggerClassName, summary, quickActions, menuClassName = '' }) {
   const visible = useContext(SurfaceVisibilityContext)
+  const themeVariables=useThemeVariables()
   const [open, setOpen] = useState(false)
   const menuId = useId()
   const containerRef = useRef(null)
@@ -109,14 +111,14 @@ export default function DropdownMenu({ label, items, portal = false, portalScope
     }
   }
 
-  const menu = open && visible && <div ref={menuRef} id={menuId} role="menu" aria-label={label} onKeyDown={navigateMenu} className={`surface max-w-[calc(100dvw-2rem)] rounded-xl border border-soft shadow-lg ${portalScope === 'admin' ? 'admin-theme-dropdown' : ''} ${quickActions ? 'grid w-48 gap-1.5 p-2.5' : `p-1.5 ${menuClassName || 'w-44'}`} ${portal ? 'fixed z-[120]' : 'absolute right-0 top-full z-30 mt-1'}`}>
+  const menu = open && visible && <div ref={menuRef} id={menuId} role="menu" aria-label={label} onKeyDown={navigateMenu} className={`surface max-w-[calc(100dvw-2rem)] rounded-xl border border-soft shadow-lg ${portalScope === 'admin' ? 'admin-theme-dropdown' : ''} ${quickActions ? `grid ${menuClassName || 'w-48'} gap-1.5 p-2.5` : `p-1.5 ${menuClassName || 'w-44'}`} ${portal ? 'fixed z-[120]' : 'absolute right-0 top-full z-30 mt-1'}`}>
     {summary && <div role="presentation" className="border-b border-soft px-1 pb-2">{summary}</div>}
     {quickActions && <div role="group" aria-label="Quick settings" className="flex gap-2 border-b border-soft px-1 py-2">
-      {quickActions.map(({ id, label, icon, disabled, onSelect }) => <button key={id} type="button" role="menuitem"
+      {quickActions.map(({ id, label, icon, disabled, onSelect, checked }) => <button key={id} type="button" role={checked===undefined?'menuitem':'menuitemcheckbox'} aria-checked={checked}
         aria-label={label} title={label} aria-disabled={disabled || undefined}
         onClick={() => { if (!disabled) onSelect() }}
-        className="grid size-9 place-items-center rounded-lg border border-soft text-[var(--theme-text)] hover:bg-[var(--theme-tint)] aria-disabled:opacity-50">
-        <Icon name={icon} size={16} />
+        className={`flex h-9 items-center justify-center gap-1.5 rounded-lg border text-[var(--theme-text)] hover:bg-[var(--theme-tint)] aria-disabled:opacity-50 ${checked===undefined?'w-9':'px-2 text-xs font-semibold'} ${checked?'border-[var(--primary)] bg-[var(--theme-tint-strong)]':'border-soft'}`}>
+        <Icon name={icon} size={16} />{id==='appearance-testing'&&<span>Testing {checked?'On':'Off'}</span>}
       </button>)}
     </div>}
     <MenuEntries items={items} close={() => { triggerRef.current?.focus({ preventScroll: true }); setOpen(false) }} />
@@ -145,7 +147,7 @@ export default function DropdownMenu({ label, items, portal = false, portalScope
       >
         {trigger ?? <Icon name="more" size={16} />}
       </button>
-      {portal ? createPortal(<div className={portalScope === 'admin' ? 'contents' : 'chunked-user-shell contents'}>{menu}</div>, document.fullscreenElement || document.body) : menu}
+      {portal ? createPortal(<div className={portalScope === 'admin' ? 'contents' : 'chunked-user-shell contents'} style={portalScope==='user'?themeVariables:undefined}>{menu}</div>, document.fullscreenElement || document.body) : menu}
     </div>
   )
 }

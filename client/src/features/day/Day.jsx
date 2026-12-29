@@ -1,5 +1,7 @@
 import api from '../../api'
-import { chunkLabel } from './dayLabels'
+import { chunkLabel, rhythmLabel } from './dayLabels'
+import { rhythmColor } from './rhythmColors'
+import Icon from '../../components/ui/Icon'
 import { sameDayChunkTasks } from './dayReviews'
 import { useI18n } from '../locale/useI18n'
 import { clearModalDraft, modalDraftKey, useModalDraft } from '../../hooks/useModalDraft'
@@ -27,7 +29,7 @@ import GoalTaskIdeasDialog from './components/GoalTaskIdeasDialog'
 import RhythmSwitchDialog from './components/RhythmSwitchDialog'
 import { fetchHabits } from '../habits/habitsSlice'
 import { habitOccurs, habitProgress } from '../habits/habitTracking'
-import { localDateKey, readDateKey, shiftedDate } from './dayData'
+import { readDateKey, shiftedDate } from './dayData'
 import { chunkAtTime } from './chunkTimes'
 import { chooseDayStructure, clearDayMutationError, deleteDayRhythm, deleteDayTask, fetchDay, reviewDayTasks, updateDayOrder, saveDayTask, saveDayChunks, saveRhythmColor, selectCachedDay, setDayTaskCompletion, setTaskChecklistCompletion, invalidateDay } from './daySlice'
 import { loadRhythmTemplates } from './dayApi'
@@ -89,6 +91,7 @@ export default function Day() {
   const dayReview = showingOverdueReview ? { kind: 'overdue' } : isToday ? otherReview : null
   const [rhythmTemplates, setRhythmTemplates] = useState(empty)
   const [rhythmTemplatesError, setRhythmTemplatesError] = useState(false)
+  const [rhythmTemplatesRetry, setRhythmTemplatesRetry] = useState(0)
   const [completionError, setCompletionError] = useState(null)
   const [rhythmSwitch, setRhythmSwitch] = useState(null)
   const [pastChoice, setPastChoice] = useState(null)
@@ -96,6 +99,7 @@ export default function Day() {
   const [editingRhythmId, setEditingRhythmId] = useModalDraft(rhythmDraftKey, 'editingRhythmId', null)
   const [suggestingRhythm, setSuggestingRhythm] = useState(false)
   const [newRhythmDraft, setNewRhythmDraft] = useModalDraft(rhythmDraftKey, 'newRhythmDraft', null)
+  const [rhythmFilter, setRhythmFilter] = useState('all')
   const [showRhythms, setShowRhythms] = useState(() => Boolean(editingRhythmId || newRhythmDraft))
   const editingRhythm = newRhythmDraft ?? dayStructures.find(({ id }) => id === editingRhythmId)
   const editingTemplate = editingRhythm && rhythmTemplates.find((template) =>
@@ -124,7 +128,7 @@ export default function Day() {
       if (!controller.signal.aborted) setRhythmTemplatesError(true)
     })
     return () => controller.abort()
-  }, [showRhythms, rhythmTemplates])
+  }, [showRhythms, rhythmTemplates, rhythmTemplatesRetry])
   useEffect(() => { dispatch(selectCachedDay(selectedDate)) }, [dispatch, selectedDate])
   useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [])
   useEffect(() => () => window.clearTimeout(shineTimer.current), [])
@@ -256,7 +260,8 @@ export default function Day() {
   }
 
   function closeAllRhythms() { if (isSaving) return; closeChunkEditor(); setSuggestingRhythm(false); setPastChoice(null); setShowRhythms(false) }
-  function openRhythms() {
+  function openRhythms(filter = 'all') {
+    setRhythmFilter(typeof filter === 'string' ? filter : 'all')
     dispatch(clearDayMutationError())
     setRhythmTemplatesError(false)
     setShowRhythms(true)
@@ -265,7 +270,7 @@ export default function Day() {
   function openTaskForm(task = null, initialChunkId = undefined) {
     dispatch(clearDayMutationError())
     setEditingTask(task)
-    setTaskFormChunkId(selectedDate === localDateKey(new Date()) ? (initialChunkId === undefined ? (focusChunk?.id ?? null) : initialChunkId) : null)
+    setTaskFormChunkId(selectedDate === today ? (initialChunkId === undefined ? (focusChunk?.id ?? null) : initialChunkId) : null)
     setShowAdd(!task)
   }
 
@@ -446,9 +451,18 @@ export default function Day() {
         <DayDateNavigation date={selectedDate} onChange={changeDate} today={today} onToday={() => { setCelebration(null); setSproutReaction(null); setSearchParams((params) => { const next = new URLSearchParams(params); next.delete("date"); return next }) }} />
       </div>
 
-      {initialized && !displayedRhythm && <section className="mt-5 rounded-[18px] border border-soft bg-[var(--theme-surface)] p-5">
-        <h2 className="text-lg font-semibold">{t("Day rhythm")}</h2>
-        <button type="button" onClick={openRhythms} className="mt-3 rounded-full bg-[var(--primary)] px-4 py-2.5 text-xs font-semibold text-[var(--theme-on-primary)]">{t("Choose a rhythm")}</button>
+      {initialized && <section aria-label={t('Day rhythms')} className="mt-4 flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-soft bg-[var(--theme-surface)] p-2.5">
+        <button type="button" onClick={() => openRhythms()} className="flex min-w-32 flex-1 basis-36 items-center gap-2 rounded-lg px-2 py-2 text-start hover:bg-[var(--theme-tint)]">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--theme-tint)] text-[var(--primary)]"><Icon name="clock" size={17}/></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[10px] font-medium text-muted">{t('Current rhythm')}</span>
+            <span className="mt-0.5 inline-block max-w-full truncate rounded-md px-1.5 text-xs font-semibold" style={displayedRhythm ? rhythmColor(displayedRhythm) : undefined}>{displayedRhythm ? rhythmLabel(displayedRhythm, t) : t('Choose a rhythm')}</span>
+          </span>
+          <Icon name="chevron-down" size={13} className="shrink-0 text-muted"/>
+        </button>
+        <button type="button" onClick={() => openRhythms('saved')} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-soft px-2.5 text-xs font-medium hover:bg-[var(--theme-tint)]"><Icon name="book" size={14} className="text-[var(--primary)]"/>{t('My saved rhythms')} <span className="rounded-full bg-[var(--theme-tint)] px-1.5 py-0.5 text-[10px] tabular-nums">{dayStructures.length}</span></button>
+        <button type="button" onClick={() => openRhythms('default')} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-soft px-2.5 text-xs font-medium hover:bg-[var(--theme-tint)]"><Icon name="sun" size={14} className="text-[var(--primary)]"/>{t('Default rhythms')}</button>
+        <Link to={selectedDate === today ? '/day/rhythms' : '/day/rhythms?date=' + selectedDate} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-[var(--theme-on-primary)] no-underline hover:brightness-95">{t('See all rhythms')}<Icon name="right" size={13} className="rtl:rotate-180"/></Link>
       </section>}
 
       <DayHero date={selectedDate} completedCount={completedCount} taskCount={todayTasks.length} loading={tasksLoading}
@@ -531,7 +545,7 @@ export default function Day() {
         setNewRhythmDraft({ id: null, name: '', chunks: chosen })
         setSuggestingRhythm(false)
       }} />}
-      {showRhythms && !editingRhythm && !suggestingRhythm && !rhythmSwitch && !pastChoice && <DayRhythmsDialog rhythms={dayStructures} templates={rhythmTemplates} templatesError={rhythmTemplatesError} activeId={displayedRhythm?.id}
+      {showRhythms && !editingRhythm && !suggestingRhythm && !rhythmSwitch && !pastChoice && <DayRhythmsDialog rhythms={dayStructures} templates={rhythmTemplates} templatesError={rhythmTemplatesError} onRetryTemplates={() => { setRhythmTemplatesError(false); setRhythmTemplatesRetry(value => value + 1) }} activeId={displayedRhythm?.id} currentRhythm={displayedRhythm} initialFilter={rhythmFilter} fullPagePath={selectedDate === today ? '/day/rhythms' : '/day/rhythms?date=' + selectedDate}
         saving={isSaving} error={mutationError}
         onDelete={async (id) => deleteDayRhythm.fulfilled.match(await dispatch(deleteDayRhythm(id)))}
         onClearError={() => dispatch(clearDayMutationError())}
@@ -546,9 +560,10 @@ export default function Day() {
           setRhythmSwitch(choice.templateKey ? { template_key: choice.templateKey, ...(choice.useLocalTimes ? { use_local_times: true, include_duha: Boolean(choice.includeDuha) } : {}) } : { id: choice.id })
         }}
         onColor={(id, degree) => dispatch(saveRhythmColor({ id, degree }))}
+        onRename={async (id, name) => saveRhythmColor.fulfilled.match(await dispatch(saveRhythmColor({ id, name })))}
         onEdit={(id) => { dispatch(clearDayMutationError()); setEditingRhythmId(id) }}
         onClose={() => { setShowRhythms(false); dispatch(clearDayMutationError()) }} />}
-      {pastChoice && <Modal title={t("Change this past day's rhythm?")} mascot={null} className="max-w-md" onBack={() => setPastChoice(null)} onCloseAll={closeAllRhythms} onClose={() => { if (!pastSaving) setPastChoice(null) }}>
+      {pastChoice && <Modal dismissOnBackdrop={false} dismissOnEscape={false} title={t("Change this past day's rhythm?")} mascot={null} className="max-w-md" onBack={() => setPastChoice(null)} onCloseAll={closeAllRhythms} onClose={() => { if (!pastSaving) setPastChoice(null) }}>
         <p className="mt-3 text-sm">{t("Only this date changes. Tasks with matching chunk names stay grouped; unmatched tasks move to Unassigned. Today's rhythm stays unchanged.")}</p>
         <div className="mt-4 flex justify-end gap-2"><button type="button" disabled={pastSaving} className="focus-room__secondary" onClick={() => setPastChoice(null)}>{t("Keep rhythm")}</button><button type="button" disabled={pastSaving} className="focus-room__primary" onClick={async () => {
           setPastSaving(true)

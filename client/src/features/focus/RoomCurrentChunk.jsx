@@ -15,19 +15,20 @@ export function useRoomCurrentChunk() {
   const rhythm = useSelector((state) => state.day.activeDayStructure)
   const initialized = useSelector((state) => state.day.initialized)
   const error = useSelector((state) => state.day.error)
-  const { currentChunk, today, now } = useCurrentChunk(rhythm?.chunks ?? empty)
+  const { currentChunk, today, now, timezone } = useCurrentChunk(rhythm?.chunks ?? empty)
   const { t } = useI18n()
   useEffect(() => {
     if (!userId) return
     const request = dispatch(fetchDay(today))
     return () => request.abort()
-  }, [dispatch, userId, today])
+  }, [dispatch, userId, today, timezone])
 
-  const next = !currentChunk ? upcomingRoomChunk(rhythm?.chunks ?? empty, now) : null
+  const next = !currentChunk ? upcomingRoomChunk(rhythm?.chunks ?? empty, now, timezone) : null
   return { currentChunk, today, now, chunkName: chunkLabel(rhythm, currentChunk, t), next, nextName: chunkLabel(rhythm, next, t), loading: !initialized && !error, error: !initialized ? error : null }
 }
 
 function Countdown({ chunk }) {
+  const timezone=useSelector(state=>state.auth.user?.timezone)||'Asia/Amman'
   const [clock, setClock] = useState(() => new Date())
   useEffect(() => {
     const tick = () => setClock(new Date())
@@ -35,7 +36,7 @@ function Countdown({ chunk }) {
     const interval = window.setInterval(tick, 1000)
     return () => window.clearInterval(interval)
   }, [chunk.id])
-  const remaining = remainingChunkSeconds(chunk, clock)
+  const remaining = remainingChunkSeconds(chunk, clock, timezone)
   const time = [Math.floor(remaining / 3600), Math.floor(remaining / 60) % 60, remaining % 60]
     .map((value) => String(value).padStart(2, '0')).join(':')
   return <span className="shrink-0 tabular-nums" role="timer">{time}</span>

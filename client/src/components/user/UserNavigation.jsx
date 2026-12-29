@@ -1,21 +1,17 @@
 import { Link, useLocation } from 'react-router'
 import { useContext } from 'react'
+import { useSelector } from 'react-redux'
+import { isPremiumMember } from '../../features/billing/premiumPresentation'
 import { FocusDestinationContext } from '../../features/focus/FocusSessionContext'
 import Icon from '../ui/Icon'
 import { sessionReviewMode } from '../../features/focus/sessionReview'
 import { useI18n } from '../../features/locale/useI18n'
 
-const navigation = [
-  { label: 'Overview', icon: 'home', href: '/overview' },
-  { label: 'Day', icon: 'compass', href: '/day' },
-  { label: 'Goals', icon: 'goals', href: '/goals' },
-  { label: 'Habits', icon: 'repeat', href: '/habits' },
-  { label: 'Reflections', icon: 'book', href: '/reflections' },
-  { label: 'Focus Room', detail: 'Current chunk', icon: 'play', href: '/focus-room' },
-]
+import { userNavigation as navigation } from '../../config/userNavigation'
 
 export default function UserNavigation({ onNavigate, horizontal = false }) {
   const { t } = useI18n()
+  const premium = useSelector(state => isPremiumMember(state.auth.user))
   const { pathname } = useLocation()
   const focusPath = useContext(FocusDestinationContext)
   return (
@@ -33,7 +29,7 @@ export default function UserNavigation({ onNavigate, horizontal = false }) {
           <>
             <Icon name={icon} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate">{t(label)}</span>
+              <span className="flex items-center gap-1.5"><span className="truncate">{t(label)}</span>{href === "/insights" && !premium && <span aria-label={t("Premium")} className="shrink-0 text-[var(--primary)]"><Icon name="crown" size={14}/></span>}</span>
               {detail && <span className="mt-0.5 block truncate text-[10px] font-normal leading-4 text-muted">{t(detail)}</span>}
             </span>
             {active && !horizontal && <span className="ml-auto size-1.5 shrink-0 rounded-full bg-[var(--primary)]" />}

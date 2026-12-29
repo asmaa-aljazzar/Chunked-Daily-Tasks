@@ -129,6 +129,29 @@ class LocalRhythmTimesTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_saved_untimed_prayer_uses_account_location_and_preserves_chunk_ids(): void
+    {
+        $this->fakeTimes();
+        $user = User::factory()->create(['role' => 'user']);
+        $user->settings()->firstOrCreate([])->forceFill(['local_time_location' => $this->location])->save();
+        $rhythm = $user->dayStructures()->create(['name' => 'Prayer periods', 'type' => 'prayer']);
+        foreach (['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as $index => $name) {
+            $rhythm->chunks()->create(['name' => $name, 'sort_order' => $index + 1]);
+        }
+        $user->activeDayStructure()->associate($rhythm)->save();
+        $first = $rhythm->chunks()->orderBy('sort_order')->first();
+        $this->actingAs($user)->getJson('/api/user/onboarding')->assertOk()->assertJsonPath('active_rhythm.id', $rhythm->id);
+        $this->getJson('/api/day-structures')->assertOk()
+            ->assertJsonPath('active_day_structure.local_times.city', 'Amman')
+            ->assertJsonPath('active_day_structure.chunks.0.id', $first->id)
+            ->assertJsonPath('active_day_structure.chunks.0.start_time', '05:30')
+            ->assertJsonPath('day_rhythm.chunks.0.start_time', '05:30');
+        $this->assertNull($first->fresh()->start_time);
+        $first->update(['start_time' => '06:00', 'end_time' => '07:30']);
+        $this->getJson('/api/day-structures/active')->assertOk()
+            ->assertJsonPath('active_day_structure.chunks.0.start_time', '06:00')
+            ->assertJsonPath('active_day_structure.local_times', null);
+    }
     public function test_invalid_times_are_not_used_and_cannot_create_a_rhythm(): void
     {
         Http::fake(['api.aladhan.com/*' => Http::response(['data' => ['timings' => ['Fajr' => '-----'], 'meta' => ['timezone' => 'Asia/Amman']]])]);

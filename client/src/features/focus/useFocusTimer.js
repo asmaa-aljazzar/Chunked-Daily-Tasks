@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { queueFocusCompletion, syncFocusHistory } from './focusHistory'
-import { resizeTimer } from './timerMath'
+import { resizeTimer,normalizeFocusMinutes,applyFocusDefault } from './timerMath'
 
 export const focusDefaults = { focus: 25, short: 5, long: 15, interval: 4, goal: 4, autoStart: false, scope: 'day', cues: true, clockTick: false }
 export const phases = { focus: 'Focus', short: 'Short break', long: 'Long break' }
@@ -10,22 +10,24 @@ function newTimer(mode, settings, completed = 0) {
   return { mode, completed, duration, remaining: duration, endsAt: null, key: crypto.randomUUID() }
 }
 
-function readRoom(key) {
+function readRoom(key,preferred) {
   try {
     const saved = JSON.parse(sessionStorage.getItem(key))
-    if (saved?.settings && saved?.timer) return {
+    if (saved?.settings && saved?.timer) return applyFocusDefault({
       ...saved, settings: { ...focusDefaults, ...saved.settings }, timer: { ...newTimer(saved.timer.mode, saved.settings), ...saved.timer },
-    }
+    },preferred)
   } catch { /* A fresh room is available if storage is unavailable. */ }
-  return { settings: focusDefaults, timer: newTimer('focus', focusDefaults) }
+  const settings={...focusDefaults,focus:normalizeFocusMinutes(preferred)}
+  return { settings, timer: newTimer('focus', settings),defaultFocusMinutes:settings.focus }
 }
 
-export default function useFocusTimer(userId) {
+export default function useFocusTimer(userId,preferred) {
   const key = `chunked:focus-room:${userId}`
-  const [room, setRoom] = useState(() => readRoom(key))
+  const [room, setRoom] = useState(() => readRoom(key,preferred))
   const [now, setNow] = useState(Date.now)
   const { settings, timer } = room
   const { endsAt } = timer
+  useEffect(()=>setRoom(current=>applyFocusDefault(current,preferred)),[preferred])
 
   useEffect(() => {
     try { sessionStorage.setItem(key, JSON.stringify(room)) } catch { /* Keep the current room in memory. */ }
@@ -55,7 +57,7 @@ export default function useFocusTimer(userId) {
         const mode = focused ? (completed % settings.interval === 0 ? 'long' : 'short') : 'focus'
         const next = newTimer(mode, settings, completed)
         if (settings.autoStart && !(focused && completed === settings.goal)) next.endsAt = time + next.remaining
-        return { settings, timer: next }
+        return { ...current,settings, timer: next }
       })
     }
     const interval = window.setInterval(tick, 200)
@@ -86,11 +88,11 @@ export default function useFocusTimer(userId) {
   function updateSettings(settings) {
     setRoom((current) => {
       const merged = { ...current.settings, ...settings }
-      return { settings: merged, timer: resizeTimer(current.timer, merged[current.timer.mode] * 60000, Date.now()) }
+      return { ...current,settings: merged, timer: resizeTimer(current.timer, merged[current.timer.mode] * 60000, Date.now()) }
     })
   }
 
-  function resetToday() { setRoom((current) => ({ settings: current.settings, timer: newTimer('focus', current.settings, 0) })) }
+  function resetToday() { setRoom((current) => ({ ...current,settings: current.settings, timer: newTimer('focus', current.settings, 0) })) }
 
   const seconds = Math.ceil(Math.max(0, endsAt === null ? timer.remaining : endsAt - now) / 1000)
   return { settings, timer, seconds, running: endsAt !== null, toggle, selectMode, updateSettings, resetToday }

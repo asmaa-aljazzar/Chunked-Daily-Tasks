@@ -81,6 +81,12 @@ export default function PlanFields({ plan }) {
         </label>
       </fieldset>
       <fieldset className="grid gap-3 rounded-lg border border-[var(--admin-line)] p-3">
+        <legend className="px-1 text-sm font-semibold">Profile appearance</legend>
+        <label>Animated profile frame<Select name="decorations_animated_frame" defaultValue={plan?.features?.decorations?.animated_frame === false ? '0' : '1'} className={inputClass}><option value="1">Included for paid plans</option><option value="0">Not included</option></Select></label>
+        <label>Premium pet accessories<Select name="decorations_sprout_accessories" defaultValue={plan?.features?.decorations?.sprout_accessories === false ? '0' : '1'} className={inputClass}><option value="1">Included for paid plans</option><option value="0">Not included</option></Select></label>
+        <label>Personal profile covers and decorations<Select name="decorations_custom" defaultValue={plan?.features?.decorations?.custom === false ? '0' : '1'} className={inputClass}><option value="1">Included for paid plans</option><option value="0">Not included</option></Select></label>
+      </fieldset>
+      <fieldset className="grid gap-3 rounded-lg border border-[var(--admin-line)] p-3">
         <legend className="px-1 text-sm font-semibold">Watch allowances</legend>
         <label>YouTube playlists<Select name="watch_playlists" defaultValue={plan?.features?.watch?.playlists === false ? '0' : '1'} className={inputClass}><option value="1">Included for paid plans</option><option value="0">Not included</option></Select></label>
         <label>Videos in a queue<input name="watch_max_videos" type="number" min="1" max="50" required defaultValue={plan?.features?.watch?.max_videos ?? 50} className={inputClass} /></label>

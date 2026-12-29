@@ -13,7 +13,7 @@ const secondaryButtonClass =
   'rounded-lg border border-[var(--admin-line)] px-4 py-2 text-sm disabled:opacity-50'
 
 export default function ThemeEditorDialog({
-  dialogRef, themeName, setThemeName, mode, setMode, palettes, setPalettes, accessScope, setAccessScope, plans, plansLoading, plansError,
+  dialogRef, themeName, setThemeName, mode, setMode, palettes, setPalettes, accessScope, setAccessScope, themePrice, setThemePrice, plans, plansLoading, plansError,
   description, setDescription, isCreating, isSuggesting, paletteError, createError, handleSuggestPalette, handleCreateTheme,
   handleShowPreview, fieldClass, isEditing
 }) {
@@ -77,8 +77,9 @@ export default function ThemeEditorDialog({
                   disabled={isCreating}
                   className="rounded-lg border border-[var(--admin-line)] bg-[var(--admin-canvas)] px-2 py-1.5 text-[var(--admin-text)]"
                 >
-                  <option value="all">All users</option>
-                  {accessScope === 'premium' && <option value="premium">Any paid plan (legacy)</option>}
+                  <option value="all">Free (all users)</option>
+                  <option value="premium">Premium (any paid plan)</option>
+                  <option value="individual">Individual purchase</option>
                   {plans.map((plan) => (
                     <option key={plan.id} value={`plan:${plan.id}`} disabled={!plan.is_active}>
                       {plan.name}{plan.is_active ? '' : ' (inactive)'}
@@ -88,6 +89,10 @@ export default function ThemeEditorDialog({
               </label>
             </div>
           </div>
+          {accessScope==='individual'&&<label className="block text-xs font-medium">Individual price (USD)
+            <input type="number" required min="0.50" max="1000" step="0.01" value={themePrice} onChange={event=>setThemePrice(event.target.value)} disabled={isEditorBusy} className={fieldClass}/>
+            <span className="mt-1 block text-[var(--admin-muted)]">One-time purchase; independent of Premium.</span>
+          </label>}
           {plansError && <p role="alert" className="m-0 text-xs text-[var(--admin-danger,#a34f43)]">{plansError}</p>}
           <div className="grid min-w-0 gap-3">
             <label>

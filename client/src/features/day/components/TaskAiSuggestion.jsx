@@ -1,3 +1,4 @@
+import UpgradeButton from '../../billing/UpgradeButton'
 import { useI18n } from '../../locale/useI18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSelector } from 'react-redux'
@@ -88,6 +89,7 @@ export default function TaskAiSuggestion({ task, chunks, onApply, isSaving = fal
       {options}
       {draft && isPremium && ready && !currentResult && !busy && !error && <p className="mt-2 text-[10px] text-muted">{t("We’ll suggest a plan after you pause typing.")}</p>}
       {usage && <details className="mt-2 text-[10px] text-muted"><summary className="w-fit cursor-pointer">{t("Usage details")}</summary><p className="mt-1">{t('Resets at midnight ({timezone}). All requests sent to AI count, including failed attempts.', { timezone: usage.timezone })}</p></details>}
+      {!isPremium && <UpgradeButton feature="More AI requests" className="mt-2" />}
       {dailyLimitReached && <p className="mt-2 rounded-xl border border-[var(--theme-danger-border)] bg-[var(--theme-danger-tint)] p-3 text-xs text-[var(--theme-danger)]">{t("Daily AI limit reached. You can still add, edit, and organize tasks.")}</p>}
       {!task.title?.trim() && <p className="mt-2 text-xs text-muted">{t("Enter a task title to get a suggestion.")}</p>}
       {busy && <div role="status" className="mt-4 space-y-3 rounded-2xl border border-soft bg-[var(--theme-surface)] p-4"><span className="sr-only">{t("Reading your task and planning history")}</span><Skeleton className="h-5 w-1/2 rounded-md" /><Skeleton className="h-10 w-full rounded-md" /><div className="flex gap-2"><Skeleton className="h-8 w-1/2 rounded-lg" /><Skeleton className="h-8 w-1/3 rounded-lg" /></div>{[1, 2, 3].map(id=><Skeleton key={id} className="h-8 w-full rounded-md" />)}</div>}

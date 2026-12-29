@@ -1,3 +1,7 @@
+.task-list-viewport {
+  --task-row-height: 4.25rem;
+  height: calc(var(--task-row-height) * 5);
+}
 .task-list-fade {
   background: linear-gradient(to bottom, transparent, var(--theme-surface, #fffefb));
 }

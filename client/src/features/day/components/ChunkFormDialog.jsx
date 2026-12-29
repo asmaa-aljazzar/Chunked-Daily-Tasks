@@ -27,7 +27,7 @@ export default function ChunkFormDialog({ draftKey, chunk, chunks, onClose, onCl
     onClose()
   }
 
-  return <Modal title={isNew ? 'Add chunk' : 'Edit chunk'} titleClassName="m-0 text-xl font-semibold" onBack={onClose} onCloseAll={onCloseAll} onClose={discard} className="max-w-md">
+  return <Modal dismissOnBackdrop={false} dismissOnEscape={false} title={isNew ? 'Add chunk' : 'Edit chunk'} titleClassName="m-0 text-xl font-semibold" onBack={onClose} onCloseAll={onCloseAll} onClose={discard} className="max-w-md">
     <form onSubmit={submit} className="mt-5 space-y-4">
       <TextField label={t("Name")} value={name} maxLength={255} required autoFocus onChange={(event) => setName(event.target.value)} />
       <details>

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Link } from 'react-router'
 import { builtInPalettes } from './themePalettes'
 import './SproutStory.css'
+import SproutCredits from './SproutCredits'
 
 const SproutMascot = lazy(() => import('./SproutMascot'))
 const palette = builtInPalettes.light
@@ -29,9 +30,10 @@ export default function SproutStory({ title, message, mood = 'idle', rainy = fal
           <span className="sprout-story__rain" />
         </div>}
         <span className="sprout-story__leaves sprout-story__leaves--left"><i /><i /><i /></span>
-        <Suspense fallback={null}><SproutMascot className="sprout-story__mascot" mood={mood} resolution={384} /></Suspense>
+        <Suspense fallback={null}><SproutMascot className="sprout-story__mascot" mood={mood} resolution={384} maxFps={30} /></Suspense>
         <span className="sprout-story__leaves sprout-story__leaves--right"><i /><i /><i /></span>
       </div>
+      <SproutCredits className="text-center text-xs opacity-75"/>
     </div>
   </main>
 }

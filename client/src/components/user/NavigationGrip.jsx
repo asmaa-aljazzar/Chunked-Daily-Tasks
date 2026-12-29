@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useThemeVariables } from '../../features/theme/ThemeContext'
 
 const zones = [
   { position: 'top', label: 'top bar', key: 'ArrowUp', area: 'inset-x-0 top-0 h-24', contains: ({ y }) => y <= 96 },
@@ -9,6 +10,7 @@ const zones = [
 ]
 
 export default function NavigationGrip({ position, onDock }) {
+  const themeVariables=useThemeVariables()
   const [drag, setDrag] = useState(null)
   const next = zones[(zones.findIndex((zone) => zone.position === position) + 1) % zones.length]
   const dropTarget = (point) => {
@@ -59,7 +61,7 @@ export default function NavigationGrip({ position, onDock }) {
       onClick={(event) => { if (event.detail === 0) dock(next) }}>
       <span aria-hidden="true" className="text-lg font-bold tracking-wider">::</span>
     </button>
-    {moving && createPortal(<div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[60] overflow-hidden">
+    {moving && createPortal(<div aria-hidden="true" style={themeVariables} className="pointer-events-none fixed inset-0 z-[60] overflow-hidden">
       {nearbyZone && <div className={`absolute grid place-items-center border-2 border-dashed border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_20%,var(--theme-surface))] px-3 text-center text-sm font-semibold text-[var(--theme-text)] ${nearbyZone.area}`}>
         Drop to move to the {nearbyZone.label}
       </div>}

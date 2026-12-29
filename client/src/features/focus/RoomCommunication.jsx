@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import UserAvatar from '../../components/user/UserAvatar'
 import SidePanel from '../../components/ui/SidePanel'
 import Icon from '../../components/ui/Icon'
 import useRoomVoice from './useRoomVoice'
@@ -107,13 +108,14 @@ export default function RoomCommunication({ room, busy, url, action, media, user
       <Tool label={blocked ? `${micLabel}; enable room audio` : micLabel} icon={joined && !muted ? 'microphone' : 'microphone-off'} active={joined && !muted} speaking={speakingIds.has(userId)} aria-pressed={joined && !muted} disabled={!room.voice_open || voice.connecting || (sfu && (media.working || ['connecting', 'reconnecting'].includes(media.connection)))} onClick={microphone} />
       {sfu && room.camera_policy !== 'disabled' && <Tool label={media.localVideo ? 'Turn camera off' : 'Turn camera on'} icon={media.localVideo ? 'camera' : 'camera-off'} active={Boolean(media.localVideo)} aria-pressed={Boolean(media.localVideo)} disabled={cameraBusy || media.connection !== 'connected'} onClick={onCameraToggle} />}
     </div>
-    {failure && <p role="alert" className="room-tools__feedback">{failure}</p>}
+    {failure && <div className="room-tools__feedback"><p role="alert">{failure}</p>{sfu && room.media?.enabled && media.connection === 'disconnected' && <button type="button" className="room-tools__retry" onClick={media.reconnect}><Icon name="repeat" size={15} /> Retry connection</button>}</div>}
+    {sfu && ['connecting', 'reconnecting'].includes(media.connection) && <p role="status" className="room-tools__feedback">Connecting camera and voice… Your timer continues.</p>}
     {!room.voice_open && <p className="room-tools__feedback">Microphones are disabled by the owner.</p>}
     {joined && <span className="sr-only" role="status">{status}. Microphone {muted ? 'muted' : 'on'}.</span>}
     {panel === 'people' && <SidePanel title={`People (${room.members.length}/${room.member_limit})`} onClose={closePanel}>
       <button type="button" className="focus-room__secondary mt-4 inline-flex items-center gap-2" onClick={onCopyInvite}><Icon name="link" size={18} />Copy invite link</button>
       <ul className="room-people" aria-label="Room participants">{room.members.map((member) => <li key={member.id} className={speakingIds.has(member.id) ? 'is-speaking' : ''}>
-        <span className="room-people__avatar" aria-hidden="true">{member.name.slice(0, 1).toUpperCase()}</span>
+        <UserAvatar user={member} className="room-people__avatar"/>
         <span className="room-people__name">{member.name}{member.id === userId && <small> You</small>}{member.id === room.host_id && <small> · Host</small>}</span>
         <span className="room-people__mic" aria-label={speakingIds.has(member.id) ? 'Speaking' : memberMicrophone(member) ? 'Microphone on' : 'Microphone muted'}><Icon name={memberMicrophone(member) ? 'microphone' : 'microphone-off'} size={18} /></span>
       </li>)}</ul>

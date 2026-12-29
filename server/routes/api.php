@@ -10,10 +10,16 @@ Route::post('/billing/stripe/webhook', [\App\Http\Controllers\Billing\Subscripti
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/ai/usage', AiUsageController::class);
     Route::get('/user', SessionUserController::class);
+    Route::post('/user/avatar', [SessionUserController::class,'uploadAvatar'])->middleware(['verified','throttle:10,1']);
+    Route::delete('/user/avatar', [SessionUserController::class,'removeAvatar'])->middleware(['verified','throttle:10,1']);
+    Route::get('/users/{user}/avatar', [SessionUserController::class,'avatar'])->middleware('verified')->whereNumber('user');
+    Route::patch('/user/profile', [SessionUserController::class,'updateProfile'])->middleware(['verified','throttle:20,1']);
+    Route::get('/user/appearance-testing', \App\Http\Controllers\Settings\AppearanceTestingController::class)->middleware(['verified','throttle:20,1']);
     Route::get('/user/birthday', [\App\Http\Controllers\Settings\BirthdayController::class, 'show'])->middleware('verified');
     Route::patch('/user/birthday', [\App\Http\Controllers\Settings\BirthdayController::class, 'update'])->middleware('verified');
     Route::get('/decorations', [\App\Http\Controllers\Settings\DecorationController::class, 'index'])->middleware('verified');
     Route::patch('/decorations/preference', [\App\Http\Controllers\Settings\DecorationController::class, 'preference'])->middleware('verified');
+    Route::post('/decorations/design', \App\Http\Controllers\Settings\DecorationDesignController::class)->middleware(['verified','throttle:6,1']);
     Route::post('/decorations', [\App\Http\Controllers\Settings\DecorationController::class, 'store'])->middleware('verified');
     Route::put('/decorations/{decoration}', [\App\Http\Controllers\Settings\DecorationController::class, 'update'])->middleware('verified');
     Route::delete('/decorations/{decoration}', [\App\Http\Controllers\Settings\DecorationController::class, 'destroy'])->middleware('verified');
@@ -26,8 +32,13 @@ Route::prefix('admin')
     });
 
 Route::middleware(['auth:sanctum', 'userOnly', 'verified'])->group(function () {
+    Route::get('/insights', \App\Http\Controllers\InsightsController::class);
     Route::get('/billing/plans', [\App\Http\Controllers\Billing\SubscriptionController::class, 'plans']);
     Route::post('/billing/checkout', [\App\Http\Controllers\Billing\SubscriptionController::class, 'checkout'])->middleware('throttle:6,1');
+    Route::post('/billing/cosmetics/checkout', [\App\Http\Controllers\Billing\CosmeticPurchaseController::class, 'checkout'])->middleware('throttle:6,1');
+    Route::get('/billing/cosmetics/status', [\App\Http\Controllers\Billing\CosmeticPurchaseController::class, 'status'])->middleware('throttle:30,1');
+    Route::post('/billing/sprout/checkout', [\App\Http\Controllers\Billing\CosmeticPurchaseController::class, 'checkout'])->middleware('throttle:6,1');
+    Route::get('/billing/sprout/status', [\App\Http\Controllers\Billing\CosmeticPurchaseController::class, 'status'])->middleware('throttle:30,1');
     Route::post('/billing/portal', [\App\Http\Controllers\Billing\SubscriptionController::class, 'portal'])->middleware('throttle:6,1');
     Route::get('/focus-watch', [\App\Http\Controllers\FocusWatchController::class, 'show']);
     Route::put('/focus-watch', [\App\Http\Controllers\FocusWatchController::class, 'update'])->middleware('throttle:60,1');

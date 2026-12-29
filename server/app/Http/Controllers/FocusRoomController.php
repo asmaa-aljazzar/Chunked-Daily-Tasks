@@ -399,7 +399,7 @@ class FocusRoomController extends Controller
     protected function state(FocusRoom $room): array
     {
         $viewer = request()->user()->id;
-        $members = User::whereIn('id', $room->members)->orderBy('id')->get(['id', 'name']);
+        $members = User::whereIn('id', $room->members)->orderBy('id')->get(['id', 'name', 'avatar_path']);
         $lists = $room->task_lists ?? [];
         return [
             'invite' => $room->invite,

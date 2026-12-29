@@ -164,7 +164,7 @@ export default function HabitDialog({ draftKey, habit, chunks, busy, onClose, pe
                   {habitDays.map(({ value, short, label }) => <button key={value} type="button" aria-label={label}
                     aria-pressed={weekdays.includes(value)}
                     onClick={() => setWeekdays((days) => days.includes(value) ? days.filter((day) => day !== value) : [...days, value])}
-                    className="min-h-8 rounded-lg border border-soft px-1.5 text-xs hover:bg-current/5 aria-pressed:border-[var(--primary)] aria-pressed:bg-[color-mix(in_srgb,var(--primary)_13%,white)]">
+                    className="min-h-8 rounded-lg border border-soft bg-[var(--theme-surface)] px-1.5 text-xs font-medium text-[var(--theme-text)] transition-colors hover:bg-[var(--theme-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] aria-pressed:border-[var(--primary)] aria-pressed:bg-[var(--primary)] aria-pressed:text-[var(--theme-on-primary)] aria-pressed:hover:bg-[var(--primary)]">
                     {short}
                   </button>)}
                 </div>

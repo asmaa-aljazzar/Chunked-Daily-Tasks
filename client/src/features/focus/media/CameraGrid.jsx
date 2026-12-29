@@ -1,3 +1,4 @@
+import UserAvatar from '../../../components/user/UserAvatar'
 import { useContext, useEffect, useState } from 'react'
 import SurfaceVisibilityContext from '../../../components/ui/SurfaceVisibilityContext'
 import Icon from '../../../components/ui/Icon'
@@ -48,7 +49,7 @@ export default function CameraGrid({ members, userId, media, onCameraSettings })
     <div className="study-cameras__grid">{visible.map((member) => {
       const decoration = member.id === userId ? activeDecoration : member.decoration
       return <article key={member.id} className={`study-tile${decoration ? ' study-tile--decorated' : ''}${member.stream?.microphone && media.speaking.includes(member.media_identity) ? ' is-speaking' : ''}`} style={decoration ? { '--decor-primary': decoration.primary_color, '--decor-secondary': decoration.secondary_color } : undefined} data-decor-frame={decoration?.frame} aria-label={`${member.id === userId ? 'You' : member.name}, ${member.stream?.camera ? 'camera on' : 'camera off'}`}>
-      {member.stream?.video ? <TrackPlayer track={member.stream.video} local={member.id === userId} /> : <div className="study-tile__placeholder"><span>{member.name.trim().slice(0, 1).toUpperCase()}</span><small>{member.stream?.camera ? 'Connecting video' : 'Camera off'}</small></div>}
+      {member.stream?.video ? <TrackPlayer track={member.stream.video} local={member.id === userId} /> : <div className="study-tile__placeholder"><UserAvatar user={member}/><small>{member.stream?.camera ? 'Connecting video' : 'Camera off'}</small></div>}
       <DecorationCameraOrnaments decoration={decoration} />
       {member.id === userId && onCameraSettings && <div className="absolute right-2 top-2 z-10"><DropdownMenu portal label="My camera options" triggerClassName="grid size-8 place-items-center rounded-full bg-black/55 text-white" trigger={<Icon name="more" size={17} />} items={[{ label: 'Camera and background', icon: 'camera', onSelect: onCameraSettings }]} /></div>}
       <footer><span title={member.name}>{member.id === userId ? 'You' : member.name}</span><span aria-label={member.stream?.microphone ? 'Microphone on' : 'Microphone muted'}>{member.stream?.microphone ? 'Mic on' : 'Muted'}</span></footer>

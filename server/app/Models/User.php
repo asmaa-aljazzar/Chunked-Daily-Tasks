@@ -36,7 +36,8 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     protected $hidden = [
         'password',
-        'remember_token',
+         'remember_token',
+        'avatar_path',
     ];
 
     /**
@@ -50,6 +51,14 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    protected $appends = ['avatar_url'];
+
+    public function getAvatarUrlAttribute(): ?string
+    {
+        $path = $this->getAttribute('avatar_path');
+        return $path ? '/api/users/'.$this->id.'/avatar?v='.substr(hash('sha256', $path), 0, 16) : null;
     }
 
     public function dayStructures(): HasMany

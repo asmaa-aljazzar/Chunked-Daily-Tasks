@@ -42,3 +42,7 @@
   .focus-room:has(.focus-room__room-tools) .focus-room__stage-timer { padding-bottom: 8rem; }
   .focus-room:has(.focus-room__room-tools) .focus-room__music-slot { bottom: 8.5rem; }
 }
+
+.room-tools__feedback > p { margin: 0; }
+.room-tools__retry { display: inline-flex; align-items: center; gap: .4rem; margin-top: .5rem; padding: .4rem .7rem; background: var(--theme-tint-strong); color: var(--theme-ink); border: 1px solid var(--theme-track); border-radius: .6rem; font-weight: 600; cursor: pointer; }
+.room-tools__retry:hover { border-color: var(--primary); }

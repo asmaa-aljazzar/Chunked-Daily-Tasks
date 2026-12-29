@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
-import { useDispatch, useSelector } from 'react-redux'
+import { useDispatch, useSelector, useStore } from 'react-redux'
 import { Toaster, toast } from 'sonner'
 import api from '../../api'
 import Icon from '../../components/ui/Icon'
@@ -12,9 +12,16 @@ import Wordmark from '../../components/user/Wordmark'
 import NavigationGrip from '../../components/user/NavigationGrip'
 import ActivityStreak from '../../components/user/ActivityStreak'
 import { clearSessionUser } from '../../features/auth/authSlice'
+import AppearanceTestingProvider, { useAppearanceTesting } from '../../features/theme/AppearanceTestingContext'
 import { ThemeProvider, useTheme } from '../../features/theme/ThemeContext'
 import { BirthdayProvider, useBirthday } from '../../features/birthday/BirthdayProvider'
-import { DecorationProvider, DecorationAmbient, DecorationFrame, useDecoration } from '../../features/decorations/DecorationProvider'
+import WorkspaceMotion from '../../features/decorations/WorkspaceMotion'
+import WorkspaceCoverBackdrop from '../../features/decorations/WorkspaceCoverBackdrop'
+import SeasonalInvite from '../../features/decorations/SeasonalInvite'
+import UserAvatar from '../../components/user/UserAvatar'
+import SidebarDecorations from '../../features/decorations/SidebarDecorations'
+import WorkspaceEdges from '../../features/decorations/WorkspaceEdges'
+import { DecorationProvider, DecorationFrame, ProfileCard, useDecoration } from '../../features/decorations/DecorationProvider'
 import { LocationPreferencesProvider } from '../../features/day/components/LocationPreferences'
 import useSoundEffects from '../../hooks/useSoundEffects'
 import useActivityStreak from '../../hooks/useActivityStreak'
@@ -23,7 +30,7 @@ import CompletionConfetti from '../../components/user/CompletionConfetti'
 import DropdownMenu from '../../components/ui/DropdownMenu'
 import PersistentFocusSession from '../../features/focus/PersistentFocusSession'
 import { FocusDestinationContext } from '../../features/focus/FocusSessionContext'
-import { resolveThemePalette } from '../../components/user/themePalettes'
+import { resolveThemePalette,workspaceThemeVariables } from '../../components/user/themePalettes'
 import UpgradeProvider from '../../features/billing/UpgradeProvider'
 import { isPremiumMember } from '../../features/billing/premiumPresentation'
 import SiteFooter from '../../components/user/SiteFooter'
@@ -32,28 +39,23 @@ import { rememberBootTheme } from '../../features/theme/themeBoot'
 
 const collapsedKey = 'chunked:sidebar-collapsed'
 
-function primaryForeground(hex) {
-  const channels = hex.match(/[0-9a-f]{2}/gi).map((value) => Number.parseInt(value, 16) / 255)
-  const linear = channels.map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
-  const luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
-  return luminance > 0.179 ? '#000' : '#fff'
-}
-
 export default function UserLayout() {
   const { status, user } = useSelector((state) => state.auth)
-  return <ThemeProvider key={user?.id ?? 'guest'} user={user}>
+  return <AppearanceTestingProvider key={user?.id ?? 'guest'} user={user}><ThemeProvider user={user}>
     <BirthdayProvider user={user}><DecorationProvider user={user}><LocationPreferencesProvider user={user}><UpgradeProvider><UserWorkspace status={status} user={user} /></UpgradeProvider></LocationPreferencesProvider></DecorationProvider></BirthdayProvider>
-  </ThemeProvider>
+  </ThemeProvider></AppearanceTestingProvider>
 }
 
 function UserWorkspace({ status, user }) {
+  const testing=useAppearanceTesting()
   usePageScrollbar()
   const { direction, t } = useI18n()
   const { profile: birthdayProfile } = useBirthday()
-  const { active: activeDecoration, motion: decorationMotion } = useDecoration()
+  const { active: activeDecoration, motion: decorationMotion, state: decorationState } = useDecoration()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const dispatch = useDispatch()
+  const store=useStore()
   const signingOut = useRef(false)
   const [focusPath, setFocusPath] = useState('/focus-room')
   const [signOutError, setSignOutError] = useState(false)
@@ -63,6 +65,8 @@ function UserWorkspace({ status, user }) {
     ['top', 'bottom', 'right'].includes(user?.navigation_position) ? user.navigation_position : 'sidebar'
   ))
   const navigationSaveRequest = useRef(0)
+  const navigationWrites=useRef(Promise.resolve())
+  const confirmedNavigation=useRef(navPosition)
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem(collapsedKey) === 'true' } catch { return false }
   })
@@ -70,7 +74,7 @@ function UserWorkspace({ status, user }) {
   const collapsedButton = useRef(null)
   const sidebarButton = useRef(null)
   const restoreSidebarFocus = useRef(false)
-  const activity = useActivityStreak(user?.email_verified_at ? user.id : null)
+  const activity = useActivityStreak(user?.email_verified_at ? user.id : null,user?.timezone)
   const [celebration, setCelebration] = useState(null)
   const celebrationId = useRef(0)
   const streakPulseDate = useRef(null)
@@ -80,32 +84,25 @@ function UserWorkspace({ status, user }) {
   const bottom = navPosition === 'bottom'
   const horizontal = navPosition === 'top' || bottom
   const right = navPosition === 'right'
-  const colors = resolveThemePalette(activeTheme, themeMode)
+  const colors = useMemo(() => resolveThemePalette(activeTheme, themeMode), [activeTheme, themeMode])
   const premium = isPremiumMember(user)
+  // The shell itself owns the current palette, not whichever page loaded last.
+  // Root values are also mirrored for portals such as birthday/purchase dialogs.
+  const paletteVariables = useMemo(() => workspaceThemeVariables(colors,themeMode),[colors,themeMode])
 
   useLayoutEffect(() => {
     if (!user?.email_verified_at) return
     const root = document.documentElement
-    const properties = {
-      '--primary': colors.primary,
-      '--theme-primary': colors.primary,
-      '--theme-on-primary': primaryForeground(colors.primary),
-      '--theme-background': colors.background,
-      '--theme-surface': colors.surface,
-      '--theme-text': colors.text,
-      '--theme-accent': colors.accent,
-      '--theme-scheme': themeMode,
-      '--chunked-scroll-thumb': colors.primary,
-    }
+    const properties = paletteVariables
     const previous = Object.keys(properties).map((name) => [name, root.style.getPropertyValue(name)])
     Object.entries(properties).forEach(([name, value]) => root.style.setProperty(name, value))
-    root.dataset.themeBoot = 'true'
-    rememberBootTheme(properties)
+    root.style.backgroundColor = colors.background; root.dataset.themeBoot = 'true'
+    if(!testing?.enabled)rememberBootTheme(properties)
     return () => previous.forEach(([name, value]) => {
       if (value) root.style.setProperty(name, value)
       else root.style.removeProperty(name)
     })
-  }, [colors, themeMode, user?.email_verified_at])
+  }, [paletteVariables, colors.background, user?.email_verified_at, testing?.enabled])
 
   useEffect(() => {
     if (!restoreSidebarFocus.current) return
@@ -171,25 +168,27 @@ function UserWorkspace({ status, user }) {
     try { localStorage.setItem(collapsedKey, String(next)) } catch { /* Use the current session state. */ }
   }
 
-  async function setNavPosition(position) {
-    if (!['sidebar', 'top', 'right', 'bottom'].includes(position)) return
-    const previousPosition = navPosition
-    const requestId = ++navigationSaveRequest.current
-    setEdgeOpen(false)
-    updateNavPosition(position)
-    try {
-      const save = () => api.patch('/api/user/settings/navigation', { navigation_position: position })
-      await save().catch(async (error) => {
-        if (error.response?.status !== 419) throw error
-        await api.get('/sanctum/csrf-cookie')
-        return save()
-      })
-    } catch {
-      if (navigationSaveRequest.current === requestId) {
-        updateNavPosition(previousPosition)
-        toast.error('Could not save your navigation preference.')
+  function setNavPosition(position) {
+    if(!['sidebar','top','right','bottom'].includes(position))return
+    const requestId=++navigationSaveRequest.current
+    setEdgeOpen(false);updateNavPosition(position)
+    const write=Promise.resolve(navigationWrites.current).catch(()=>{}).then(async()=>{
+      if(store.getState().auth.user?.id!==user?.id)return
+      try{
+        const save=()=>api.patch('/api/user/settings/navigation',{navigation_position:position})
+        const {data}=await save().catch(async error=>{
+          if(error.response?.status!==419)throw error
+          await api.get('/sanctum/csrf-cookie');return save()
+        })
+        if(store.getState().auth.user?.id!==user?.id)return
+        confirmedNavigation.current=data.navigation_position
+        if(navigationSaveRequest.current===requestId)updateNavPosition(data.navigation_position)
+      }catch{
+        if(navigationSaveRequest.current===requestId){updateNavPosition(confirmedNavigation.current);toast.error('Could not save your navigation preference.')}
       }
-    }
+    })
+    navigationWrites.current=write
+    return write
   }
 
   function changeThemeMode(mode) {
@@ -225,29 +224,32 @@ function UserWorkspace({ status, user }) {
   </span>
   const profileMenu = (showName = false, showLanguage = false) => <DropdownMenu label="Account menu" portal
     trigger={<span className="flex items-center gap-2">
-      <DecorationFrame decoration={activeDecoration} className="rounded-full"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--theme-accent)] text-xs font-semibold text-[var(--theme-text)]">
-        {user.name?.slice(0, 1).toUpperCase() || 'Y'}
-      </span></DecorationFrame>
+      <DecorationFrame decoration={activeDecoration} motion={decorationMotion} className="rounded-full"><UserAvatar user={user} className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--theme-accent)] text-xs font-semibold text-[var(--theme-text)]"/></DecorationFrame>
       {showName && <span className="max-w-40 truncate text-xs font-semibold">{user.name || 'Account'}</span>}
       <Icon name="chevron-down" size={13} className="shrink-0 text-muted" />
     </span>}
-    summary={<div className="flex flex-wrap items-center justify-between gap-2">
-      <AiUsageIndicator compact showIcon />
-      {showLanguage && languageIndicator}
+    menuClassName="w-72" summary={<div className="grid gap-2">
+      <ProfileCard user={user} decoration={activeDecoration} motion={decorationMotion} compact />
+      {testing?.enabled&&<span className="text-xs font-semibold text-[var(--primary)]">Appearance testing · changes not saved</span>}
+      {testing?.error&&<span role="alert" className="text-xs text-[var(--theme-danger)]">{testing.error}</span>}
+      <div className="flex flex-wrap items-center justify-between gap-2"><AiUsageIndicator compact showIcon />{showLanguage && languageIndicator}</div>
     </div>}
     quickActions={[
       { id: 'sound', label: muted ? 'Turn sounds on' : 'Mute sounds', icon: muted ? 'soundOff' : 'sound', onSelect: toggleSound },
       { id: 'theme', label: themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
         icon: themeMode === 'dark' ? 'sun' : 'moon',
         onSelect: () => changeThemeMode(themeMode === 'dark' ? 'light' : 'dark') },
+      ...(testing?.available?[{id:'appearance-testing',label:testing.enabled?'Disable appearance testing':'Enable appearance testing',icon:'flask',checked:testing.enabled,disabled:testing.busy,onSelect:testing.toggle}]:[]),
     ]}
     items={[
+      { label: t('My profile'), icon: 'image', disabled: sessionReviewMode, onSelect: () => { setEdgeOpen(false); navigate('/profile') } },
+      { label: t('Pet settings'), icon: 'sparkle', disabled: sessionReviewMode, onSelect: () => { setEdgeOpen(false); setMobileOpen(false); navigate('/pet-settings') } },
       { label: t('Settings'), icon: 'settings', disabled: sessionReviewMode, onSelect: () => { setEdgeOpen(false); navigate('/settings') } },
       { label: t('Sign out'), icon: 'logout', disabled: isSigningOut, onSelect: signOut },
     ]} />
 
   return (
-    <FocusDestinationContext.Provider value={focusPath}><div dir="ltr" className="chunked-user-shell app-shell grain flex" data-theme-mode={themeMode} data-birthday-mode={birthdayProfile?.mode || undefined}>
+    <FocusDestinationContext.Provider value={focusPath}><div dir="ltr" className="chunked-user-shell app-shell grain flex" style={paletteVariables} data-theme-mode={themeMode} data-birthday-mode={(decorationState?.birthday_mode ?? birthdayProfile?.mode) || undefined}>
       <Toaster position="bottom-right" toastOptions={{ className: 'surface border-soft rounded-xl' }} />
       <CompletionConfetti celebration={celebration} />
       {!horizontal && collapsed && <>
@@ -263,6 +265,7 @@ function UserWorkspace({ status, user }) {
         onBlur={(event) => { if (collapsed && !event.currentTarget.contains(event.relatedTarget) && !event.relatedTarget?.closest?.('[aria-label="Account menu"]') && !event.currentTarget.matches(':hover')) setEdgeOpen(false) }}
         onKeyDown={(event) => { if (collapsed && event.key === 'Escape') { setEdgeOpen(false); requestAnimationFrame(() => collapsedButton.current?.focus()) } }}
         className={`sidebar user-navigation-surface hidden flex-col gap-5 border-soft px-4 pb-4 pt-5 md:flex ${right ? 'order-last border-s' : 'border-e'} ${collapsed ? 'sidebar-overlay' : ''}`}>
+        <SidebarDecorations decoration={activeDecoration} state={decorationState} motion={decorationMotion}/>
         <header dir={right ? 'rtl' : 'ltr'} className="flex shrink-0 items-center justify-between gap-2 px-1">
           <Wordmark size={33} premium={premium} />
           <button type="button" ref={sidebarButton} aria-label={collapsed ? 'Keep sidebar open' : 'Close sidebar'}
@@ -284,6 +287,7 @@ function UserWorkspace({ status, user }) {
 
       <div className={`user-workspace min-w-0 flex-1 ${bottom ? 'md:pb-[72px]' : ''}`}>
         {horizontal && <header className={`user-navigation-surface hidden h-[72px] shrink-0 items-center justify-between gap-2 border-soft px-4 md:flex lg:gap-4 lg:px-8 ${bottom ? 'fixed inset-x-0 bottom-0 z-40 border-t' : 'border-b'}`}>
+          <SidebarDecorations decoration={activeDecoration} state={decorationState} motion={decorationMotion} horizontal/>
           <div className="flex shrink-0 items-center gap-1">
             <Wordmark premium={premium} />
             <NavigationGrip position={navPosition} onDock={setNavPosition} />
@@ -308,22 +312,27 @@ function UserWorkspace({ status, user }) {
         </header>
 
         {mobileOpen && <div className="user-navigation-surface fixed inset-0 z-40 overflow-y-auto p-6 text-[var(--theme-text)] md:hidden">
+          <SidebarDecorations decoration={activeDecoration} state={decorationState} motion={decorationMotion}/>
           <div className="flex items-center justify-between"><Wordmark premium={premium} /><button type="button" onClick={() => setMobileOpen(false)} className="rounded-lg p-2 text-muted hover:bg-[var(--theme-tint)]" aria-label="Close navigation"><Icon name="close" /></button></div>
           <div className="mt-12"><UserNavigation onNavigate={() => setMobileOpen(false)} /></div>
           <p className="mt-10 max-w-xs text-sm leading-6 text-muted">Your day is a guide, not a scorecard. Plans can change.</p>
         </div>}
 
-        <main dir={direction} className="main-canvas min-h-[calc(100dvh-68px)]">
-          <DecorationAmbient decoration={activeDecoration} motion={decorationMotion} />
+        <main dir={direction} className="main-canvas min-h-[calc(100dvh-68px)]" style={{"--workspace-card-opacity":(decorationState?.card_transparency_allowed?decorationState.card_opacity??100:100)+"%"}}>
+          {!pathname.startsWith('/focus-room') && <SeasonalInvite/>}
+          {decorationState?.cover_backdrop && activeDecoration && !pathname.startsWith('/focus-room') && <WorkspaceCoverBackdrop decoration={activeDecoration} motion={decorationMotion}/>}
+          {decorationState?.workspace_edges && activeDecoration && !['fire','water'].includes(activeDecoration.motif) && !pathname.startsWith('/focus-room') && <WorkspaceEdges decoration={activeDecoration} motion={decorationMotion} fallingStyle={decorationState?.falling_style} includeFireworks={!decorationState?.real_motion} />}
+          {decorationState?.real_motion && activeDecoration && !pathname.startsWith('/focus-room') && <WorkspaceMotion decoration={activeDecoration} motion={decorationMotion} fallingStyle={decorationState?.falling_style} />}
+
           {signOutError && <p role="alert" className="mx-auto max-w-[1070px] px-5 pt-4 text-xs text-[var(--theme-danger)]">Could not sign out. Try again.</p>}
           <PersistentFocusSession onPathChange={setFocusPath} workspace={{ muted, toggleSound, soundVolume, setSoundVolume, soundPreferences, setSoundPreference, playSound, playWriting, playCheckSound, navPosition, setNavPosition, activity,
             collapsedSidebar: !horizontal && collapsed,
             habitCelebration: celebration?.kind === 'habit' ? celebration : null,
             goalCelebration: celebration?.kind === 'goal' ? celebration : null, celebrateHabit, celebrateGoal, celebrateDay,
               celebrateActivity, celebrateTask, streakPulseKey }}>
-            <Outlet context={{ muted, toggleSound, soundVolume, setSoundVolume, soundPreferences, setSoundPreference, playSound, playWriting, playCheckSound, navPosition, setNavPosition, activity,
+            <Suspense fallback={<div role="status" aria-label={t("Loading")} className="mx-auto max-w-5xl px-5 py-8"><div className="h-8 w-44 rounded-lg bg-[var(--theme-track)] motion-safe:animate-pulse" /><div className="mt-6 h-56 rounded-xl bg-[var(--theme-track)] motion-safe:animate-pulse" /></div>}><Outlet context={{ muted, toggleSound, soundVolume, setSoundVolume, soundPreferences, setSoundPreference, playSound, playWriting, playCheckSound, navPosition, setNavPosition, activity,
               collapsedSidebar: !horizontal && collapsed, habitCelebration: celebration?.kind === 'habit' ? celebration : null,
-              goalCelebration: celebration?.kind === 'goal' ? celebration : null, celebrateHabit, celebrateGoal, celebrateDay, celebrateActivity, celebrateTask, streakPulseKey }} />
+              goalCelebration: celebration?.kind === 'goal' ? celebration : null, celebrateHabit, celebrateGoal, celebrateDay, celebrateActivity, celebrateTask, streakPulseKey }} /></Suspense>
           </PersistentFocusSession>
           {!pathname.startsWith('/focus-room') && <SiteFooter sidebarSide={!horizontal && !collapsed ? right ? 'right' : 'left' : null} bottomNav={bottom} />}
         </main>

@@ -30,6 +30,10 @@ class UserThemeAccessTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('navigation_position');
     }
 
+    private function fixtureThemeIds($response, Theme ...$fixtures): array
+    {
+        return collect($response->assertOk()->json('themes'))->pluck('id')->intersect(collect($fixtures)->pluck('id'))->values()->all();
+    }
     private function theme(string $name, bool $premium): Theme
     {
         $colors = ['primary' => '#294638', 'background' => '#F6F2E9', 'surface' => '#FFFDF8', 'text' => '#243B30', 'accent' => '#C5AB73'];
@@ -62,17 +66,14 @@ class UserThemeAccessTest extends TestCase
         $allTheme = $this->theme('All users theme', false);
         $allTheme->update(['access_tier' => 'all']);
 
-        $this->actingAs($user)->getJson('/api/user/themes')
-            ->assertOk()
-            ->assertJsonCount(2, 'themes')
-            ->assertJsonPath('themes.0.id', $allTheme->id)
-            ->assertJsonPath('theme_id', null);
+        $catalog=$this->actingAs($user)->getJson('/api/user/themes')->assertJsonPath('theme_id',null);
+        $this->assertSame([$allTheme->id,$freeTheme->id],$this->fixtureThemeIds($catalog,$allTheme,$freeTheme,$premiumTheme));
 
         $this->patchJson('/api/user/settings/theme', ['theme_id' => $freeTheme->id, 'theme_mode' => 'dark'])
             ->assertOk()
             ->assertJsonPath('theme_id', $freeTheme->id)
             ->assertJsonPath('theme_mode', 'dark')
-            ->assertJsonPath('themes.0.dark_colors.background', $freeTheme->dark_colors['background']);
+            ->assertJsonFragment(['id'=>$freeTheme->id,"dark_colors"=>$freeTheme->dark_colors]);
 
         $this->patchJson('/api/user/settings/theme', ['theme_id' => $premiumTheme->id])
             ->assertForbidden();
@@ -122,11 +123,8 @@ class UserThemeAccessTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $this->actingAs($user)->getJson('/api/user/themes')
-            ->assertOk()
-            ->assertJsonCount(2, 'themes')
-            ->assertJsonPath('themes.0.id', $allTheme->id)
-            ->assertJsonPath('themes.1.id', $premiumTheme->id);
+        $catalog=$this->actingAs($user)->getJson('/api/user/themes');
+        $this->assertSame([$allTheme->id,$premiumTheme->id],$this->fixtureThemeIds($catalog,$allTheme,$premiumTheme));
 
         $this->patchJson('/api/user/settings/theme', ['theme_id' => $premiumTheme->id])
             ->assertOk()
@@ -159,8 +157,8 @@ class UserThemeAccessTest extends TestCase
         $proTheme = $this->themeForPlan('Pro only', $pro);
         $freeUser = User::factory()->create(['role' => 'user', 'email_verified_at' => now()]);
 
-        $this->actingAs($freeUser)->getJson('/api/user/themes')
-            ->assertOk()->assertJsonCount(1, 'themes')->assertJsonPath('themes.0.id', $allTheme->id);
+        $catalog=$this->actingAs($freeUser)->getJson('/api/user/themes');
+        $this->assertSame([$allTheme->id],$this->fixtureThemeIds($catalog,$allTheme,$premiumTheme,$proTheme));
         $this->patchJson('/api/user/settings/theme', ['theme_id' => $premiumTheme->id])->assertForbidden();
 
         $premiumUser = User::factory()->create(['role' => 'user', 'email_verified_at' => now()]);
@@ -174,10 +172,8 @@ class UserThemeAccessTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $this->actingAs($premiumUser)->getJson('/api/user/themes')
-            ->assertOk()
-            ->assertJsonCount(2, 'themes')
-            ->assertJsonFragment(['id' => $premiumTheme->id]);
+        $catalog=$this->actingAs($premiumUser)->getJson('/api/user/themes');
+        $this->assertSame([$allTheme->id,$premiumTheme->id],$this->fixtureThemeIds($catalog,$allTheme,$premiumTheme,$proTheme));
         $this->patchJson('/api/user/settings/theme', ['theme_id' => $premiumTheme->id])
             ->assertOk()->assertJsonPath('theme_id', $premiumTheme->id);
         $this->patchJson('/api/user/settings/theme', ['theme_id' => $proTheme->id])

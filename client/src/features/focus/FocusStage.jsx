@@ -7,6 +7,8 @@ import Icon from '../../components/ui/Icon'
 import UserNavigation from '../../components/user/UserNavigation'
 import SurfaceVisibilityContext from '../../components/ui/SurfaceVisibilityContext'
 import useTimerSounds from './useTimerSounds'
+import RoomDecorations from '../decorations/RoomDecorations'
+import { useDecoration } from '../decorations/DecorationProvider'
 
 const views = { full: 'Full view', scene: 'Scene only', timer: 'Timer only', sceneTimer: 'Scene + timer' }
 
@@ -18,6 +20,7 @@ function canvasTextColor(color) {
 
 export default function FocusStage({ title, headerDetail, backdrop, backdropActive, backdropColor, timer, time, timerAction, panel, panelLabel, panelSubtitle, panelSubtitleTitle, actions, settings, sound, status, cameraGrid, roomControls, speakerSlot, running = false, onPauseTimer, onStopTimer, timerControlsDisabled = false, timerControlReason = '', watch, openWatch, timerPhase = 'focus', completedSessions = 0, sessionGoal = 0, soundPreferences = {}, participants, joinCue = 0 }) {
   const { t } = useI18n()
+  const decoration = useDecoration()
   const [view, setView] = useState('full')
   const [hidePet, setHidePet] = useState(false)
   const [hideEdgeTimer, setHideEdgeTimer] = useState(false)
@@ -133,7 +136,7 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
       <div className="focus-room__header-actions">{actions}{settings?.length > 0 && <DropdownMenu portal label="Study room settings" triggerClassName="focus-room__secondary focus-room__icon" trigger={<Icon name="settings" size={18} />} menuClassName="w-56" items={settings} />}</div>
     </header>
     {status && <div className="focus-room__status">{status}</div>}
-    <div className="focus-room__camera-scene">{backdrop}</div>
+    <div className="focus-room__camera-scene">{backdrop}{visible && <RoomDecorations context={decoration} watch={Boolean(watch)} backdropActive={backdropActive}/>}</div>
     <div className="study-camera-layout"><main hidden={timerOnly}>{!timerOnly && <>{watch}{cameraGrid && (watch ? <details className="mt-4"><summary className="cursor-pointer text-sm font-semibold">Cameras</summary>{cameraGrid}</details> : cameraGrid)}</>}</main><aside ref={cameraPopover} className="study-camera-layout__sidebar" aria-label="Room timer and controls">
       {sceneOnly && <button type="button" className="study-camera-layout__compact-timer" aria-label={`${time ?? 'Room timer'}, ${cameraControlsOpen ? 'hide' : 'show'} controls`} aria-expanded={cameraControlsOpen} onClick={() => setCameraControlsOpen((open) => !open)}><Icon name="clock" size={16} /><span role="timer">{time}</span><Icon name={cameraControlsOpen ? 'chevron-down' : 'settings'} size={15} /></button>}
       <div className="study-camera-layout__scroll" hidden={sceneOnly && !cameraControlsOpen}>{timer}{speakerSlot}{panel && <><button type="button" className="focus-room__secondary mt-2 w-full" aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)}>{panelLabel || 'Tasks'}</button>{panelOpen && <div ref={panelAnchor} className="mt-3">{panel}</div>}</>}</div>
@@ -154,34 +157,37 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
     style={backdropColor && !timerOnly ? { backgroundColor: backdropColor, color: canvasTextColor(backdropColor) } : undefined}
     data-nav-dock={navPosition} data-goal-exceeded={goalExceeded || undefined} data-solo={panelLabel === 'Current chunk' || undefined} aria-labelledby={titleId}>
     <header className={`focus-room__header${collapsedSidebar && navPosition === 'sidebar' ? ' focus-room__header--offset' : ''}`} hidden={compact && !roomControls}>
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        {headerDetail}<h1 className="basis-full break-words" id={titleId}>{title}</h1>
+      <div className="focus-room__heading">
+        <h1 className="break-words" id={titleId}>{title}</h1>
+        {headerDetail && <div className="focus-room__heading-detail">{headerDetail}</div>}
       </div>
-      <div className="focus-room__header-actions">
-        {actions}
-        {settings?.length > 0 && <DropdownMenu portal label="Focus Room settings"
-          triggerClassName="focus-room__secondary focus-room__icon" trigger={<Icon name="settings" size={18} />}
-          menuClassName="w-56" items={settings} />}
+      <div className="focus-room__header-stack">
+        <div className="focus-room__header-actions">
+          {actions}
+          {settings?.length > 0 && <DropdownMenu portal label="Focus Room settings"
+            triggerClassName="focus-room__secondary focus-room__icon" trigger={<Icon name="settings" size={18} />}
+            menuClassName="w-56" items={settings} />}
+        </div>
+        {panel && !compact && <div ref={panelAnchor} className="focus-room__header-chunk">
+          <button type="button" className="focus-room__secondary focus-room__panel-toggle"
+            aria-expanded={panelOpen} aria-controls={panelId} onClick={() => setPanelOpen((open) => !open)}>
+            <Icon name={panelOpen ? 'chevron-up' : 'chevron-down'} size={18} />
+            <span className="min-w-0">{panelLabel}
+              {panelSubtitle && <span className="focus-room__panel-subtitle" title={panelSubtitleTitle}>{panelSubtitle}</span>}
+            </span>
+          </button>
+          <aside className="focus-room__chunk" id={panelId} hidden={!panelOpen}>{panel}</aside>
+        </div>}
       </div>
     </header>
     {status && <div className="focus-room__status" hidden={compact}>{status}</div>}
     <div className={`focus-room__desk${backdropActive && !timerOnly ? ' focus-room__desk--scene' : ''}`}>
       {backdrop}
+      {visible && <RoomDecorations context={decoration} backdropActive={backdropActive}/>}
       {participants && !timerOnly && <ul aria-label="Room participants" className="focus-room__participant-names">{participants.map((member) => <li key={member.id} className="flex items-center gap-2"><Icon name="user" size={18} /><span className="truncate">{member.name}</span></li>)}</ul>}
       <div className="focus-room__controls">
       <div className="focus-room__stage-timer" hidden={sceneOnly}>{timer}{speakerSlot}</div>
-      {panel && <div ref={panelAnchor} className="focus-room__chunk-anchor" hidden={compact}>
-        <button type="button" className="focus-room__secondary focus-room__panel-toggle"
-          aria-expanded={panelOpen} aria-controls={panelId} hidden={compact}
-          onClick={() => setPanelOpen((open) => !open)}>
-          <Icon name={panelOpen ? 'chevron-up' : 'chevron-down'} size={18} />
-          <span className="min-w-0">
-            {panelLabel}
-            {panelSubtitle && <span className="focus-room__panel-subtitle" title={panelSubtitleTitle}>{panelSubtitle}</span>}
-          </span>
-        </button>
-        <aside className="focus-room__chunk" id={panelId} hidden={compact || !panelOpen}>{panel}</aside>
-      </div>}
+
       {sceneOnly && time && !hideEdgeTimer && <div className="focus-room__edge-timer">
         <div className="focus-room__edge-time">
           <span role="timer" aria-label="Focus countdown">{time}</span>

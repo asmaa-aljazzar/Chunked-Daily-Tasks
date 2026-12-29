@@ -28,8 +28,8 @@ export default function ThemePreviewDialog({
 }) {
   const available = savedTheme ? { light: savedTheme.light_colors, dark: savedTheme.dark_colors } : palettes
   const colors = available[mode] ?? available.light ?? available.dark ?? savedTheme?.colors
-  const accessLabel = savedTheme?.plan?.name
-    ?? (savedTheme?.access_tier === 'premium' || savedTheme?.is_premium ? 'Any paid plan' : 'All users')
+  const accessLabel = savedTheme?.access_tier==='individual'?'Individual · USD '+((savedTheme.price_minor??0)/100).toFixed(2):savedTheme?.plan?.name
+    ?? (savedTheme?.access_tier === 'premium' || savedTheme?.is_premium ? 'Any paid plan' : 'Free · All users')
 
   return (
     <AdminDialog

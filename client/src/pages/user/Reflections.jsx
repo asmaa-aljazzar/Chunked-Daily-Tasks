@@ -1,3 +1,4 @@
+import UpgradeButton from '../../features/billing/UpgradeButton'
 import { useI18n } from '../../features/locale/useI18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDispatch } from 'react-redux'
@@ -518,7 +519,7 @@ export default function Reflections() {
               <small id="reflection-ai-help">Shared excerpts can inform AI advice.</small>
             </span>
           </div>
-      <HabitCoachingDialog embedded energyAction={mode !== 'private' && energyFeedback && <span role="status" className="reflection-energy-result">{energyFeedback.text}</span>} />
+      <HabitCoachingDialog embedded energyAction={mode !== 'private' && <>{energyFeedback && <span role="status" className="reflection-energy-result">{energyFeedback.text}</span>}{index && !index.automatic_energy && <UpgradeButton feature="Automatic energy suggestions" />}</>} />
       <button type="button" className="reflection-drawer-trigger" popoverTarget="saved-reflection-days">{t("Saved days")}<Icon name="chevron-down" /></button>
       <div id="saved-reflection-days" ref={savedPanel} className="reflection-history reflection-history-popover" popover="auto"
         onToggle={(event) => { if (event.newState === 'closed') setCalendarSurface((current) => current === 'mobile' ? null : current) }}>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import api from '../../../api'
-import { deviceChoice, deviceError, loadStudyMedia } from './studyMedia'
+import { deviceChoice, deviceError, mediaConnectionError, loadStudyMedia } from './studyMedia'
 import { wantsSubscription } from './participantPage'
 
 export default function useStudyMedia(url, epoch, enabled) {
@@ -78,11 +78,11 @@ export default function useStudyMedia(url, epoch, enabled) {
         })
         await room.connect(data.url, data.token, { autoSubscribe: false })
         if (!live) { await room.disconnect(); return }
-        setConnection('connected'); subscriptions(); refresh()
+        setConnection('connected'); setError(''); subscriptions(); refresh()
       } catch (failure) {
         room?.disconnect()
         if (engine.current === room) engine.current = null
-        if (live) { setConnection('disconnected'); setError(failure.response?.data?.message || deviceError(failure)) }
+        if (live) { setConnection('disconnected'); setError(mediaConnectionError(failure)) }
       }
     }
     connect()
@@ -90,7 +90,7 @@ export default function useStudyMedia(url, epoch, enabled) {
       live = false
       if (engine.current === room) engine.current = null
       room?.localParticipant.trackPublications.forEach((publication) => publication.track?.stop())
-      const disconnected = room?.disconnect()
+      const disconnected = room?.disconnect().catch(() => {})
       release.current = Promise.resolve(reservation).catch(() => {}).then(async () => {
         await disconnected
         if (reservation) await api.post(`${url}/media/leave`, { session: sessionId, epoch }, { timeout: 8000 }).catch(() => {})

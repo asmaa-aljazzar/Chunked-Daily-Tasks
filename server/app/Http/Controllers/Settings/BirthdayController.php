@@ -39,10 +39,17 @@ class BirthdayController extends Controller
             $settings = $user->settings()->firstOrCreate([]);
             $settings = $user->settings()->lockForUpdate()->findOrFail($settings->id);
             if (array_key_exists('birthday', $input)) {
+                if ($settings->birthday !== $input['birthday']) {
+                    $settings->birthday_mode = false;
+                    $settings->birthday_greeted_year = null;
+                }
                 $settings->birthday = $input['birthday'];
                 $settings->birthday_onboarding_seen = true;
             }
-            if (array_key_exists('mode', $input)) $settings->birthday_mode = $input['mode'];
+            if (array_key_exists('mode', $input)) {
+                $settings->birthday_mode = $input['mode'] && $this->isBirthday($settings, $today);
+                if ($this->isBirthday($settings, $today)) $settings->birthday_greeted_year = $today->year;
+            }
             if (!empty($input['finish_onboarding'])) $settings->birthday_onboarding_seen = true;
             if (!empty($input['dismiss_greeting']) && $this->isBirthday($settings, $today)) {
                 $settings->birthday_greeted_year = $today->year;
@@ -62,7 +69,8 @@ class BirthdayController extends Controller
     {
         return [
             'birthday' => $settings?->birthday,
-            'mode' => (bool) $settings?->birthday_mode,
+            'is_birthday' => $this->isBirthday($settings, $today),
+            'mode' => \App\Models\Decoration::birthdayToday($settings, $today),
             'needs_onboarding' => !$settings?->birthday_onboarding_seen && !$settings?->birthday,
             'show_greeting' => $this->isBirthday($settings, $today) && (int) $settings?->birthday_greeted_year !== $today->year,
         ];

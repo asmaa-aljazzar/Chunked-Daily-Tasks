@@ -32,3 +32,11 @@ test('malformed or unavailable storage does not prevent startup', () => {
 test('Overview refresh preserves the selected theme', () => {
   assert.equal(boot('/overview', { '--primary': '#123456' }).properties['--primary'], '#123456')
 })
+test('Insights refresh preserves the selected theme', () => { assert.equal(boot('/insights', { '--primary': '#123456' }).properties['--primary'], '#123456') })
+
+test('Profile refresh keeps the selected workspace theme',()=>{assert.equal(boot('/profile',{ '--primary':'#246d70' }).properties['--primary'],'#246d70')})
+ 
+test('every authenticated workspace route including Pet Settings and rhythm library keeps the palette',()=>{
+  const paths=['/overview','/dashboard','/insights','/day','/day/rhythms','/day/overdue','/goals','/goals/completed','/goals/archived','/habits','/reflections','/settings','/profile','/pet-settings','/focus-room','/focus-room/ABC123']
+  for(const path of paths)assert.equal(boot(path,{'--theme-primary':'#addcee','--theme-surface':'#203945','--theme-scheme':'dark'}).properties['--theme-surface'],'#203945',path)
+})

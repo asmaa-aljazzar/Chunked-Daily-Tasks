@@ -55,6 +55,25 @@ const authSlice = createSlice({
       state.user = action.payload
       state.error = null
     },
+    updateSavedPreferences(state, { payload: { userId, preferences } }) {
+      if (state.user?.id !== userId) return
+      state.user.language = preferences.language
+      state.user.timezone = preferences.timezone
+      state.user.default_focus_minutes=preferences.answers?.focus_minutes??25
+      state.user.onboarding = { completed: preferences.completed, skipped: preferences.skipped }
+    },
+    updateSavedAppearance(state, { payload: { userId, appearance } }) {
+      if (state.user?.id === userId) state.user.appearance = appearance
+    },
+    updateSavedSproutStyle(state, {payload:{userId,style}}) {
+      if(state.user?.id===userId)state.user.sprout_style=style
+    },
+    updateSavedProfile(state, {payload:{userId,name,avatar_url}}) {
+      if(state.user?.id===userId){
+        if(name!==undefined)state.user.name=name
+        if(avatar_url!==undefined)state.user.avatar_url=avatar_url
+      }
+    },
     clearSessionUser(state) { // action 2: “The user signed out; remove their information.”
       state.requestId = null
       state.status = 'ready'
@@ -99,5 +118,5 @@ const authSlice = createSlice({
   },
 })
 
-export const { setSessionUser, clearSessionUser } = authSlice.actions
+export const { setSessionUser, clearSessionUser, updateSavedPreferences, updateSavedAppearance, updateSavedProfile, updateSavedSproutStyle } = authSlice.actions
 export default authSlice.reducer

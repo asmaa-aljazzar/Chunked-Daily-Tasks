@@ -21,6 +21,13 @@ export function deviceError(error) {
     OverconstrainedError: 'This device is no longer available. Choose another one.' })[error.name] || error.message || 'The device could not start.'
 }
 
+export function mediaConnectionError(error) {
+  const message = error?.message || ''
+  if (/could not establish pc connection|peer connection.*(?:failed|timeout)|ice connection.*(?:failed|timeout)/i.test(message)) {
+    return 'Camera and voice could not connect to the media server. Your focus timer is still running. Retry the media connection.'
+  }
+  return error?.response?.data?.message || deviceError(error || {})
+}
 export const deviceChoice = {
   get(kind) { try { return cleanDeviceId(localStorage.getItem(`chunked-device-${kind}`)) } catch { return '' } },
   set(kind, value) { try { localStorage.setItem(`chunked-device-${kind}`, cleanDeviceId(value)) } catch { /* Private browsing. */ } },

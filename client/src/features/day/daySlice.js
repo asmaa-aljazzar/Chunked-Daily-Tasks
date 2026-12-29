@@ -8,14 +8,14 @@ export const fetchDay = createAsyncThunk('day/fetchDay', async (date, { signal, 
   try {
     const state = getState().day
     const datedRhythm = state.dayStructures.some((rhythm) => rhythm.localTimes)
-    return fulfillWithValue(await loadDay(date, signal, !state.initialized || datedRhythm || !state.rhythmsByDate[date], date === localDateKey(new Date())), { receivedAt: Date.now() })
+    return fulfillWithValue(await loadDay(date, signal, !state.initialized || datedRhythm || !state.rhythmsByDate[date], date === localDateKey(new Date(),getState().auth.user?.timezone||"Asia/Amman")), { receivedAt: Date.now() })
   } catch (error) {
     return rejectWithValue(dayRequestError(error, 'Could not load your day. Try again.'))
   }
 }, { condition: (date, { getState }) => {
   const state = getState().day
   const cached = state.tasksByDate[date]
-  const needsRollover = date === localDateKey(new Date()) && state.overdueDate !== date
+  const needsRollover = date === localDateKey(new Date(),getState().auth.user?.timezone||"Asia/Amman") && state.overdueDate !== date
   const needsTimes = state.activeDayStructure?.localTimes && (state.activeDayStructure.timingDate !== date || state.activeDayStructure.timingError)
   return state.mutationStatus !== 'loading' && (needsTimes || needsRollover || !state.initialized || !cached || Date.now() - cached.fetchedAt >= 55000)
 } })
@@ -31,12 +31,12 @@ export const saveDayChunks = createAsyncThunk('day/saveChunks', async ({ structu
   }
 }, { condition: (_, { getState }) => getState().day.mutationStatus !== 'loading' })
 
-export const saveRhythmColor = createAsyncThunk('day/saveRhythmColor', async ({ id, degree }, { signal, rejectWithValue }) => {
+export const saveRhythmColor = createAsyncThunk('day/saveRhythmColor', async ({ id, degree, name }, { signal, rejectWithValue }) => {
   try {
-    const { data } = await api.patch(`/api/day-structures/${id}`, { color_degree: degree }, { signal })
+    const { data } = await api.patch(`/api/day-structures/${id}`, { ...(degree !== undefined ? { color_degree: degree } : {}), ...(name !== undefined ? { name: name.trim() } : {}) }, { signal })
     return toDayStructure(data)
   } catch (error) {
-    return rejectWithValue(dayRequestError(error, 'Could not save the rhythm color.'))
+    return rejectWithValue(dayRequestError(error, name !== undefined ? 'Could not rename this rhythm.' : 'Could not save the rhythm color.'))
   }
 }, { condition: (_, { getState }) => getState().day.mutationStatus !== 'loading' })
 
@@ -324,8 +324,8 @@ const daySlice = createSlice({
       .addCase(saveRhythmColor.fulfilled, (state, action) => {
         if (state.mutationRequestId !== action.meta.requestId) return
         const rhythm = state.dayStructures.find(({ id }) => id === action.payload.id)
-        if (rhythm) rhythm.colorDegree = action.payload.colorDegree
-        if (state.activeDayStructure?.id === action.payload.id) state.activeDayStructure.colorDegree = action.payload.colorDegree
+        if (rhythm) { rhythm.colorDegree = action.payload.colorDegree; rhythm.name = action.payload.name }
+        if (state.activeDayStructure?.id === action.payload.id) { state.activeDayStructure.colorDegree = action.payload.colorDegree; state.activeDayStructure.name = action.payload.name }
       })
       .addCase(deleteDayRhythm.fulfilled, (state, action) => {
         if (state.mutationRequestId !== action.meta.requestId) return

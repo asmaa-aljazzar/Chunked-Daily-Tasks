@@ -90,14 +90,14 @@ body:has(.chunked-user-shell) {
   color: #253a30;
 }
 
-#root:not(:has(.chunked-user-shell, .chunked-auth, .public-page)) h1,
-#root:not(:has(.chunked-user-shell, .chunked-auth, .public-page)) h2 {
+#root:not(:has(.chunked-user-shell, .chunked-auth, .public-page, .chunked-admin)) h1,
+#root:not(:has(.chunked-user-shell, .chunked-auth, .public-page, .chunked-admin)) h2 {
   font-family: var(--heading);
   font-weight: 500;
   color: var(--text-h);
 }
 
-#root:not(:has(.chunked-user-shell, .chunked-auth, .public-page)) h1 {
+#root:not(:has(.chunked-user-shell, .chunked-auth, .public-page, .chunked-admin)) h1 {
   font-size: 56px;
   letter-spacing: -1.68px;
   margin: 32px 0;
@@ -106,7 +106,7 @@ body:has(.chunked-user-shell) {
     margin: 20px 0;
   }
 }
-#root:not(:has(.chunked-user-shell, .chunked-auth, .public-page)) h2 {
+#root:not(:has(.chunked-user-shell, .chunked-auth, .public-page, .chunked-admin)) h2 {
   font-size: 24px;
   line-height: 118%;
   letter-spacing: -0.24px;

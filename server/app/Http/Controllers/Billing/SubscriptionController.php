@@ -57,6 +57,9 @@ class SubscriptionController extends Controller
             $row = DB::table('billing_events')->where('id', $event['id'])->lockForUpdate()->first();
             if ($row->processed_at) return;
             $object = $event['data']['object'] ?? [];
+            if (in_array($event['type'], ['checkout.session.completed','checkout.session.async_payment_succeeded','checkout.session.expired','checkout.session.async_payment_failed'],true) && isset($object['id']) && DB::table('cosmetic_checkouts')->where('stripe_session_id',$object['id'])->exists()) {
+                app(\App\Services\CosmeticPurchases::class)->sync($object['id'],$stripe);
+            }
             $id = str_starts_with($event['type'], 'customer.subscription.') ? $object['id'] ?? null : ($object['subscription'] ?? $object['parent']['subscription_details']['subscription'] ?? null);
             if (is_string($id) && str_starts_with($id, 'sub_') && (str_starts_with($event['type'], 'customer.subscription.') || in_array($event['type'], ['invoice.paid', 'invoice.payment_failed', 'checkout.session.completed', 'checkout.session.async_payment_succeeded'], true))) {
                 DB::table('billing_subscription_guards')->insertOrIgnore(['provider_id' => $id, 'created_at' => now(), 'updated_at' => now()]);

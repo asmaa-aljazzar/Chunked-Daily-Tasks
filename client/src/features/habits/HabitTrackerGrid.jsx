@@ -1,27 +1,30 @@
 import CountUp from '../../components/ui/CountUp'
+import {useI18n} from '../locale/useI18n'
 import Icon from '../../components/ui/Icon'
 import StreakFlame from '../../components/ui/StreakFlame'
 import DropdownMenu from '../../components/ui/DropdownMenu'
 import HabitSymbol from './HabitSymbol'
 import { canLogHabitDate, habitColors, habitOccurs, habitProgress } from './habitTracking'
 
-const weekdayLabel = new Intl.DateTimeFormat(undefined, { weekday: 'narrow', timeZone: 'UTC' })
-const dateLabel = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeZone: 'UTC' })
 const asDate = (date) => new Date(`${date}T00:00:00Z`)
 
 export default function HabitTrackerGrid({ habits, dates, period, today, checkIns, busy, onLog, onEdit, onDelete, onFreeze, freezeChoices, onMarkDone, reorder, selectedIds, onSelect }) {
+  const {language,t}=useI18n()
+  const locale=language==='ar'?'ar-JO-u-ca-gregory':'en'
+  const weekdayLabel=new Intl.DateTimeFormat(locale,{weekday:'narrow',timeZone:'UTC'})
+  const dateLabel=new Intl.DateTimeFormat(locale,{dateStyle:'long',timeZone:'UTC'})
   return <div className="habit-grid-scroll overflow-x-auto pb-4" role="region" aria-label="Habit tracker" tabIndex={0}>
     <table className="habit-grid w-full text-xs">
       <thead>
         <tr>
-          <th scope="col" className="habit-grid-label text-left text-muted">Habit</th>
+          <th scope="col" className="habit-grid-label text-left text-muted">{t('Habit')}</th>
           {dates.map((date) => <th scope="col" key={date} className="text-center font-medium" aria-label={dateLabel.format(asDate(date))}>
             <span className="block text-[10px] text-muted">{weekdayLabel.format(asDate(date))}</span>
             <span className={`mx-auto mt-1 grid size-6 place-items-center rounded-full ${date === today ? 'bg-[var(--primary)] text-[var(--theme-on-primary)]' : ''}`}
               aria-current={date === today ? 'date' : undefined}>{Number(date.slice(-2))}</span>
           </th>)}
-          <th scope="col" className="px-2 text-muted" title="Scheduled days to complete in this period">Goal</th>
-          <th scope="col" className="px-2 text-muted" title="Scheduled days completed in this period">Achieved</th>
+          <th scope="col" className="px-2 text-muted" title="Scheduled days to complete in this period">{t('Goal')}</th>
+          <th scope="col" className="px-2 text-muted" title="Scheduled days completed in this period">{t('Achieved')}</th>
         </tr>
       </thead>
       <tbody>
@@ -55,7 +58,7 @@ export default function HabitTrackerGrid({ habits, dates, period, today, checkIn
                     <span className="block truncate font-semibold" title={habit.title}>{habit.title}</span>
                     {(habit.daily_target !== 1 || habit.unit) && <span className="block truncate text-[10px] text-muted">{habit.daily_target} {habit.unit ?? 'times'}</span>}
                     <span className="mt-0.5 flex items-center gap-1 text-[10px] text-muted" title="Consecutive scheduled days checked in on time">
-                      <StreakFlame size={15} /><CountUp value={streak} /> streak
+                      <StreakFlame size={15} /><CountUp value={streak} /> {t('streak')}
                     </span>
                   </span>
                   <Icon name="chevron-down" size={12} className="shrink-0 text-muted" />

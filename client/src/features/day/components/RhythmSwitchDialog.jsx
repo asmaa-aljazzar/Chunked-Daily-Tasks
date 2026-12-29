@@ -52,7 +52,7 @@ export default function RhythmSwitchDialog({ choice, onApply, onClose, saving, s
 
   const options = preview?.chunks.map(({ id, name }) => <option key={id} value={id}>{name}</option>)
 
-  return <Modal title={preview ? `Switch to ${preview.destination_name}` : 'Switch rhythm'} titleClassName="m-0 text-xl font-semibold"
+  return <Modal dismissOnBackdrop={false} dismissOnEscape={false} title={preview ? `Switch to ${preview.destination_name}` : 'Switch rhythm'} titleClassName="m-0 text-xl font-semibold"
     className="rhythm-switch max-w-xl" onClose={() => { if (!busy) onClose() }}>
     {!preview && !error && <p role="status" className="mt-3 text-xs text-muted">{t("Loading tasks…")}</p>}
     {(error || saveError) && <p role="alert" className="mt-3 text-xs text-[var(--theme-danger)]">

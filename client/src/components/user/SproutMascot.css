@@ -1,35 +1,13 @@
-.sprout-mascot {
-  position: relative;
-  display: inline-block;
-  isolation: isolate;
-  flex: none;
-  width: 3rem;
-  height: 3rem;
-  overflow: clip;
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-.sprout-mascot canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.sprout-mascot__fallback { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sprout-mascot:not([data-ready="true"]) canvas { opacity: 0; }
-.sprout-mascot[data-ready="true"] .sprout-mascot__fallback { display: none; }
-.sprout-mascot:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-
-.sprout-mascot__filter { position: absolute; }
-.sprout-mascot__tint { flood-color: var(--primary, #3f6e5d); }
-
-.sprout-mascot canvas[hidden] { display: none; }
-
-.chunked-auth__sprout {
-  position: absolute;
-  z-index: 1;
-  inset-inline-end: 0.55rem;
-  bottom: calc(100% - 0.54rem);
-  width: clamp(3.4rem, 8vw, 4.65rem);
-  height: clamp(3.4rem, 8vw, 4.65rem);
-}
+.sprout-mascot{position:relative;display:inline-block;isolation:isolate;flex:none;width:3rem;height:3rem;overflow:clip;border-radius:0;cursor:pointer;touch-action:manipulation}
+.sprout-mascot--rive canvas{display:block;width:100%;height:100%;pointer-events:none}
+.sprout-mascot__fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.sprout-mascot--rive:not([data-ready="true"]) canvas{opacity:0}
+.sprout-mascot--rive[data-ready="true"] .sprout-mascot__fallback{display:none}
+.sprout-mascot--rive canvas[hidden]{display:none}
+.sprout-mascot[data-preview=false] canvas{transition:opacity .18s ease}
+.sprout-mascot__filter{position:absolute}
+.sprout-mascot__tint{flood-color:var(--primary,#3f6e5d)}
+.sprout-scene__asset{display:none!important}
+.sprout-mascot:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:.7rem}
+@media(prefers-reduced-motion:reduce){.sprout-mascot canvas{transition:none!important}}
+.chunked-auth__sprout{position:absolute;z-index:1;inset-inline-end:.55rem;bottom:calc(100% - .54rem);width:clamp(3.4rem,8vw,4.65rem);height:clamp(3.4rem,8vw,4.65rem)}

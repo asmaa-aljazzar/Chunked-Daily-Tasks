@@ -10,7 +10,11 @@ class PlanEntitlements
     public static function rules(): array
     {
         return [
-            'features' => 'sometimes|required|array:rooms,camera,watch,ai',
+            'features' => 'sometimes|required|array:rooms,camera,watch,ai,decorations',
+            'features.decorations' => 'sometimes|required|array:custom,animated_frame,sprout_accessories',
+            'features.decorations.animated_frame' => 'sometimes|required|boolean',
+            'features.decorations.custom' => 'sometimes|required|boolean',
+            'features.decorations.sprout_accessories' => 'sometimes|required|boolean',
             'features.ai' => 'sometimes|required|array:daily_requests',
             'features.ai.daily_requests' => 'sometimes|required|integer|between:0,1000',
             'features.watch' => 'sometimes|required|array:playlists,max_videos',
@@ -34,13 +38,14 @@ class PlanEntitlements
                 'create' => $paid && (bool) data_get($plan->features, 'rooms.create', true),
                 'max_participants' => $paid ? max(2, min(200, (int) data_get($plan->features, 'rooms.max_participants', 10))) : 0,
             ],
+            'decorations' => ['custom' => $paid && (bool) data_get($plan->features, 'decorations.custom', true), 'animated_frame' => $paid && (bool) data_get($plan->features, 'decorations.animated_frame', true), 'sprout_accessories'=>$paid && (bool) data_get($plan->features,'decorations.sprout_accessories',true)],
             'camera' => ['custom_backgrounds' => $paid && (bool) data_get($plan->features, 'camera.custom_backgrounds', true)],
         ];
     }
 
     public function forUser(User $user): array
     {
-        $result = ['rooms' => ['create' => false, 'max_participants' => 0], 'camera' => ['custom_backgrounds' => false], 'watch' => ['playlists' => false, 'max_videos' => 1]];
+        $result = ['decorations' => ['custom' => false, 'animated_frame' => false, 'sprout_accessories'=>false], 'rooms' => ['create' => false, 'max_participants' => 0], 'camera' => ['custom_backgrounds' => false], 'watch' => ['playlists' => false, 'max_videos' => 1]];
         $plans = Plan::whereIn('id', $user->activePaidPlanIds())->get();
         $free = Plan::where('is_active', true)->where('price', 0)->latest('id')->first();
         $result['ai'] = ['daily_requests' => $plans->isEmpty() ? ($free ? $this->forPlan($free)['ai']['daily_requests'] : max(0, (int) config('services.gemini.daily_limit', 5))) : 0];
@@ -51,6 +56,9 @@ class PlanEntitlements
                 $result['rooms']['create'] = true;
                 $result['rooms']['max_participants'] = max($result['rooms']['max_participants'], $features['rooms']['max_participants']);
             }
+            $result['decorations']['custom'] = $result['decorations']['custom'] || $features['decorations']['custom'];
+            $result['decorations']['animated_frame'] = $result['decorations']['animated_frame'] || $features['decorations']['animated_frame'];
+            $result['decorations']['sprout_accessories'] = $result['decorations']['sprout_accessories'] || $features['decorations']['sprout_accessories'];
             $result['camera']['custom_backgrounds'] = $result['camera']['custom_backgrounds'] || $features['camera']['custom_backgrounds'];
             $result['watch']['playlists'] = $result['watch']['playlists'] || $features['watch']['playlists'];
             $result['watch']['max_videos'] = max($result['watch']['max_videos'], $features['watch']['max_videos']);

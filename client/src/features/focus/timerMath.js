@@ -20,3 +20,18 @@ export function chunkDuration(chunk) {
   const duration = value(chunk.endTime) - value(chunk.startTime)
   return duration <= 0 ? duration + 1440 : duration
 }
+
+export function normalizeFocusMinutes(value) {
+  return Number.isInteger(value)&&value>=5&&value<=120?value:25
+}
+
+// Changing a global default updates future phases, never an in-progress phase.
+export function applyFocusDefault(room, configured) {
+  const preferred=normalizeFocusMinutes(configured)
+  if(room.defaultFocusMinutes===preferred)return room
+  // Preserve the explicitly customized settings saved by older versions.
+  if(room.defaultFocusMinutes==null && room.settings.focus!==25)return {...room,defaultFocusMinutes:preferred}
+  const settings={...room.settings,focus:preferred}
+  const idle=room.timer.mode==='focus'&&room.timer.endsAt===null&&room.timer.remaining===room.timer.duration
+  return {...room,defaultFocusMinutes:preferred,settings,timer:idle?{...room.timer,duration:preferred*60000,remaining:preferred*60000}:room.timer}
+}

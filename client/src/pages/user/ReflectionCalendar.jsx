@@ -3,16 +3,18 @@ import { useEffect, useState } from 'react'
 import api from '../../api'
 import Icon from '../../components/ui/Icon'
 
-const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
 
 export default function ReflectionCalendar({ initialMonth, onChoose }) {
-  const { t } = useI18n()
+  const { t,language } = useI18n()
+  const locale=language==='ar'?'ar-JO-u-ca-gregory':'en'
+  const weekdays=Array.from({length:7},(_,i)=>new Intl.DateTimeFormat(locale,{weekday:'short',timeZone:'UTC'}).format(new Date(Date.UTC(2026,0,4+i))))
   const [month, setMonth] = useState(initialMonth)
   const [days, setDays] = useState(null)
   const [error, setError] = useState(false)
   const [retry, setRetry] = useState(0)
   const first = new Date(`${month}-01T00:00:00Z`)
-  const label = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(first)
+  const label = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(first)
   const length = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate()
 
   useEffect(() => {
@@ -36,7 +38,7 @@ export default function ReflectionCalendar({ initialMonth, onChoose }) {
       <button type="button" onClick={() => move(1)} aria-label="Next month"><Icon name="right" /></button>
     </div>
     <div className="reflection-calendar-grid">
-      {weekdays.map((day) => <abbr title={day} key={day}>{day[0]}</abbr>)}
+      {weekdays.map((day) => <abbr title={day} key={day}>{day}</abbr>)}
       {Array.from({ length }, (_, i) => {
         const date = `${month}-${String(i + 1).padStart(2, '0')}`
         const saved = days?.month === month && days.data.includes(date)

@@ -662,3 +662,21 @@
 .reflection-facing button.reflection-bold { font-weight: 700; }
 .reflection-selected-ink { background: color-mix(in srgb, var(--desk-green) 28%, transparent); }
 .reflection-writing textarea::selection { background: transparent; }
+
+/* Both light and dark notebooks follow the selected palette. Keep actual writing paper solid. */
+.reflections{
+  --desk-green:var(--primary);
+  --desk-sage:var(--theme-tint-strong);
+  --desk-text:var(--theme-text);
+  --desk-muted:var(--theme-muted);
+  --desk-rule:var(--theme-track);
+  --desk-margin:color-mix(in srgb,var(--primary) 45%,var(--theme-surface));
+  --desk-edge:var(--theme-control-border);
+  --desk-stack:var(--theme-tint);
+  --desk-shadow:color-mix(in srgb,var(--theme-text) 17%,transparent);
+}
+.chunked-user-shell .main-canvas .reflection-desk-tools,.chunked-user-shell .main-canvas .reflection-history{
+  background-color:var(--theme-surface,#fffefb);
+  background-color:color-mix(in srgb,var(--theme-surface,#fffefb) var(--workspace-card-opacity,100%),transparent);
+}
+.chunked-user-shell .main-canvas .reflection-desk-tools .reflection-toolbar{background:transparent}

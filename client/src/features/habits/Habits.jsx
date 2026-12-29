@@ -23,14 +23,17 @@ import { datesInMonth, datesInWeek, habitColors, habitOccurs, habitProgress, off
 import { deleteHabit, fetchHabits, manageHabitList, saveHabit } from './habitsSlice'
 import useHabitPaceAdvice from './useHabitPaceAdvice'
 import api from '../../api'
+import { useI18n } from '../locale/useI18n'
 
-const monthLabel = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' })
-const weekLabel = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 const asDate = (date) => new Date(`${date}T00:00:00Z`)
 const arrow = 'grid size-9 place-items-center rounded-full border border-soft hover:bg-current/5'
 const primaryButton = 'inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--primary)] px-4 text-xs font-semibold text-[var(--theme-on-primary)] hover:brightness-95 disabled:opacity-50'
 
 export default function Habits() {
+  const {t,language}=useI18n()
+  const locale=language==='ar'?'ar-JO-u-ca-gregory':'en'
+  const monthLabel=new Intl.DateTimeFormat(locale,{month:'long',year:'numeric',timeZone:'UTC'})
+  const weekLabel=new Intl.DateTimeFormat(locale,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
   const dispatch = useDispatch()
   const store = useStore()
   const { items, today, month, week, loadId, pending, checkIns, error } = useSelector((state) => state.habits)
@@ -201,7 +204,7 @@ export default function Habits() {
   return <div className="mx-auto max-w-[1540px] px-4 pb-16 pt-8 sm:px-8 sm:pt-10">
     <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3">
-        <h1 className="m-0 text-2xl font-semibold tracking-tight">Habits</h1>
+        <h1 className="m-0 text-2xl font-semibold tracking-tight">{t('Habits')}</h1>
         <CollapsedSidebarStreak />
         <SproutMascot reactionId={habitCelebration?.id} mood={habitCelebration ? (habitCelebration.large ? 'party' : 'happy') : 'idle'} />
       </div>
@@ -224,7 +227,7 @@ export default function Habits() {
     </div>}
     {(error || actionError) && <div role="alert" className="mb-4 rounded-xl border border-soft bg-[var(--theme-danger-tint)] p-3 text-sm text-[var(--theme-danger)]">
       {error?.message ?? actionError}
-      <button type="button" className="ml-3 underline" disabled={busy} onClick={() => { setActionError(null); loadHabits(requestedRange) }}>Retry</button>
+      <button type="button" className="ml-3 underline" disabled={busy} onClick={() => { setActionError(null); loadHabits(requestedRange) }}>{t('Retry')}</button>
     </div>}
     <section className="rounded-2xl border border-soft bg-[var(--theme-surface)] p-3 sm:p-5" aria-label="Habit calendar">
       {selectedRange && <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-soft pb-3">
@@ -271,12 +274,12 @@ export default function Habits() {
               {selectingHabits ? <>
                 <label className="inline-flex items-center gap-1.5"><input type="checkbox" className="accent-[var(--primary)]"
                   checked={selectedActiveIds.length === activeIds.length} disabled={habitListBusy}
-                  onChange={(event) => setSelectedHabitIds(event.target.checked ? activeIds : [])} />Select all habits</label>
+                  onChange={(event) => setSelectedHabitIds(event.target.checked ? activeIds : [])} />{t('Select all habits')}</label>
                 <button type="button" disabled={!selectedActiveIds.length || habitListBusy} className="rounded-lg border border-soft px-2 py-1.5 disabled:opacity-50"
                   onClick={() => setConfirmHabitBulk(true)}>Delete selected ({selectedActiveIds.length})</button>
-                <button type="button" disabled={habitListBusy} onClick={() => { setSelectingHabits(false); setSelectedHabitIds([]) }}>Cancel</button>
+                <button type="button" disabled={habitListBusy} onClick={() => { setSelectingHabits(false); setSelectedHabitIds([]) }}>{t('Cancel')}</button>
               </> : <button type="button" className="rounded-lg border border-soft px-2 py-1.5" disabled={habitListBusy}
-                onClick={() => setSelectingHabits(true)}>Select habits</button>}
+                onClick={() => setSelectingHabits(true)}>{t('Select habits')}</button>}
             </div>
             <HabitTrackerGrid habits={tracker.items} dates={weekly ? datesInWeek(week) : datesInMonth(month)} period={period}
               reorder={reorder} selectedIds={selectedHabitIds} onSelect={selectingHabits ? (id, checked) => {
@@ -381,7 +384,7 @@ export default function Habits() {
       <p className="mt-2 text-sm text-muted">This deletes {selectedActiveIds.length} selected habits and their check-ins.</p>
       {actionError && <p role="alert" className="text-xs text-[var(--theme-danger)]">{actionError}</p>}
       <div className="mt-4 flex justify-end gap-3 text-sm">
-        <button type="button" disabled={habitListBusy} onClick={() => setConfirmHabitBulk(false)}>Cancel</button>
+        <button type="button" disabled={habitListBusy} onClick={() => setConfirmHabitBulk(false)}>{t('Cancel')}</button>
         <button type="button" disabled={habitListBusy || !selectedActiveIds.length} className="rounded-lg bg-[var(--theme-danger-tint)] px-3 py-2 text-[var(--theme-danger)]"
           onClick={() => updateHabitList(selectedActiveIds, true)}>{habitListBusy ? 'Deleting…' : 'Delete habits'}</button>
       </div>

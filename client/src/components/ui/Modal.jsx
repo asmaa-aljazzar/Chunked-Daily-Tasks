@@ -3,6 +3,7 @@ import SurfaceVisibilityContext from './SurfaceVisibilityContext'
 import { createPortal } from 'react-dom'
 import SproutMascot from '../user/SproutMascot'
 import { useI18n } from '../../features/locale/useI18n'
+import { useThemeVariables } from '../../features/theme/ThemeContext'
 
 const exitTiming = { duration: 180, easing: 'ease-in' }
 const modalStack = []
@@ -53,12 +54,15 @@ export default function Modal(props) {
   return visible ? <ModalContent {...props} /> : null
 }
 
-function ModalContent({ eyebrow, title, translateTitle = true, titleAside, mascot = <SproutMascot />, titleClassName = 'mt-2 text-3xl font-normal text-[var(--theme-text,#253a30)]', onClose, onCloseAll, onBack, children, footer, className = '', contentClassName = '', rightInset }) {
+function ModalContent({ eyebrow, title, translateTitle = true, titleAside, mascot = <SproutMascot />, titleClassName = 'mt-2 text-3xl font-normal text-[var(--theme-text,#253a30)]', onClose, onCloseAll, onBack, children, footer, className = '', contentClassName = '', rightInset, dismissOnBackdrop = true, dismissOnEscape = true }) {
   const { t } = useI18n()
+  const themeVariables=useThemeVariables()
   const titleId = useId()
   const dialogRef = useRef(null)
   const backdropRef = useRef(null)
   const closeRef = useRef(onCloseAll ?? onClose)
+  const escapeRef = useRef(dismissOnEscape)
+  escapeRef.current = dismissOnEscape
 
   useLayoutEffect(() => {
     const backdrop = backdropRef.current
@@ -81,7 +85,7 @@ function ModalContent({ eyebrow, title, translateTitle = true, titleAside, masco
     dialogRef.current?.focus({ preventScroll: true })
     const closeOnEscape = (event) => {
       if (modalStack.at(-1) !== dialog) return
-      if (event.key === 'Escape') closeRef.current()
+      if (event.key === 'Escape' && escapeRef.current) closeRef.current()
       if (event.key === 'Tab') {
         const focusable = [...(dialogRef.current?.querySelectorAll('button, a[href], input, select, textarea, [tabindex="0"]') ?? [])]
           .filter((element) => !element.matches(':disabled') && element.getClientRects().length > 0)
@@ -110,10 +114,10 @@ function ModalContent({ eyebrow, title, translateTitle = true, titleAside, masco
 
   // Keep the overlay outside page containers that can clip or transform it.
   return createPortal(
-    <div className="chunked-user-shell contents">
+    <div className="chunked-user-shell contents" style={themeVariables}>
     <div ref={backdropRef} className={`dialog-backdrop fixed inset-0 z-[100] grid place-items-center overflow-x-hidden overflow-y-auto overscroll-contain p-4 ${rightInset == null ? 'bg-black/40 backdrop-blur-sm' : 'bg-black/25 sm:justify-items-end sm:pr-[var(--dialog-right)]'}`}
       style={rightInset == null ? undefined : { '--dialog-right': `clamp(1rem, ${rightInset}px, 50vw)` }}
-      onMouseDown={(event) => { if (event.target === event.currentTarget) (onCloseAll ?? onClose)() }}>
+      onMouseDown={(event) => { if (dismissOnBackdrop && event.target === event.currentTarget) (onCloseAll ?? onClose)() }}>
       <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`surface flex max-h-[calc(100dvh-2rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-[22px] border border-soft p-2 shadow-2xl outline-none [overflow-wrap:anywhere] ${className}`}>
         <div className={`min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain rounded-[14px] p-3 sm:p-5 ${contentClassName}`}>
         {eyebrow && <div className="mono text-[10px] uppercase tracking-[.15em] text-muted">{eyebrow}</div>}

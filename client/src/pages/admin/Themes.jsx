@@ -2,6 +2,7 @@ import Select from '../../components/ui/Select'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import api from '../../api'
+import AdminDialog, {AdminDialogTitle} from '../../components/admin/AdminDialog'
 import AdminPageHeader from '../../components/admin/AdminPageHeader'
 import AdminPagination from '../../components/admin/AdminPagination'
 import ThemeCard from '../../components/admin/themes/ThemeCard'
@@ -35,6 +36,10 @@ const secondaryButtonClass =
 export default function Themes() {
   const editorRef = useRef(null)
   const previewRef = useRef(null)
+  const deleteRef=useRef(null)
+  const [deleteTarget,setDeleteTarget]=useState(null)
+  const [deleteBusy,setDeleteBusy]=useState(false)
+  const [deleteError,setDeleteError]=useState('')
 
   const [themesPage, setThemesPage] = useState(null)
   const [plans, setPlans] = useState([])
@@ -53,6 +58,7 @@ export default function Themes() {
   const [description, setDescription] = useState('')
   const [palettes, setPalettes] = useState({ light: defaultLightColors, dark: defaultDarkColors })
   const [accessScope, setAccessScope] = useState('all')
+  const [themePrice, setThemePrice] = useState('1.75')
   const [isSuggesting, setIsSuggesting] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
   const [paletteError, setPaletteError] = useState('')
@@ -160,6 +166,8 @@ export default function Themes() {
       return
     }
 
+    const amount=Math.round(Number(themePrice)*100)
+    if(accessScope==='individual'&&(!Number.isFinite(amount)||amount<50||amount>100000)){setCreateError('Enter a price from USD 0.50 to 1000.00.');return}
     setCreateError('')
     setIsCreating(true)
 
@@ -173,7 +181,8 @@ export default function Themes() {
         dark_colors: palettes.dark,
         access_tier: accessScope.startsWith('plan:') ? 'plan' : accessScope,
         plan_id: accessScope.startsWith('plan:') ? Number(accessScope.slice(5)) : null,
-        is_premium: accessScope !== 'all',
+        is_premium: accessScope === 'premium' || accessScope.startsWith('plan:'),
+        price_minor: accessScope === 'individual' ? amount : null,
       }
 
       if (editingTheme) {
@@ -189,6 +198,7 @@ export default function Themes() {
       setMode('light')
       setPalettes({ light: defaultLightColors, dark: defaultDarkColors })
       setAccessScope('all')
+      setThemePrice('1.75')
       setPaletteError('')
       setGalleryVersion((version) => version + 1)
       if (!editingTheme) setPage(1)
@@ -225,7 +235,8 @@ export default function Themes() {
     })
     setAccessScope(savedPreview.plan_id
       ? `plan:${savedPreview.plan_id}`
-      : savedPreview.access_tier === 'premium' ? 'premium' : 'all')
+      : savedPreview.access_tier === 'premium' ? 'premium' : savedPreview.access_tier === 'individual' ? 'individual' : 'all')
+    setThemePrice(savedPreview.price_minor?(savedPreview.price_minor/100).toFixed(2):'1.75')
     setDescription('')
     setPaletteError('')
     setCreateError('')
@@ -292,6 +303,21 @@ export default function Themes() {
     }
   }
 
+  function confirmDelete(theme){setDeleteTarget(theme);setDeleteError('');deleteRef.current.showModal()}
+  async function deleteTheme(){
+    if(!deleteTarget||deleteBusy)return
+    setDeleteBusy(true);setDeleteError('')
+    try{
+      await api.get('/sanctum/csrf-cookie')
+      await api.delete('/api/admin/themes/'+deleteTarget.id)
+      setSelectedThemeIds(ids=>ids.filter(id=>id!==deleteTarget.id))
+      if(themes.length===1&&page>1)setPage(page-1)
+      setGalleryVersion(v=>v+1)
+      deleteRef.current.close();toast.success('Theme deleted.')
+    }catch(e){setDeleteError(e.response?.data?.message||'Could not delete this theme.')}
+    finally{setDeleteBusy(false)}
+  }
+
   function toggleSelection(id, checked) {
     setSelectedThemeIds((current) => checked
       ? current.includes(id) ? current : [...current, id]
@@ -322,6 +348,7 @@ export default function Themes() {
               setDescription('')
               setPalettes({ light: defaultLightColors, dark: defaultDarkColors })
               setAccessScope('all')
+              setThemePrice('1.75')
               setPaletteError('')
               setCreateError('')
             }
@@ -361,7 +388,8 @@ export default function Themes() {
             <Select name="tier" className={fieldClass}>
               <option value="">All themes</option>
               <option value="all">All users</option>
-              <option value="premium">Any paid plan (legacy)</option>
+              <option value="premium">Premium (any paid plan)</option>
+              <option value="individual">Individual purchase</option>
               {plans.map((plan) => (
                 <option key={plan.id} value={`plan:${plan.id}`}>
                   {plan.name}{plan.is_active ? '' : ' (inactive)'}
@@ -431,6 +459,7 @@ export default function Themes() {
                   selected={selectedThemeIds.includes(theme.id)}
                   onSelect={toggleSelection}
                   busy={isBulkBusy}
+                  onDelete={confirmDelete}
                   onEnable={(item) => requestThemeAction(item.is_active ? 'disable' : 'enable', [item])}
                   onPreview={(mode) => {
                     if (isEditorBusy) return
@@ -455,6 +484,7 @@ export default function Themes() {
         )}
       </section >
 
+      <AdminDialog dialogRef={deleteRef} labelledBy="delete-theme-heading" size="max-w-md" busy={deleteBusy} onClose={()=>{setDeleteTarget(null);setDeleteError('')}}><AdminDialogTitle id="delete-theme-heading" className="m-0! text-xl!">Delete theme?</AdminDialogTitle><p className="mt-3 text-sm">Delete “{deleteTarget?.name}” permanently? Users using this theme will return to the default appearance. Purchased themes cannot be deleted.</p>{deleteError&&<p role="alert" className="mt-3 text-sm text-red-400">{deleteError}</p>}<div className="mt-5 flex justify-end gap-2"><button type="button" className={secondaryButtonClass} disabled={deleteBusy} onClick={()=>deleteRef.current.close()}>Cancel</button><button type="button" className="rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={deleteBusy} onClick={deleteTheme}>{deleteBusy?'Deleting…':'Delete theme'}</button></div></AdminDialog>
       <ThemeEditorDialog
         dialogRef={editorRef}
         themeName={themeName}
@@ -465,6 +495,7 @@ export default function Themes() {
         setPalettes={setPalettes}
         accessScope={accessScope}
         setAccessScope={setAccessScope}
+        themePrice={themePrice} setThemePrice={setThemePrice}
         plans={plans}
         plansLoading={plansLoading}
         plansError={plansError}

@@ -68,8 +68,16 @@ class LocalRhythmTimes
     {
         if (! $rhythm) return null;
         $data = $rhythm->toArray();
-        if (! $rhythm->local_times) return $data;
-        $location = [...($savedLocation ?? $rhythm->local_times), 'include_duha' => (bool) ($rhythm->local_times['include_duha'] ?? false)];
+        // Older Prayer periods templates were saved without timings. If they still
+        // contain only the standard untimed prayer chunks, use the account location.
+        // Explicit manual times and customized chunk lists remain untouched.
+        $standardPrayerNames = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+        $chunkNames = array_column($data['chunks'] ?? [], 'name');
+        $untimed = !collect($data['chunks'] ?? [])->contains(fn ($chunk) => !empty($chunk['start_time']) || !empty($chunk['end_time']));
+        $inheritPrayerTimes = $rhythm->type === 'prayer' && $savedLocation && $untimed
+            && ($chunkNames === $standardPrayerNames || $chunkNames === ['Fajr', 'Duha', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']);
+        if (! $rhythm->local_times && ! $inheritPrayerTimes) return $data;
+        $location = [...($savedLocation ?? $rhythm->local_times), 'include_duha' => (bool) ($rhythm->local_times['include_duha'] ?? in_array('Duha', $chunkNames, true))];
         $data['local_times'] = $location;
         try {
             $times = $this->calculate($rhythm->type, $location, $date);

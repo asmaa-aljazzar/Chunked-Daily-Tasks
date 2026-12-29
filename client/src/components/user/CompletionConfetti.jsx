@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom'
+import { useThemeVariables } from '../../features/theme/ThemeContext'
 import './CompletionConfetti.css'
 
 const colors = [
@@ -18,6 +19,7 @@ const goalColors = [
 const goldPaper = ['#fff0a1', '#ffd84e', '#ffbd19', '#db940d', '#ffde74']
 
 export default function CompletionConfetti({ celebration }) {
+  const themeVariables=useThemeVariables()
   if (!celebration) return null
   const { kind, large, x, y, label, gold } = celebration
   const palette = gold ? goldPaper : kind === 'goal' ? goalColors : colors
@@ -35,7 +37,7 @@ export default function CompletionConfetti({ celebration }) {
       '--duration': large ? `${1350 + (index * 19) % 650}ms` : `${425 + (index * 23) % 240}ms`,
     }
   })
-  return createPortal(<div key={celebration.id} className={`habit-celebration ${large ? 'habit-celebration-large' : ''} ${gold ? 'habit-celebration-gold' : ''}`}>
+  return createPortal(<div key={celebration.id} style={themeVariables} className={`habit-celebration ${large ? 'habit-celebration-large' : ''} ${gold ? 'habit-celebration-gold' : ''}`}>
     {label && <span className="sr-only" role="status">{label}</span>}
     <div aria-hidden="true" className="habit-celebration-motion">
       {large && <><span className="habit-party-popper habit-party-popper-left">🎉</span><span className="habit-party-popper habit-party-popper-right">🎉</span></>}

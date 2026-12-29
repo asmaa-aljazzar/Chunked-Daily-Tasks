@@ -48,7 +48,8 @@ export default function GoalsLayout() {
   }
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [listVersion, setListVersion] = useState(0)
-  const [today] = useState(() => localDateKey(new Date()))
+  const timezone=useSelector(state=>state.auth.user?.timezone)||'Asia/Amman'
+  const today=localDateKey(new Date(),timezone)
   const busy = saving || day.mutationStatus === 'loading'
   useEffect(() => { dispatch(fetchGoals()) }, [dispatch])
   useEffect(() => {

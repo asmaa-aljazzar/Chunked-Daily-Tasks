@@ -23,9 +23,13 @@ const Themes = lazy(() => import('./pages/admin/Themes'))
 const Decorations = lazy(() => import('./pages/admin/Decorations'))
 const UserLayout = lazy(() => import('./layouts/user/UserLayout'))
 const Dashboard = lazy(() => import('./pages/user/Dashboard'))
+const Insights = lazy(() => import('./pages/user/Insights'))
 const Day = lazy(() => import('./pages/user/Day'))
+const RhythmsPage = lazy(() => import('./features/day/RhythmsPage'))
 const OverdueTasks = lazy(() => import('./features/day/OverdueTasks'))
 const Settings = lazy(() => import('./pages/user/Settings'))
+const Profile = lazy(() => import('./pages/user/Profile'))
+const PetSettings = lazy(() => import('./pages/user/PetSettings'))
 const Goals = lazy(() => import('./pages/user/Goals'))
 const GoalsIndex = lazy(() => import('./pages/user/GoalsIndex'))
 const GoalHistory = lazy(() => import('./features/goals/GoalHistory'))
@@ -72,10 +76,14 @@ export default function App() {
         <Route path="/privacy" element={<PrivacyPolicy />} />
         <Route path="/terms" element={<TermsOfUse />} />
         <Route path="/overview" element={<Dashboard />} />
+        <Route path="/insights" element={<Insights />} />
         <Route path="/dashboard" element={<Navigate to="/overview" replace />} />
         <Route path="/day" element={<Day />} />
+        <Route path="/day/rhythms" element={<RhythmsPage />} />
         <Route path="/day/overdue" element={<OverdueTasks />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/pet-settings" element={<PetSettings />} />
         <Route path="/habits" element={<Habits />} />
         <Route path="/reflections" element={<Reflections />} />
         <Route path="/focus-room" element={null} />

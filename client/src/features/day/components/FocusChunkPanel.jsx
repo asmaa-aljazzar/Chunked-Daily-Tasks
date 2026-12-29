@@ -12,7 +12,7 @@ import Select from '../../../components/ui/Select'
 
 export default function FocusChunkPanel({ chunk, chunks = [], unassigned = false, all = false, tasks, habits = [], date, habitToday, onAddTask, onToggleTask, onToggleChecklist, onEditTask, onReviewTask, onRemoveTask, onRemoveTasks, onMoveTasks, onDuplicateTask, onSuggestTask, onReorderTasks, onReorderChecklist, reorderBusy, shiningTaskId, loading = false, actionsDisabled = false }) {
   const { t, language } = useI18n()
-  const { items: visibleItems, controls } = usePagination([...habits.map((habit) => ({ habit })), ...tasks], 6)
+  const { items: visibleItems, controls } = usePagination([...habits.map((habit) => ({ habit })), ...tasks], 10)
   const name = all ? t('All tasks') : unassigned ? t('Unassigned tasks') : chunk?.displayName ?? chunk?.name ?? t('Chunk tasks')
   const [selectionMode, setSelectionMode] = useState(false)
   const reorder = useListReorder(tasks.map(({ id }) => id), onReorderTasks || (selectionMode ? () => {} : undefined), reorderBusy || tasks.some((task) => task.completionPending), 'task')
@@ -70,7 +70,7 @@ export default function FocusChunkPanel({ chunk, chunks = [], unassigned = false
     <TaskListBody key={chunk?.id ?? 'none'} controls={controls} label={chunk ? `${name} tasks` : name} loading={loading} scrollable>
       <div>{visibleItems.length ? visibleItems.map((item) => item.habit
         ? <DayHabitRow key={`habit-${item.habit.id}`} habit={item.habit} date={date} editable={Boolean(habitToday && date <= habitToday)} />
-        : <TaskRow compact fixedHeight={!item.checklistItems?.length} key={item.id} task={item} shining={shiningTaskId === item.id} selectionMode={selectionMode}
+        : <TaskRow compact fixedHeight key={item.id} task={item} shining={shiningTaskId === item.id} selectionMode={selectionMode}
           reorderHandle={reorder.enabled ? { ...reorder.handle(item.id, item.title), onDragStart: (event) => { reorder.handle(item.id, item.title).onDragStart(event); if (selectionMode && selectedIds.includes(item.id)) event.dataTransfer.setData('application/x-chunked-task-ids', JSON.stringify(selectedIds)) } } : null} reorderRow={reorder.row(item.id)}
           onReorderChecklist={(ids) => onReorderChecklist(item, ids)} reorderBusy={reorderBusy}
           selected={selectedIds.includes(item.id)} onSelect={(checked) => setSelectedIds((ids) => checked ? [...ids, item.id] : ids.filter((id) => id !== item.id))}

@@ -12,9 +12,10 @@ class OnboardingController extends Controller
     public function show(Request $request): array
     {
         $settings = $request->user()->settings()->first();
+        $activeRhythm = $request->user()->dayStructures()->find($request->user()->active_day_structure_id, ['id', 'name', 'type']);
         return ['language' => $settings?->language ?? 'en', 'timezone' => $settings?->timezone ?? 'Asia/Amman',
             'completed' => $settings?->onboarded_at !== null, 'skipped' => $settings?->onboarding_skipped_at !== null,
-            'ai_allowed' => (bool) $settings?->onboarding_ai_allowed,
+            'active_rhythm' => $activeRhythm, 'ai_allowed' => (bool) $settings?->onboarding_ai_allowed,
             'answers' => DB::table('onboarding_answers')->where('user_id', $request->user()->id)->pluck('answer', 'question_key')->map(fn ($answer) => json_decode($answer, true))];
     }
     public function update(Request $request): array

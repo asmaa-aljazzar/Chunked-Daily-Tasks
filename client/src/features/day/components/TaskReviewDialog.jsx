@@ -28,7 +28,7 @@ function MoveTaskForm({ task, chunks, onMove, onUnassign, isSaving }) {
 }
 
 export default function TaskReviewDialog({ task, chunks, onClose, onMove, onRemove, onUnassign, onApplySuggestion, onTogglePin, isSaving = false, error }) {
-  const { t, language } = useI18n()
+  const { t, language, timezone } = useI18n()
   const [confirmingRemoval, setConfirmingRemoval] = useState(false)
   if (!task) return null
 
@@ -38,7 +38,7 @@ export default function TaskReviewDialog({ task, chunks, onClose, onMove, onRemo
       {isSaving && <p role="status" className="mt-3 text-xs text-muted">{t("Saving your changes…")}</p>}
       {task.description && <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-muted [overflow-wrap:anywhere]">{task.description}</p>}
       <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-xs">
-        <dt className="text-muted">{t("Date")}</dt><dd className="m-0">{displayDate(task.plannedDate, language)}</dd>
+        <dt className="text-muted">{t("Date")}</dt><dd className="m-0">{displayDate(task.plannedDate, language, timezone)}</dd>
         <dt className="text-muted">{t("Chunk")}</dt><dd className="m-0">{chunks.find((chunk) => chunk.id === task.chunkId)?.displayName ?? task.chunkName ?? t('Unassigned')}</dd>
         <dt className="text-muted">{t("Priority")}</dt><dd className="m-0">{t({ low: 'Low', medium: 'Usual', high: 'Important' }[task.priority])}</dd>
         {task.goalTitle && <><dt className="text-muted">{t("Goal")}</dt><dd className="m-0">{task.goalTitle}</dd></>}

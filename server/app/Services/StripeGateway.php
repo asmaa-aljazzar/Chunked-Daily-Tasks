@@ -19,6 +19,7 @@ class StripeGateway
     }
     public function price(string $id): array { return $this->client()->prices->retrieve($id, [])->toArray(); }
     public function checkout(array $input, string $key): array { return $this->client()->checkout->sessions->create($input, ['idempotency_key' => $key])->toArray(); }
+    public function checkoutSession(string $id): array { return $this->client()->checkout->sessions->retrieve($id, [])->toArray(); }
     public function subscription(string $id): array { return $this->client()->subscriptions->retrieve($id, ['expand' => ['latest_invoice']])->toArray(); }
     public function event(string $body, string $signature): array
     {

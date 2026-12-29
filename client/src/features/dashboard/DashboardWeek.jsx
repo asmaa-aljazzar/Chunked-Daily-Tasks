@@ -1,5 +1,6 @@
 import Select from '../../components/ui/Select'
-import { useState } from 'react'
+import { useCallback, useId, useState } from 'react'
+import FocusChartTooltip from './FocusChartTooltip'
 import { useI18n } from '../locale/useI18n'
 import { focusDuration, focusAxis, focusDateLabel, focusYears } from './dashboardData'
 import { card } from './dashboardStyles'
@@ -11,8 +12,13 @@ const periods = { week: 'Week', month: 'Month', year: 'Year' }
 export default function DashboardWeek({ focus, filter, onPeriod, onYear, onMonth, onRetry }) {
   const { t, language } = useI18n()
   const [selected, setSelected] = useState(null)
+  const [tooltip, setTooltip] = useState(null)
+  const tooltipId = useId()
+  const clearTooltip = useCallback(() => setTooltip(null), [])
+  const showTooltip = (point, event) => setTooltip({ date: point.date, anchor: event.currentTarget })
   const data = focus?.data
   const points = data?.series ?? []
+  const hoveredPoint = tooltip && points.find((point) => point.date === tooltip.date)
   const active = points.find((point) => point.date === selected) ?? [...points].reverse().find((point) => point.seconds > 0) ?? points.at(-1)
   const { maximum, ticks } = focusAxis(points.map((point) => point.seconds), filter.period)
   const locale = language === 'ar' ? 'ar-JO-u-ca-gregory' : 'en'
@@ -39,12 +45,12 @@ export default function DashboardWeek({ focus, filter, onPeriod, onYear, onMonth
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label={t('Focus period')} className="flex rounded-xl bg-[var(--theme-tint)] p-1">
-          {Object.entries(periods).map(([key, label]) => <button type="button" key={key} aria-pressed={filter.period === key} onClick={() => { setSelected(null); onPeriod(key) }} className={'rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ' + (filter.period === key ? 'bg-[var(--theme-surface)] text-[var(--primary)] shadow-sm' : 'text-muted hover:text-[var(--theme-text)]')}>{t(label)}</button>)}
+          {Object.entries(periods).map(([key, label]) => <button type="button" key={key} aria-pressed={filter.period === key} onClick={() => { setSelected(null); clearTooltip(); onPeriod(key) }} className={'rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ' + (filter.period === key ? 'bg-[var(--theme-surface)] text-[var(--primary)] shadow-sm' : 'text-muted hover:text-[var(--theme-text)]')}>{t(label)}</button>)}
         </div>
-        {filter.period === 'month' && <Select className={selectClass} aria-label={t('Choose month')} value={filter.month} onChange={(event) => { setSelected(null); onMonth(Number(event.target.value)) }}>
+        {filter.period === 'month' && <Select className={selectClass} aria-label={t('Choose month')} value={filter.month} onChange={(event) => { setSelected(null); clearTooltip(); onMonth(Number(event.target.value)) }}>
           {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => <option value={month} key={month} disabled={filter.year === filter.currentYear && month > filter.currentMonth}>{monthName(month)}</option>)}
         </Select>}
-        {filter.period !== 'week' && <Select className={selectClass} aria-label={t('Choose year')} value={filter.year} onChange={(event) => { setSelected(null); onYear(Number(event.target.value)) }}>
+        {filter.period !== 'week' && <Select className={selectClass} aria-label={t('Choose year')} value={filter.year} onChange={(event) => { setSelected(null); clearTooltip(); onYear(Number(event.target.value)) }}>
           {years.map((year) => <option value={year} key={year}>{new Intl.NumberFormat(locale, { useGrouping: false }).format(year)}</option>)}
         </Select>}
       </div>
@@ -70,7 +76,13 @@ export default function DashboardWeek({ focus, filter, onPeriod, onYear, onMonth
         <div className="relative h-40 border-b border-soft sm:h-44">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid grid-rows-4">{ticks.slice(1).map((tick) => <div key={tick} className="border-t border-dashed border-soft opacity-70" />)}</div>
           <div className="relative grid h-full gap-[2px] sm:gap-1.5" style={{ gridTemplateColumns: 'repeat(' + points.length + ', minmax(0, 1fr))' }}>
-            {points.map((point) => <button key={point.date} type="button" aria-pressed={active?.date === point.date} aria-label={t('{date}: {duration}', { date: exactLabel(point.date), duration: focusDuration(point.seconds, language) })} title={exactLabel(point.date) + ': ' + focusDuration(point.seconds, language)} onClick={() => setSelected(point.date)} className="group flex min-w-0 items-end justify-center rounded-t-md focus-visible:outline-2 focus-visible:outline-[var(--primary)] hover:bg-[var(--theme-tint)]">
+            {points.map((point) => <button key={point.date} type="button" aria-pressed={active?.date === point.date} aria-label={t('{date}: {duration}', { date: exactLabel(point.date), duration: focusDuration(point.seconds, language) })} aria-describedby={hoveredPoint?.date === point.date ? tooltipId : undefined}
+              onPointerEnter={(event) => { if (event.pointerType !== 'touch') showTooltip(point, event) }}
+              onPointerLeave={(event) => { if (event.pointerType !== 'touch' && !event.currentTarget.matches(':focus-visible')) clearTooltip() }}
+              onFocus={(event) => { if (event.currentTarget.matches(':focus-visible')) showTooltip(point, event) }}
+              onBlur={clearTooltip}
+              onKeyDown={(event) => { if (event.key === 'Escape') clearTooltip() }}
+              onClick={(event) => { setSelected(point.date); showTooltip(point, event) }} className="group flex min-w-0 items-end justify-center rounded-t-md focus-visible:outline-2 focus-visible:outline-[var(--primary)] hover:bg-[var(--theme-tint)]">
               <span aria-hidden="true" className={'w-full max-w-12 rounded-t-md transition-[height,background-color] duration-300 motion-reduce:transition-none ' + (active?.date === point.date ? 'bg-[var(--primary)]' : 'bg-[color-mix(in_srgb,var(--primary)_65%,var(--theme-surface))] group-hover:bg-[var(--primary)]')} style={{ height: point.seconds / maximum * 100 + '%', minHeight: point.seconds > 0 ? 2 : 0 }} />
             </button>)}
           </div>
@@ -83,6 +95,7 @@ export default function DashboardWeek({ focus, filter, onPeriod, onYear, onMonth
           })}
         </div>
       </div>
+      {hoveredPoint && tooltip && <FocusChartTooltip key={hoveredPoint.date} id={tooltipId} anchor={tooltip.anchor} date={exactLabel(hoveredPoint.date)} duration={focusDuration(hoveredPoint.seconds, language)} onDismiss={clearTooltip} />}
       <p role="status" className="mb-0 mt-1 min-h-5 text-xs text-muted">
         {data.total_seconds > 0 && active ? t('{date} / {duration} recorded', { date: exactLabel(active.date), duration: focusDuration(active.seconds, language) }) : t('No focus time recorded in this period.')}
       </p>

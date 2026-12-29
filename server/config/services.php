@@ -38,6 +38,8 @@ return [
         'secret' => env('STRIPE_SECRET_KEY'),
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
         'live_enabled' => env('STRIPE_LIVE_ENABLED', false),
+        // Use a presentment currency supported by the configured Stripe account.
+        'sprout_currency' => env('STRIPE_SPROUT_CURRENCY', 'USD'),
     ],
 
     'gemini' => [

@@ -1,0 +1,20 @@
+
+.theme-access-labels{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;margin-top:.45rem}
+.theme-access-badge{font-size:.62rem;font-weight:650;display:inline-flex;gap:3px;align-items:center;padding:.17rem .38rem;max-width:100%;border-radius:.4rem;background:var(--theme-tint);border:1px solid var(--theme-track);color:var(--theme-text);line-height:1.15}
+.theme-access-badge svg{flex:none}.theme-access--premium{color:var(--primary);border-color:color-mix(in srgb,var(--primary) 50%,transparent)}
+.theme-access--owned{color:var(--primary)}.theme-access-price{font-variant-numeric:tabular-nums;font-size:.75rem;font-weight:700;color:var(--primary);white-space:nowrap}
+.theme-filter-bar{display:flex;flex-wrap:wrap;gap:.25rem;margin-bottom:.65rem}
+.theme-filter-bar button,.theme-preview-modes button{min-height:2rem;padding:.35rem .65rem;border-radius:.5rem;font-size:.7rem;font-weight:550;border:1px solid var(--theme-track);background:var(--theme-surface);color:var(--theme-text)}
+.theme-filter-bar button[aria-pressed=true],.theme-preview-modes button[aria-pressed=true]{border-color:var(--primary);background:var(--theme-tint-strong);font-weight:650}
+.theme-preview-modes{display:flex;gap:.3rem}
+.theme-catalog-preview{overflow:hidden;border:1px solid var(--theme-track);border-radius:1rem;margin-top:1rem}
+.theme-preview-swatchbar{display:flex;gap:5px;border-bottom:1px solid var(--theme-accent);padding:.65rem .9rem}
+.theme-preview-swatchbar span{display:block;width:1.15rem;height:1.15rem;border-radius:100%;border:1px solid color-mix(in srgb,currentColor 20%,transparent)}
+.theme-preview-content{padding:1.1rem}.theme-preview-content>p{margin:0;font-size:.72rem;font-weight:650}
+.theme-preview-content>h3{margin:.3rem 0 .7rem;font-size:1.2rem;font-weight:650}
+.theme-preview-sample{display:flex;align-items:center;gap:.55rem;margin-top:.45rem;padding:.55rem;border:1px solid;border-radius:.6rem}
+.theme-preview-sample>span{width:.5rem;height:.5rem;border-radius:100%;flex:none}
+.theme-preview-sample>div{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex:1}
+.theme-preview-sample strong{font-size:.76rem;font-weight:600}.theme-preview-sample small{font-size:.65rem;opacity:.8}
+.theme-preview-sample-button{display:inline-flex;padding:.45rem .8rem;font-size:.73rem;font-weight:650;border-radius:.5rem;margin-top:.75rem}
+@media(max-width:400px){.theme-preview-sample>div{flex-wrap:wrap}}

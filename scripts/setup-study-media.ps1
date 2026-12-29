@@ -65,6 +65,10 @@ rtc:
   udp_port: 7882
   node_ip: 127.0.0.1
   use_external_ip: false
+  enable_loopback_candidate: true
+  ips:
+    includes:
+      - 127.0.0.1/32
 room:
   auto_create: false
   enable_remote_unmute: false

@@ -1,6 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { isPremiumMember, upgradePresentation } from './premiumPresentation.js'
+import { isPremiumMember, premiumHintLabel, upgradePresentation } from './premiumPresentation.js'
+
+test('feature hints name the benefit, are translatable and have a fallback', () => {
+  assert.equal(premiumHintLabel('AI task suggestions'), 'Try AI suggestions with Premium')
+  assert.equal(premiumHintLabel('Create study rooms'), 'Host study rooms with Premium')
+  assert.equal(premiumHintLabel('Custom decorations'), 'Create custom decorations with Premium')
+  assert.equal(premiumHintLabel('Personal Insights', (label) => 'translated:' + label), 'translated:Try personal insights with Premium')
+  assert.equal(premiumHintLabel('unknown'), 'Try with Premium')
+})
 
 test('only an active premium membership enables the premium presentation', () => {
   assert.equal(isPremiumMember(null), false)

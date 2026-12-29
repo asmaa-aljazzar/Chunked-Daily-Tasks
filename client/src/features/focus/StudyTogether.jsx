@@ -115,7 +115,7 @@ export default function StudyTogether({ settings, onClose }) {
     <div className="mt-4 grid gap-2" role="group" aria-label="Study together options">
       {Object.entries(choices).map(([key, [label, icon]]) => <button type="button" key={key} disabled={busy} aria-pressed={mode === key} onClick={() => choose(key)}
         className="flex min-h-12 items-center gap-3 rounded-xl border border-soft px-3 py-2 text-left text-sm font-medium hover:bg-[var(--theme-tint)] aria-pressed:border-[var(--primary)] aria-pressed:bg-[var(--theme-tint)] disabled:opacity-50">
-        <Icon name={icon} size={17} /><span>{t(label)}</span><Icon name="right" className="ms-auto text-muted rtl:rotate-180" />
+        <Icon name={icon} size={17} /><span className="min-w-0 flex-1">{t(label)}{key === 'create' && capabilities && !canCreate && <span className="mt-0.5 flex items-center gap-1 text-[10px] font-semibold text-[var(--primary)]">{!premiumMember && <Icon name="crown" size={12} />}{t(premiumMember ? 'Manage subscription' : 'Premium')}</span>}</span><Icon name="right" className="ms-auto text-muted rtl:rotate-180" />
       </button>)}
     </div>
     {mode === 'create' && <section className="mt-5" aria-label="Create a study room">

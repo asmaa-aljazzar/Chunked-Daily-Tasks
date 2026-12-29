@@ -1,9 +1,11 @@
+import { userNavigation } from '../../config/userNavigation'
 import { footerLinks } from '../../config/footerLinks'
 import { useContext, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useI18n } from '../../features/locale/useI18n'
 import { FocusDestinationContext } from '../../features/focus/FocusSessionContext'
 import Wordmark from './Wordmark'
+import SproutCredits from './SproutCredits'
 import BackToTop from './BackToTop'
 import { isPlainLinkClick, scrollPageToTop } from './pageScroll'
 
@@ -18,7 +20,7 @@ export default function SiteFooter({ publicPage = false, sidebarSide = null, bot
   const groups = [
     { title: publicPage ? 'Get started' : 'Explore Chunked', links: publicPage
       ? [{ to: '/', label: 'Home' }, { to: '/login', label: 'Sign in' }, { to: '/register', label: 'Create account' }]
-      : [{ to: '/overview', label: 'Overview' }, { to: '/day', label: 'Day' }, { to: '/goals', label: 'Goals' }, { to: '/habits', label: 'Habits' }, { to: '/reflections', label: 'Reflections' }, { to: focusPath, label: 'Focus Room' }] },
+      : userNavigation.map(({ label, href }) => ({ label, to: href === '/focus-room' ? focusPath : href })) },
     { title: 'Help and contact', links: [
       ...(!publicPage ? [{ to: '/settings', label: 'Settings' }] : []),
       ...(footerLinks.support ? [{ href: footerLinks.support, label: 'Contact us' }] : []),
@@ -48,7 +50,7 @@ export default function SiteFooter({ publicPage = false, sidebarSide = null, bot
         </nav>)}
       </div>
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-soft pt-4 text-[11px] text-muted">
-        <p dir="auto" className="m-0">{'\u00a9'} {year} <bdi>Chunked</bdi><span className="ms-2">{t('All rights reserved.')}</span></p>
+        <p dir="auto" className="m-0">{'\u00a9'} {year} <bdi>Chunked</bdi><span className="ms-2">{t('All rights reserved.')}</span></p><SproutCredits/>
       </div>
     </div>
   </footer><BackToTop anchorRef={footerRef} sidebarSide={sidebarSide} bottomNav={bottomNav} /></>

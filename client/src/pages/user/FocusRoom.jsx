@@ -34,9 +34,10 @@ export default function FocusRoom({ invite }) {
 function SoloFocusRoom({ openMedia, backdrop, backdropActive, backdropColor, sound, watch, openWatch }) {
   const { t } = useI18n()
   const userId = useSelector((state) => state.auth.user?.id)
+  const defaultFocusMinutes=useSelector(state=>state.auth.user?.default_focus_minutes)
   const chunkContext = useRoomCurrentChunk()
   const { today, chunkName } = chunkContext
-  const { settings, timer, seconds, running, toggle, selectMode, updateSettings, resetToday } = useFocusTimer(userId)
+  const { settings, timer, seconds, running, toggle, selectMode, updateSettings, resetToday } = useFocusTimer(userId,defaultFocusMinutes)
   const [resetOpen, setResetOpen] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [showStudy, setShowStudy] = useState(false)

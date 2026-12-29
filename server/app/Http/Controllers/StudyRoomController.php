@@ -356,7 +356,7 @@ class StudyRoomController extends FocusRoomController
         $memberships = $room->activeMemberships()->get()->keyBy('user_id');
         $memberSettings = \App\Models\UserSetting::whereIn('user_id', $result['members']->pluck('id'))->get()->keyBy('user_id');
         $decorations = \App\Models\Decoration::whereIn('id', $memberSettings->pluck('decoration_id')->filter())
-            ->orWhere(fn ($query) => $query->whereNull('user_id')->where('is_active', true)->whereNotNull('season'))
+            ->orWhere(fn ($query) => $query->whereNull('user_id')->where('is_active', true)->where(fn ($season) => $season->whereNotNull('season')))
             ->get()->keyBy('id');
         $result['members'] = $result['members']->map(function ($user) use ($memberships, $memberSettings, $decorations) {
             $member = $memberships[$user->id];
@@ -364,17 +364,17 @@ class StudyRoomController extends FocusRoomController
             $dayUser = clone $user;
             $dayUser->setRelation('settings', $settings);
             $today = \App\Support\ActivityDays::today($dayUser);
-            $season = match ((int) $today->month) { 12, 1, 2 => 'winter', 3, 4, 5 => 'spring', 6, 7, 8 => 'summer', default => 'autumn' };
-            $birthdayMode = (bool) $settings?->birthday_mode;
-            $automatic = ($birthdayMode ? $decorations->firstWhere('season', 'birthday') : null)
-                ?? $decorations->first(fn ($item) => $item->season === 'custom' && $item->availableOn($today))
-                ?? $decorations->firstWhere('season', $season);
-            $selected = $settings?->decoration_id ? $decorations->get($settings->decoration_id) : null;
-            $chosen = ($settings?->decoration_mode ?? 'auto') === 'off' ? null
+            $birthdayMode = \App\Models\Decoration::birthdayToday($settings, $today);
+            $owned=\App\Models\Decoration::ownedKeys($user);
+            $premium=$user->role==='admin'||$user->hasPremiumSubscription();
+            $allowed=$decorations->filter(fn($item)=>$item->cosmeticAccess($user,$owned,$premium)['unlocked']);
+            $automatic = \App\Models\Decoration::automaticFor($allowed, $today, $birthdayMode);
+            $selected = $settings?->decoration_id ? $allowed->get($settings->decoration_id) : null;
+            $chosen = \App\Models\Decoration::birthdayCollection($allowed,$birthdayMode) ?? (($settings?->decoration_mode ?? 'auto') === 'off' ? null
                 : (($settings?->decoration_mode ?? 'auto') === 'manual' ? $selected
-                    : $automatic);
-            if ($chosen && (($chosen->user_id !== null && ($chosen->user_id !== $user->id || !$user->hasPremiumSubscription()))
-                || ($chosen->user_id === null && !$chosen->availableOn($today, $birthdayMode)))) $chosen = null;
+                    : $automatic));
+            if ($chosen && (($chosen->user_id !== null && ($chosen->user_id !== $user->id || !\App\Models\Decoration::canCustomize($user)))
+                || ($chosen->user_id === null && !$chosen->visibleFor($user,$today,$birthdayMode,$owned)))) $chosen = null;
             return [...$user->toArray(), 'media_identity' => $member->media_identity, 'media_connected' => $member->media_connected,
                 'camera_published' => $member->camera_published, 'microphone_published' => $member->microphone_published,
                 'camera_deadline' => $member->camera_deadline?->toIso8601String(), 'joined_at' => $member->joined_at->toIso8601String(),

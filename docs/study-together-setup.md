@@ -71,7 +71,7 @@ This grants a one-day local test subscription. It does not contact a payment pro
 
 ## Configuration that matters
 
-The generated `livekit.yaml` binds to loopback, disables automatic room creation (`room.auto_create: false`), disables remote unmuting, and enables signed room/track webhooks. Keep these settings. Starting with plain `--dev` defaults is insufficient for the app's revocation design.
+For the single-computer local setup, WebRTC explicitly gathers loopback candidates and filters UDP to 127.0.0.1/32; this avoids advertising an address on a different interface. Restart the development launcher after changing the media configuration. The generated `livekit.yaml` binds to loopback, disables automatic room creation (`room.auto_create: false`), disables remote unmuting, and enables signed room/track webhooks. Keep these settings. Starting with plain `--dev` defaults is insufficient for the app's revocation design.
 
 Keep `php artisan study:media-watch` running alongside LiveKit. A stale/missing worker heartbeat prevents new media token issuance and camera-room creation/joining. The worker reconciles every two seconds. After source changes, restart the worker so it loads the current PHP code.
 

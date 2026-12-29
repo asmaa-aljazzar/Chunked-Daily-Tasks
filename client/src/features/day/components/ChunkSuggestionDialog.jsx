@@ -75,7 +75,7 @@ export default function ChunkSuggestionDialog({ structureId, chunks, onApply, on
       return { ...chunk, id: existing?.id ?? null, key: existing?.key ?? crypto.randomUUID() }
     }), replace)
   }
-  return <Modal title={newRhythm ? 'Suggest rhythm' : 'Suggest chunks'} titleClassName="m-0 text-xl font-semibold" onClose={onClose} onBack={onClose} onCloseAll={onCloseAll} className="max-w-lg">
+  return <Modal dismissOnBackdrop={false} dismissOnEscape={false} title={newRhythm ? 'Suggest rhythm' : 'Suggest chunks'} titleClassName="m-0 text-xl font-semibold" onClose={onClose} onBack={onClose} onCloseAll={onCloseAll} className="max-w-lg">
     <form onSubmit={suggest} className="mt-4">
       <label className="block text-xs font-semibold">{t("Describe your day")}<textarea dir="auto" value={paragraph} onChange={changeParagraph} minLength={10} maxLength={4000} required rows={5} placeholder={t("I have classes from 8 am to 2 pm, study afterward, and prefer exercising in the evening.")} className="mt-2 w-full resize-y rounded-xl border border-soft bg-[var(--theme-surface)] px-3 py-3 text-sm font-normal" /></label>
       <div className="mt-2 flex flex-wrap justify-between gap-2 text-[10px] text-muted"><span>{paragraph.length}/4000</span>{usage && <span>{usage.remaining}/{usage.limit} AI requests left today</span>}</div>

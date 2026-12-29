@@ -27,6 +27,26 @@ class BirthdayPreferencesTest extends TestCase
 
         $this->getJson($url)->assertOk()->assertJsonPath('mode', true)->assertJsonPath('show_greeting', false);
         $this->travelTo(Carbon::parse('2027-12-16 12:00:00 UTC'));
-        $this->getJson($url)->assertOk()->assertJsonPath('show_greeting', true);
+        $this->getJson($url)->assertOk()->assertJsonPath('show_greeting', true)->assertJsonPath('mode', false);
+    }
+
+    public function test_birthday_mode_requires_a_choice_each_year_and_preserves_other_preferences(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-29 12:00:00 UTC'));
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $url = '/api/user/birthday';
+        $this->patchJson($url, ['birthday'=>'12-29'])->assertOk()->assertJsonPath('show_greeting',true);
+        $this->patchJson($url, ['mode'=>false,'dismiss_greeting'=>true])->assertOk()->assertJsonPath('mode',false)->assertJsonPath('show_greeting',false);
+        $user->settings()->update(['decoration_mode'=>'off']);
+        $decoration=\App\Models\Decoration::where('name','Birthday glow')->firstOrFail();
+        $this->patchJson($url, ['mode'=>true,'dismiss_greeting'=>true])->assertOk()->assertJsonPath('mode',true);
+        $this->getJson('/api/decorations')->assertOk()->assertJsonPath('active.id',$decoration->id)->assertJsonPath('mode','off')->assertJsonPath('event_invitation',null);
+        $this->travelTo(Carbon::parse('2026-12-30 12:00:00 UTC'));
+        $this->getJson('/api/decorations')->assertOk()->assertJsonPath('active',null)->assertJsonPath('mode','off');
+        $this->getJson($url)->assertOk()->assertJsonPath('mode',false);
+        $this->travelTo(Carbon::parse('2027-12-29 12:00:00 UTC'));
+        $this->getJson($url)->assertOk()->assertJsonPath('mode',false)->assertJsonPath('show_greeting',true);
+        $this->patchJson($url,['birthday'=>'12-30'])->assertOk()->assertJsonPath('mode',false);
     }
 }

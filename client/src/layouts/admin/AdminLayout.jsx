@@ -57,7 +57,7 @@ function AdminWorkspace() {
           </div>
         </main>
       </div>
-      {birthdaySettings && <Modal title="Birthday settings" className="max-w-lg" onClose={() => setBirthdaySettings(false)}>
+      {birthdaySettings && <Modal mascot={null} title="Birthday settings" className="max-w-lg" onClose={() => setBirthdaySettings(false)}>
         <div className="mt-4"><BirthdayProfile /></div>
       </Modal>}
     </div>
