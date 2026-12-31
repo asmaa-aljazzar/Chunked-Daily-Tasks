@@ -35,3 +35,18 @@ test('auto preview visits all six appearances and loops without changing the sav
   let current=0;const seen=[];for(let i=0;i<6;i++){seen.push(dayPalettes[current].key);current=nextDaytimePhase(current)}
   assert.deepEqual(seen,dayPalettes.map(p=>p.key));assert.equal(current,0)
 })
+
+test('Gothic and Vampire include illustrated covers and frames in both modes',()=>{
+  const colors={primary:'#594366',background:'#f8f4f3',surface:'#fffefb',text:'#302835',accent:'#826D8B'}
+  for(const [key,frame] of [['gothic','garland'],['vampire','orbit']]){
+    const theme={id:12,special_key:key,name:key,light_colors:colors,dark_colors:colors}
+    for(const mode of ['light','dark']){
+      const appearance=specialAppearance(theme,mode)
+      const decoration=specialDecoration(appearance)
+      assert.equal(appearance.mode,mode)
+      assert.equal(decoration.motif,key)
+      assert.equal(decoration.frame,frame)
+      assert.equal(decoration.special,true)
+    }
+  }
+})

@@ -92,7 +92,7 @@ export function DecorationProvider({ user, children }) {
 
 export function useDecoration() { return useContext(DecorationContext) }
 
-const icons = { stars: Star, balloons: Balloon, petals: Flower2, snow: Snowflake, lanterns: Lamp, sparkles: Sparkles, leaves: Leaf, bats: Ghost, fireworks: PartyPopper, summer: Sparkles, eid: Lamp }
+const icons = { stars: Star, balloons: Balloon, petals: Flower2, snow: Snowflake, lanterns: Lamp, sparkles: Sparkles, leaves: Leaf, bats: Ghost, fireworks: PartyPopper, summer: Sparkles, eid: Lamp, gothic: Lamp, vampire: Ghost }
 
 
 function MotifIcon({ motif, size = 20 }) {

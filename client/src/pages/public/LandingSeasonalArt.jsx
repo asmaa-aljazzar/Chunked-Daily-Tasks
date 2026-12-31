@@ -1,4 +1,5 @@
 import { normalizeLandingDecoration } from './landingDecoration.js'
+import { DARK_COLLECTION_MOTIFS, DarkCharm } from '../../features/decorations/DarkCollectionArt'
 
 // A small, original SVG illustration contained inside the existing desk window.
 // Deterministic positions and CSS transforms avoid animation work in React.
@@ -43,6 +44,7 @@ export default function LandingSeasonalArt({ decoration }) {
     {motif==='summer' && <><g className="desk-event-birds" style={movement(0,12)} fill="none" stroke="#e9f1e8" strokeWidth="2" strokeLinecap="round"><path d="M146 122q10-8 19 1 10-9 19-1M356 135q7-6 14 1 7-7 14-1M394 106q8-7 15 1 8-8 15-1"/></g>{stars.slice(0,5).map(([x,y],i)=><g key={i} className="desk-event-twinkle" style={movement(i,6)}><Star x={x} y={y+70} scale=".65" fill={secondary}/></g>)}</>}
     {['stars','sparkles'].includes(motif)&&stars.map(([x,y],i)=><g key={i} className="desk-event-twinkle" style={movement(i,4)}><Star x={x} y={y} scale={.6+i%3*.25} fill={i%2?primary:secondary}/></g>)}
     {motif==='balloons' && [[154,141],[238,95],[416,137],[485,94]].map(([x,y],i)=><g key={i} transform={'translate('+x+' '+y+')'}><g className="desk-event-bob" style={movement(i,5)}><ellipse rx="9" ry="12" fill={i%2?primary:secondary} stroke="#fff6e8" strokeOpacity=".5"/><path d="m-2 13 2-3 2 3M0 13q-7 12 2 18" fill="none" stroke="#eee3cc" strokeWidth=".9"/></g></g>)}
+    {DARK_COLLECTION_MOTIFS.includes(motif)&&[[140,90],[230,155],[375,88],[470,163]].map(([x,y],i)=><g key={x} className="desk-event-bob" style={movement(i,8)}><DarkCharm motif={motif} variant={i%3} x={x} y={y} size={.7+i%2*.25} primary={primary} secondary={secondary}/></g>)}
     {motif==='bats' && [[156,111],[353,85],[447,136]].map(([x,y],i)=><g key={i} transform={'translate('+x+' '+y+')'}><g className="desk-event-birds" style={movement(i,11)}><path d="M-14-3Q-11-14-3-4L0-7 3-4Q11-14 14-3 8-5 4 5L0 2-4 5Q-8-5-14-3Z" fill={primary} opacity=".7"/></g></g>)}
   </g>
 }

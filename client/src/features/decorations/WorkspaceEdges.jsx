@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef } from 'react'
 import WorkspaceMotion from './WorkspaceMotion'
 import FireworksScene from './FireworksScene'
+import { DARK_COLLECTION_MOTIFS, DarkCharm } from './DarkCollectionArt'
 import { edgeParticleSchedule } from './fallingStyle'
 
 const spark = 'M0 -9Q2 -2 9 0Q2 2 0 9Q-2 2 -9 0Q-2 -2 0 -9Z'
@@ -48,7 +49,8 @@ function PartyPennant({x,y,size=1,tone='#f5c879'}) {
 function Gift({x,y,size=1}) {
   return <g data-edge-reactive transform={'translate('+x+' '+y+') scale('+size+')'}><g className="workspace-edge__float"><rect x="-11" y="-5" width="22" height="19" rx="2" fill="var(--edge-primary)"/><path d="M0-5V14M-11 2H11M0-5q-16-14-13-4q5 5 13 4q16-14 13-4q-5 5-13 4" stroke="var(--edge-secondary)" strokeWidth="2.5" fill="none"/></g></g>
 }
-function FallingMark({ motif }) {
+function FallingMark({ motif, variant=0 }) {
+  if(DARK_COLLECTION_MOTIFS.includes(motif))return <DarkCharm motif={motif} variant={variant} x={24} y={24} size={.85}/>
   if(motif==='summer')return <Shell x={24} y={24} size={.95}/>
   if(motif==='eid')return <Gift x={24} y={24} size={.8}/>
   if (motif==='snow') return <Snow x={24} y={24} size={1.18}/>
@@ -61,6 +63,7 @@ function FallingMark({ motif }) {
 }
 function TopCharm({ motif, variant, hang }) {
   const y = hang + 10
+  if(DARK_COLLECTION_MOTIFS.includes(motif))return <><path d={"M24 0V"+hang} stroke="var(--edge-secondary)" strokeWidth="1.15" opacity=".72"/><DarkCharm motif={motif} variant={variant} x={24} y={y+5} size={variant===0?1:.78}/></>
   if(motif==='summer')return variant%2 ? <Shell x={24} y={y+8} size={.95}/> : <SunCharm x={24} y={y+5} size={1.05}/>
   if(motif==='eid')return variant===0?<Lantern x={24} y={y+4} size={.85}/>:variant%2?<Gift x={24} y={y+4} size={.8}/>:<Spark x={24} y={y} size={.8}/>
   if (motif==='lanterns' && variant===0) return <Lantern x={24} y={y+4} size={.85}/>
@@ -87,7 +90,7 @@ function TopGarland({ motif }) {
 
 function FallingTrail({ motif, side, fallingStyle }) {
   return <div className="workspace-edge__falling">
-    {edgeParticleSchedule(fallingStyle, side).map(({delay,duration,left,size},index)=><span className="workspace-edge__particle" key={index} style={{'--particle-delay':delay+'s','--particle-duration':duration+'s','--particle-left':left+'%','--particle-size':size+'px'}}><svg viewBox="0 0 48 48"><FallingMark motif={motif}/></svg></span>)}
+    {edgeParticleSchedule(fallingStyle, side).map(({delay,duration,left,size},index)=><span className="workspace-edge__particle" key={index} style={{'--particle-delay':delay+'s','--particle-duration':duration+'s','--particle-left':left+'%','--particle-size':size+'px'}}><svg viewBox="0 0 48 48"><FallingMark motif={motif} variant={index%3}/></svg></span>)}
   </div>
 }
 
@@ -95,7 +98,7 @@ function EdgeRail({ motif, side, fallingStyle }) {
   return <div className={`workspace-edge__rail workspace-edge__rail--${side}`}>
     <FallingTrail key={fallingStyle} motif={motif} side={side} fallingStyle={fallingStyle}/>
     <svg className="workspace-edge__top" viewBox="0 0 54 185" aria-hidden="true">
-      {motif==='summer'?<><SunCharm x={25} y={29} size={1.15}/><Shell x={38} y={75}/><Shell x={17} y={122} size={.75}/></>:motif==='eid'?<><Lantern x={22} y={54} size={1.1}/><Gift x={39} y={95}/><Spark x={18} y={145}/></>:motif==='lanterns' ? <><Lantern x={24} y={64} size={1.15}/><Lantern x={43} y={34} size={.62}/><Spark x={16} y={108} size={.65}/><Spark x={39} y={145} size={.45}/></> :
+      {DARK_COLLECTION_MOTIFS.includes(motif)?<><DarkCharm motif={motif} x={24} y={28} size={1.2}/><DarkCharm motif={motif} variant={1} x={35} y={75} size={.8}/><DarkCharm motif={motif} variant={2} x={19} y={126} size={.63}/></>:motif==='summer'?<><SunCharm x={25} y={29} size={1.15}/><Shell x={38} y={75}/><Shell x={17} y={122} size={.75}/></>:motif==='eid'?<><Lantern x={22} y={54} size={1.1}/><Gift x={39} y={95}/><Spark x={18} y={145}/></>:motif==='lanterns' ? <><Lantern x={24} y={64} size={1.15}/><Lantern x={43} y={34} size={.62}/><Spark x={16} y={108} size={.65}/><Spark x={39} y={145} size={.45}/></> :
       motif==='fireworks' ? <><PartyRibbon x={24} y={28} size={1.35} tone='#f0bf68'/><PartyPennant x={38} y={83} size={.9} tone='#ef8fb1'/><Spark x={14} y={123} size={.9}/><Spark x={30} y={166} size={.55}/></> :
       motif==='snow' ? <><path d="M5 0Q16 18 12 38T9 63" stroke="var(--edge-primary)" opacity=".65" fill="none"/><Snow x={20} y={28} size={1.45}/><Snow x={39} y={66} size={.72} delay={-1.5}/><Snow x={15} y={112} size={.6} delay={-3}/><Snow x={27} y={160} size={.38}/></> :
       ['leaves','petals'].includes(motif) ? <><path d="M0 6Q39 14 25 49T16 93Q30 113 11 158" stroke="var(--edge-primary)" strokeWidth="2" fill="none"/>{[[17,22,35],[39,27,110],[18,57,-30],[31,81,55],[13,114,-35],[23,148,38]].map(([x,y,r],i)=>motif==='petals'&&i%2===0?<Petals key={i} x={x} y={y} size={i===0?1.2:.75}/>:<Leaf key={i} x={x} y={y} rot={r} size={i===0?1.1:.85}/>)}</> :
@@ -103,7 +106,7 @@ function EdgeRail({ motif, side, fallingStyle }) {
       <><path d="M11 0V32M36 0V63M20 0V102" stroke="var(--edge-primary)" strokeWidth="1" opacity=".6"/><Spark x={11} y={37} size={1.1}/><Spark x={36} y={69} size={.8}/><Spark x={20} y={107} size={.6}/><Spark x={36} y={154} size={.4}/></>}
     </svg>
     <svg className="workspace-edge__bottom" viewBox="0 0 54 160" aria-hidden="true">
-      {motif==='summer'?<><Shell x={19} y={65} size={.8}/><SunCharm x={33} y={130} size={1.2}/></>:motif==='eid'?<><Gift x={20} y={120} size={1.25}/><Spark x={36} y={66} size={.75}/></>:motif==='lanterns' ? <><path d="M31 102a22 22 0 1 0 10 37A20 20 0 0 1 31 102" fill="var(--edge-secondary)" stroke="var(--edge-primary)" strokeWidth="1"/><Spark x={14} y={72} size={.6}/><Spark x={40} y={33} size={.45}/></> :
+      {DARK_COLLECTION_MOTIFS.includes(motif)?<><DarkCharm motif={motif} variant={2} x={32} y={40} size={.7}/><DarkCharm motif={motif} variant={1} x={16} y={91} size={.7}/><DarkCharm motif={motif} x={31} y={133} size={1.05}/></>:motif==='summer'?<><Shell x={19} y={65} size={.8}/><SunCharm x={33} y={130} size={1.2}/></>:motif==='eid'?<><Gift x={20} y={120} size={1.25}/><Spark x={36} y={66} size={.75}/></>:motif==='lanterns' ? <><path d="M31 102a22 22 0 1 0 10 37A20 20 0 0 1 31 102" fill="var(--edge-secondary)" stroke="var(--edge-primary)" strokeWidth="1"/><Spark x={14} y={72} size={.6}/><Spark x={40} y={33} size={.45}/></> :
       motif==='fireworks' ? <><Spark x={38} y={33} size={.75}/><PartyRibbon x={26} y={122} size={1.25} tone='#9bdbcf'/><PartyConfetti x={13} y={78} size={.9} tone='#f1abc7' variant={1}/></> :
       motif==='snow' ? <><Snow x={16} y={40} size={.45}/><Snow x={36} y={80} size={.8}/><Snow x={18} y={132} size={1.2}/></> :
       ['leaves','petals'].includes(motif) ? <><path d="M11 160Q46 115 18 85T22 28" stroke="var(--edge-primary)" strokeWidth="2" fill="none"/>{[[20,40,15],[35,77,-40],[16,109,32],[33,127,-32]].map(([x,y,r],i)=>motif==='petals'&&i%2===1?<Petals key={i} x={x} y={y} size={.85}/>:<Leaf key={i} x={x} y={y} rot={r} size={.9}/>)}</> :
@@ -137,7 +140,7 @@ function AmbientField({ decoration, motion }) {
   const settings = [[7,8,94,-7],[24,24,24,-3],[36,74,13,-13],[62,13,55,-9],[81,35,32,-5],[93,60,110,-14],[10,63,43,-4],[52,85,70,-17],[72,56,20,-2],[40,39,18,-12],[88,8,16,-8],[13,6,174,-8],[88,19,156,-15],[46,4,135,-3],[7,58,190,-16],[93,38,115,-10]]
   return <div className="workspace-ambient" aria-hidden="true" data-motion={motion} style={{'--edge-primary':decoration.primary_color,'--edge-secondary':decoration.secondary_color}}>
     <div className="workspace-ambient__field">{decoration.motif==="balloons"&&<BirthdayDepth/>}{decoration.motif==="fireworks"&&<PartyDepth/>}
-      {settings.map(([x,y,size,delay],index)=><span key={index} data-variant={index>=11?["fall","fall","rise","wide","fall"][index-11]:["float","drift","twinkle","orbit","pulse","flutter"][index%6]} className={`workspace-ambient__mark ${index>=11?'workspace-ambient__mark--depth':index%3===0?'workspace-ambient__mark--shine':''}`} style={{left:`${x}%`,top:`${y}%`,width:`${size}px`,height:`${size}px`,'--ambient-delay':`${delay}s`,'--ambient-duration':`${15+index%5*4}s`}}><svg viewBox="0 0 48 48"><FallingMark motif={decoration.motif}/></svg></span>)}
+      {settings.map(([x,y,size,delay],index)=><span key={index} data-variant={index>=11?["fall","fall","rise","wide","fall"][index-11]:["float","drift","twinkle","orbit","pulse","flutter"][index%6]} className={`workspace-ambient__mark ${index>=11?'workspace-ambient__mark--depth':index%3===0?'workspace-ambient__mark--shine':''}`} style={{left:`${x}%`,top:`${y}%`,width:`${size}px`,height:`${size}px`,'--ambient-delay':`${delay}s`,'--ambient-duration':`${15+index%5*4}s`}}><svg viewBox="0 0 48 48"><FallingMark motif={decoration.motif} variant={index%3}/></svg></span>)}
     </div>
   </div>
 }

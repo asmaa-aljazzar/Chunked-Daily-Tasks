@@ -626,12 +626,20 @@ body:has(.dialog-backdrop:not([aria-hidden="true"])) .focus-media__youtube-host 
   border-radius: 1rem 0 0 1rem;
   animation: focus-media-drawer-in 220ms ease-out both;
 }
+.focus-media__drawer:dir(rtl) {
+  border-radius: 0 1rem 1rem 0;
+  animation-name: focus-media-drawer-in-rtl;
+}
+@keyframes focus-media-drawer-in-rtl {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
 @keyframes focus-media-drawer-in {
   from { transform: translateX(100%); }
   to { transform: translateX(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .focus-media__drawer { animation: none; }
+  .focus-media__drawer, .focus-media__drawer:dir(rtl) { animation: none; }
 }
 .focus-media__picker { display: grid; gap: .8rem; margin-top: 1rem; }
 .focus-media__picker .focus-room__phases { justify-content: start; }

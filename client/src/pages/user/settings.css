@@ -60,7 +60,7 @@
 .profile-page__details dl>div{display:grid;grid-template-columns:minmax(72px,.6fr) minmax(0,1.4fr);gap:.45rem;align-items:baseline;padding:.45rem 0;border-top:1px solid var(--theme-track)}
 .profile-page__details dt{opacity:.7;font-size:.74rem}
 .profile-page__details dd{margin:0;font-size:.8rem;font-weight:550;min-width:0;word-break:break-word}
-.decoration-choice-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:.8rem}
+.decoration-choice-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:.8rem;align-items:stretch}
 .decoration-choice-block{display:grid;gap:.45rem;border:1px solid var(--theme-track);border-radius:.8rem;padding:.7rem;align-content:start;min-width:0}
 .decoration-choice-block>strong{font-size:.8rem}
 .decoration-choice-block .decoration-settings__controls{display:block}
@@ -123,3 +123,17 @@
 .settings-section-nav nav button>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-wrap:nowrap}
 [dir=rtl] .special-collection-preview>span{transform:scaleX(-1)}
 @media(max-width:850px){.settings-section-nav nav button{width:auto;flex:0 0 auto}.settings-section-nav nav button>span{overflow:visible;text-overflow:clip}}
+
+/* Keep display configuration next to the collection controls, with the same
+   sliding modal used by Study Together. The profile gallery stays compact. */
+.decoration-display-button{display:inline-flex;align-items:center;justify-content:center;align-self:center;gap:.5rem;min-height:2.75rem;padding:.65rem .9rem;border:1px solid var(--theme-control-border);border-radius:.75rem;background:var(--theme-tint);color:var(--theme-text);font-size:.8rem;font-weight:650;text-align:center}
+.decoration-display-button:hover,.decoration-display-button[aria-expanded=true]{background:var(--theme-tint-strong);border-color:var(--primary)}
+.decoration-display-button:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.decoration-display-button svg{flex:none}
+.decoration-display-drawer .decoration-options-grid{grid-template-columns:minmax(0,1fr);gap:.75rem}
+.decoration-display-drawer .decoration-option-group{padding:.7rem}
+.decoration-display-description{color:var(--theme-text);opacity:.75;font-size:.8rem;margin:.75rem 0 1rem}
+.decoration-display-drawer .decoration-flow-option{align-items:stretch;flex-direction:column}
+.decoration-display-drawer .decoration-flow-option .chunked-select{width:100%}
+.decoration-display-done{margin-top:1rem}
+@media(max-width:760px){.decoration-display-button{justify-self:start}}

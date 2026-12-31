@@ -19,6 +19,7 @@ export function specialAppearance(theme,mode,phase){
     const p=phase??dayPaletteAt()
     return {mode:p.mode,phase:p,theme:{...theme,[p.mode+'_colors']:p.colors},motif:p.motif}
   }
+  if(['gothic','vampire'].includes(theme.special_key))return {theme,mode,motif:theme.special_key}
   if(theme.special_key==='ocean-tides')return {theme,mode,motif:'water'}
   if(theme.special_key==='aurora-dream')return {theme,mode,motif:mode==='dark'?'stars':'sparkles'}
   return null
@@ -27,7 +28,19 @@ export function specialDecoration(appearance){
   if(!appearance)return null
   const {theme,mode,motif}=appearance,colors=theme[mode+'_colors']
   if(!colors)return null
-  return {id:'special:'+theme.id,name:theme.name,motif,frame:'orbit',primary_color:colors.primary,secondary_color:colors.accent,special:true}
+  const darkArtwork = {
+    gothic: {frame:'garland',primary_color:'#8C739F',secondary_color:'#D7C5E8'},
+    vampire: {frame:'orbit',primary_color:'#A83856',secondary_color:'#F1A9BE'},
+  }[motif]
+  return {id:'special:'+theme.id,name:theme.name,motif,frame:'orbit',primary_color:colors.primary,secondary_color:colors.accent,...darkArtwork,special:true}
 }
 
 export const nextDaytimePhase = index => (index+1)%dayPalettes.length
+
+export const specialCollectionDescription = key => ({
+  daytime:'Six local-time palettes and animated decorations',
+  'ocean-tides':'Ocean colors and a flowing water decoration',
+  'aurora-dream':'Dreamy purple and teal with a starry decoration',
+  gothic:'Candlelit arches and violet stained glass',
+  vampire:'Moonlit castle, bats and burgundy roses',
+}[key] ?? 'Includes a matching illustrated decoration')

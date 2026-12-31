@@ -18,7 +18,7 @@ export default function TaskRow({ task, compact = false, fixedHeight = false, sh
   const checklistBlocked = checklistItems.length > 0 && completedSteps < checklistItems.length && !task.completedAt
   const { items: visibleSteps, controls } = usePagination(checklistItems, 3)
   return (
-    <div {...reorderRow} className={`relative flex min-w-0 gap-3 rounded-xl transition-colors motion-reduce:transition-none hover:bg-[color-mix(in_srgb,var(--primary)_8%,var(--theme-surface,#fffefb))] ${fixedHeight ? 'h-[var(--task-row-height)] items-center py-1.5' : 'items-start py-3'} ${selectionMode ? 'ps-[62px]' : 'ps-[41px]'} pe-2.5 ${checklistItems.length ? 'bg-[var(--theme-surface)]' : ''} ${shining ? 'task-shine-once' : ''}`}>
+    <div {...reorderRow} data-task-id={task.id} className={`relative flex min-w-0 gap-3 rounded-xl transition-colors motion-reduce:transition-none hover:bg-[color-mix(in_srgb,var(--primary)_8%,var(--theme-surface,#fffefb))] ${fixedHeight ? 'h-[var(--task-row-height)] items-center py-1.5' : 'items-start py-3'} ${selectionMode ? 'ps-[62px]' : 'ps-[41px]'} pe-2.5 ${checklistItems.length ? 'bg-[var(--theme-surface)]' : ''} ${shining ? 'task-shine-once' : ''}`}>
       {!selectionMode && checklistItems.length > 0 && <button type="button" aria-haspopup="dialog" aria-label={t('View steps for {title}', { title: task.title })}
         onClick={(event) => {
           const chunk = event.currentTarget.closest('section')

@@ -1,8 +1,11 @@
 .task-list-viewport {
   --task-row-height: 4.25rem;
   --task-row-gap: 0.375rem;
-  /* Five full rows, including their four gaps, at every viewport size. */
-  height: calc(var(--task-row-height) * 5 + var(--task-row-gap) * 4);
+  /* Keep the five-row limit without reserving five empty rows. */
+  --task-list-max-height: calc(var(--task-row-height) * 5 + var(--task-row-gap) * 4);
+}
+.task-list-viewport > [role="region"] {
+  max-height: var(--task-list-max-height);
 }
 .task-list-rows {
   display: grid;
