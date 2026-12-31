@@ -1,11 +1,14 @@
+import { useI18n as useUiI18n } from '../locale/useI18n'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import Icon from '../../components/ui/Icon'
 import { nearestTimerDock, timerAnchors, timerDockPosition } from './timerDock'
 
-export default function FloatingFocusTimer({ path, time, title, canPause, canStop, controlsDisabled, controlReason, onPause, onStop }) {
-  const [dismissed, setDismissed] = useState(false)
+export default function FloatingFocusTimer({ path, time, title, running, paused, canPause, canResume, canStop, controlsDisabled, controlReason, onPause, onResume, onStop, onDismiss }) {
+  const {t:uiT} = useUiI18n()
+
+
   const [confirmHide, setConfirmHide] = useState(false)
   const [pending, setPending] = useState(false)
   const [anchor, setAnchor] = useState('bottom-right')
@@ -19,7 +22,7 @@ export default function FloatingFocusTimer({ path, time, title, canPause, canSto
   const confirmationId = useId()
 
   useEffect(() => {
-    if (dismissed) return
+
     const element = card.current
     function measure() {
       setViewport({ width: window.innerWidth, height: window.innerHeight })
@@ -30,10 +33,10 @@ export default function FloatingFocusTimer({ path, time, title, canPause, canSto
     if (element) observer.observe(element)
     window.addEventListener('resize', measure)
     return () => { observer.disconnect(); window.removeEventListener('resize', measure) }
-  }, [dismissed])
+  }, [])
 
   useEffect(() => {
-    if (!confirmHide || dismissed) return
+    if (!confirmHide) return
     confirmation.current?.querySelector('button:not(:disabled)')?.focus()
     function outside(event) { if (!card.current?.contains(event.target)) setConfirmHide(false) }
     function escape(event) {
@@ -47,15 +50,15 @@ export default function FloatingFocusTimer({ path, time, title, canPause, canSto
       document.removeEventListener('pointerdown', outside, true)
       document.removeEventListener('keydown', escape, true)
     }
-  }, [confirmHide, dismissed])
+  }, [confirmHide])
 
   async function timerCommand(kind) {
-    if (pending || controlsDisabled || (kind === 'stop' ? !canStop : !canPause)) return
+    if (pending || controlsDisabled || (kind === 'stop' ? !canStop : kind === 'resume' ? !canResume : !canPause)) return
     setPending(true)
     try {
-      const saved = await (kind === 'stop' ? onStop() : onPause())
+      const saved = await (kind === 'stop' ? onStop() : kind === 'resume' ? onResume() : onPause())
       if (saved !== true) { toast.error(`Could not ${kind} the timer. Try again.`); return }
-      if (kind === 'stop') setDismissed(true)
+      if (kind === 'stop') onDismiss()
       setConfirmHide(false)
     } catch { toast.error(`Could not ${kind} the timer. Try again.`) }
     finally { setPending(false) }
@@ -103,25 +106,25 @@ export default function FloatingFocusTimer({ path, time, title, canPause, canSto
     if (next) setAnchor(next.id)
   }
 
-  if (dismissed) return null
+  const timerLabel = running ? 'Pause timer' : paused ? 'Resume timer' : 'Start timer'
   const position = dragPosition ?? timerDockPosition(anchor, viewport, size)
   const belowSpace = viewport.height - position.top - size.height
   const showAbove = position.top >= 170 || position.top > belowSpace
   const popupSpace = Math.max(48, (showAbove ? position.top : belowSpace) - 20)
-  return <aside ref={card} className={`focus-mini-timer${dragPosition ? ' is-dragging' : ''}`} style={position} aria-label="Floating focus timer">
-    {confirmHide && <div ref={confirmation} id={confirmationId} role="dialog" aria-label="Hide timer?" className="focus-mini-timer__confirmation" data-placement={showAbove ? 'above' : 'below'} style={{ maxHeight: popupSpace }}>
-      <p>Hide timer?</p>
-      <button type="button" disabled={pending || controlsDisabled || !canStop} title={controlReason || 'Stop the current timer and hide it'} onClick={() => timerCommand('stop')}>Stop and hide</button>
-      <button type="button" disabled={pending} onClick={() => setDismissed(true)}>Just hide</button>
+  return <aside ref={card} className={`focus-mini-timer${dragPosition ? ' is-dragging' : ''}`} style={position} aria-label={uiT("Floating focus timer")}>
+    {confirmHide && <div ref={confirmation} id={confirmationId} role="dialog" aria-label={uiT("Hide timer?")} className="focus-mini-timer__confirmation" data-placement={showAbove ? 'above' : 'below'} style={{ maxHeight: popupSpace }}>
+      <p>{uiT("Hide timer?")}</p>
+      <button type="button" disabled={pending || controlsDisabled || !canStop} title={controlReason || uiT("Stop the current timer and hide it")} onClick={() => timerCommand('stop')}>{uiT("Stop and hide")}</button>
+      <button type="button" disabled={pending} onClick={onDismiss}>{uiT("Just hide")}</button>
       {controlReason && <small>{controlReason}</small>}
     </div>}
     <div className="focus-mini-timer__header">
-      <button type="button" className="focus-mini-timer__drag" aria-label="Move timer. Drag or use arrow keys." title="Drag to an edge" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={cancelDrag} onLostPointerCapture={cancelDrag} onKeyDown={keyboardMove}><Icon name="move" size={14} /><span>{title}</span></button>
-      <button ref={closeButton} type="button" className="focus-mini-timer__close" aria-label="Hide floating timer" title="Hide timer" aria-haspopup="dialog" aria-expanded={confirmHide} aria-controls={confirmHide ? confirmationId : undefined} disabled={pending} onClick={() => setConfirmHide((open) => !open)}><Icon name="close" size={14} /></button>
+      <button type="button" className="focus-mini-timer__drag" aria-label={uiT("Move timer. Drag or use arrow keys.")} title={uiT("Drag to an edge")} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={cancelDrag} onLostPointerCapture={cancelDrag} onKeyDown={keyboardMove}><Icon name="move" size={14} /><span>{title}</span></button>
+      <button ref={closeButton} type="button" className="focus-mini-timer__close" aria-label={uiT("Hide floating timer")} title={uiT("Hide timer")} aria-haspopup="dialog" aria-expanded={confirmHide} aria-controls={confirmHide ? confirmationId : undefined} disabled={pending} onClick={() => setConfirmHide((open) => !open)}><Icon name="close" size={14} /></button>
     </div>
     <div className="focus-mini-timer__actions">
-      <Link to={path} className="focus-mini-timer__return" aria-label={`Return to ${title}, ${time} remaining`}><strong role="timer">{time}</strong><small>Return to room</small></Link>
-      <button type="button" className="focus-mini-timer__pause" aria-label="Pause timer" title={controlReason || 'Pause timer'} disabled={pending || controlsDisabled || !canPause} onClick={() => timerCommand('pause')}><Icon name="pause" size={18} /></button>
+      <Link to={path} className="focus-mini-timer__return" aria-label={uiT("Return to {value1}, {value2} remaining", {value1: title, value2: time})}><strong role="timer">{time}</strong><small>{paused ? uiT("Paused - return to room") : uiT("Return to room")}</small></Link>
+      <button type="button" className="focus-mini-timer__pause" aria-label={timerLabel} title={controlReason || timerLabel} disabled={pending || controlsDisabled || (running ? !canPause : !canResume)} onClick={() => timerCommand(running ? 'pause' : 'resume')}><Icon name={running ? 'pause' : 'play'} size={18} /></button>
     </div>
   </aside>
 }

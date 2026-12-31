@@ -21,9 +21,7 @@ class UserSettingController extends Controller
         // theme directly. The gallery may additionally preview locked items.
         $themes=$catalog->filter(fn($theme)=>$theme['unlocked'])->values();
 
-        $selectedThemeId = $themes->contains('id', $settings->theme_id)
-            ? $settings->theme_id
-            : null;
+        $selectedThemeId = Theme::effectiveFor($user,$settings)?->id;
 
         return response()->json([
             'themes' => $themes,
@@ -57,11 +55,20 @@ class UserSettingController extends Controller
                 'Unlock this theme through Premium or an individual purchase before selecting it.'
             );
 
+            // Keep the prior effective choice when a temporary appearance replaces it.
+            // Never use an inaccessible or expired theme as a fallback.
+            if ((int)$settings->theme_id !== (int)$theme->id) {
+                $previous=Theme::effectiveFor($user,$settings,false);
+                $settings->theme_fallback_id=$previous?->id;
+            }
             $settings->theme_id = $theme->id;
+            if ($theme->special_key) $settings->special_decoration_enabled = true;
         } elseif (array_key_exists('theme_id', $data)) {
             $settings->theme_id = null;
+            $settings->theme_fallback_id = null;
         }
 
+        if (array_key_exists('theme_id', $data)) \App\Support\EventAppearance::clear($settings,'theme');
         if (array_key_exists('theme_mode', $data)) {
             $settings->theme_mode = $data['theme_mode'];
         }

@@ -96,8 +96,7 @@ class SessionUserController extends Controller
             $focusMinutes=json_decode($focusAnswer??'null',true);
             $payload['default_focus_minutes']=is_int($focusMinutes)&&$focusMinutes>=5&&$focusMinutes<=120?$focusMinutes:25;
             $payload['onboarding'] = ['completed' => $settings?->onboarded_at !== null, 'skipped' => $settings?->onboarding_skipped_at !== null];
-            $theme = $settings?->theme_id === null ? null : Theme::query()->selectable($user)
-                ->find($settings->theme_id, ['id', 'name', 'light_colors', 'dark_colors', 'is_premium', 'access_tier', 'plan_id']);
+            $theme = Theme::effectiveFor($user,$settings);
             $payload['appearance'] = ['theme' => $theme, 'mode' => $settings?->theme_mode ?? 'light'];
         }
 

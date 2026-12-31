@@ -1,9 +1,10 @@
 import { createContext,useContext,useEffect,useMemo,useRef,useState } from 'react'
 import { resolveThemePalette,workspaceThemeVariables } from '../../components/user/themePalettes'
 import { useStore } from 'react-redux'
-import api from '../../api'
-import { updateSavedAppearance } from '../auth/authSlice'
+import api, { ensureCsrfCookie } from '../../api'
+import { updateSavedAppearance } from '../../store/slices/authSlice.js'
 
+import { dayPaletteAt,specialAppearance,specialDecoration } from './specialCollections'
 import { useAppearanceTesting } from './AppearanceTestingContext'
 
 const ThemeContext=createContext(null)
@@ -19,8 +20,8 @@ export function ThemeProvider({user,children}){
   const sequence=useRef(0)
   const inFlight=useRef(0)
   const confirmed=useRef({theme:user?.appearance?.theme??null,mode:modeOf(user?.appearance)})
-  const [activeTheme,setActiveTheme]=useState(confirmed.current.theme)
-  const [mode,setMode]=useState(confirmed.current.mode)
+  const [activeTheme,setActiveTheme]=useState(()=>user?.appearance?.theme??null)
+  const [mode,setMode]=useState(()=>modeOf(user?.appearance))
   useEffect(()=>{
     if(inFlight.current)return
     confirmed.current={theme:user?.appearance?.theme??null,mode:modeOf(user?.appearance)}
@@ -66,7 +67,7 @@ export function ThemeProvider({user,children}){
         const save=()=>api.patch('/api/user/settings/theme',changes)
         const {data}=await save().catch(async error=>{
           if(error.response?.status!==419||!isCurrentSession())throw error
-          await api.get('/sanctum/csrf-cookie')
+          await ensureCsrfCookie()
           if(!isCurrentSession())throw error
           return save()
         })
@@ -84,11 +85,23 @@ export function ThemeProvider({user,children}){
   }
   const effectiveTheme=testing?.enabled&&Object.hasOwn(testing.theme??{},'theme_id')?(testing.catalog.themes.find(theme=>String(theme.id)===String(testing.theme.theme_id))??null):activeTheme
   const effectiveMode=testing?.enabled?(testing.theme?.theme_mode??mode):mode
-  return <ThemeContext.Provider value={{activeTheme:effectiveTheme,mode:effectiveMode,setActiveTheme,saveThemePreference}}>{children}</ThemeContext.Provider>
+  const timezone=user?.timezone||'Asia/Amman'
+  const [phase,setPhase]=useState(()=>dayPaletteAt(new Date(),timezone))
+  useEffect(()=>{
+    if(effectiveTheme?.special_key!=='daytime')return
+    const refresh=()=>setPhase(old=>{const next=dayPaletteAt(new Date(),timezone);return old.key===next.key?old:next})
+    refresh();const timer=setInterval(refresh,15000)
+    window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh)
+    return()=>{clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)}
+  },[effectiveTheme?.special_key,timezone])
+  const special=useMemo(()=>specialAppearance(effectiveTheme,effectiveMode,phase),[effectiveTheme,effectiveMode,phase])
+  const bundledDecoration=useMemo(()=>specialDecoration(special),[special])
+  return <ThemeContext.Provider value={{activeTheme:special?.theme??effectiveTheme,mode:special?.mode??effectiveMode,autoMode:Boolean(special?.phase),phase:special?.phase,bundledDecoration,setActiveTheme,saveThemePreference}}>{children}</ThemeContext.Provider>
 }
 export function useTheme(){return useContext(ThemeContext)}
 // React portals leave the DOM shell, but not the active account's context.
 export function useThemeVariables(){
   const theme=useTheme()
-  return useMemo(()=>theme?workspaceThemeVariables(resolveThemePalette(theme.activeTheme,theme.mode),theme.mode):undefined,[theme?.activeTheme,theme?.mode])
+  const activeTheme=theme?.activeTheme, mode=theme?.mode
+  return useMemo(()=>mode?workspaceThemeVariables(resolveThemePalette(activeTheme,mode),mode):undefined,[activeTheme,mode])
 }

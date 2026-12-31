@@ -4,6 +4,8 @@ use App\Http\Controllers\AiUsageController;
 use App\Http\Controllers\Reflections\ReflectionController;
 use App\Http\Controllers\Auth\SessionUserController;
 
+Route::get('/public/landing-decoration', [\App\Http\Controllers\Settings\LandingDecorationController::class, 'show'])->middleware('throttle:60,1');
+
 Route::post('/focus-room-media/webhook', [\App\Http\Controllers\RoomMediaController::class, 'webhook'])->middleware('throttle:600,1');
 Route::post('/billing/stripe/webhook', [\App\Http\Controllers\Billing\SubscriptionController::class, 'webhook'])->middleware('throttle:120,1');
 
@@ -44,6 +46,7 @@ Route::middleware(['auth:sanctum', 'userOnly', 'verified'])->group(function () {
     Route::put('/focus-watch', [\App\Http\Controllers\FocusWatchController::class, 'update'])->middleware('throttle:60,1');
     Route::get('/focus-history', [\App\Http\Controllers\FocusHistoryController::class, 'show']);
     Route::get('/focus-sounds', [\App\Http\Controllers\FocusSoundController::class, 'index']);
+    Route::get('/focus-streaming/youtube', [\App\Http\Controllers\FocusStreamingController::class, 'youtube'])->middleware('throttle:6,1');
     Route::get('/focus-music/{track}', [\App\Http\Controllers\RoomMusicController::class, 'show'])
         ->where('track', '[a-z0-9][a-z0-9-]*\.(?:mp3|ogg|wav)');
     Route::get('/focus-sounds/{sound}', [\App\Http\Controllers\FocusSoundController::class, 'play'])
@@ -88,6 +91,7 @@ Route::middleware(['auth:sanctum', 'userOnly', 'verified'])->group(function () {
     Route::patch('/user/settings/local-times', [\App\Http\Controllers\Settings\LocalTimePreferenceController::class, 'update']);
     Route::prefix('reflections')->controller(ReflectionController::class)->group(function () {
         Route::get('/', 'index');
+        Route::get('/check-in', 'checkIn');
         Route::get('/calendar', 'calendar');
         Route::get('/days/{date}', 'day')->where('date', '[0-9]{4}-[0-9]{2}-[0-9]{2}');
         Route::get('/pages/{id}', 'show')->whereNumber('id');

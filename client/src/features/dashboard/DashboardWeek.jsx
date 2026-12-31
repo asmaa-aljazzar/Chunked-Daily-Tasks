@@ -10,6 +10,8 @@ const selectClass = 'chunked-select-compact max-w-full'
 const periods = { week: 'Week', month: 'Month', year: 'Year' }
 
 export default function DashboardWeek({ focus, filter, onPeriod, onYear, onMonth, onRetry }) {
+  const {t:uiT} = useI18n()
+
   const { t, language } = useI18n()
   const [selected, setSelected] = useState(null)
   const [tooltip, setTooltip] = useState(null)
@@ -55,8 +57,8 @@ export default function DashboardWeek({ focus, filter, onPeriod, onYear, onMonth
         </Select>}
       </div>
     </header>
-    {!focus ? <FocusChartSkeleton {...filter} /> : !data && focus.error ? <DashboardError message="Could not load your focus history." onRetry={onRetry} /> : <>
-      {focus.error && <div className="mt-3"><DashboardError message="Could not load your focus history." onRetry={onRetry} /></div>}
+    {!focus ? <FocusChartSkeleton {...filter} /> : !data && focus.error ? <DashboardError message={uiT("Could not load your focus history.")} onRetry={onRetry} /> : <>
+      {focus.error && <div className="mt-3"><DashboardError message={uiT("Could not load your focus history.")} onRetry={onRetry} /></div>}
       <dl className="mb-4 mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           [t('Total focus'), focusDuration(data.total_seconds, language)],

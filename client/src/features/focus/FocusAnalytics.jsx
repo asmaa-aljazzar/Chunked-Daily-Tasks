@@ -12,6 +12,8 @@ function formatDuration(seconds) {
 }
 
 export default function FocusAnalytics() {
+  const {t:uiT} = useI18n()
+
   const { t } = useI18n()
   const userId = useSelector((state) => state.auth.user?.id)
   const [totals, setTotals] = useState(null)
@@ -36,8 +38,8 @@ export default function FocusAnalytics() {
 
   return <section aria-labelledby="focus-time-title" className="mt-6 rounded-2xl border border-soft bg-[var(--theme-surface)] p-4">
     <h2 id="focus-time-title" className="m-0 text-sm font-semibold">{t('Focus time')}</h2>
-    {error && <p role="alert">Couldn’t load focus time. <button type="button" className="underline" onClick={() => { setError(false); setAttempt(attempt + 1) }}>{t("Retry")}</button></p>}
-    {!totals && !error && <p role="status" className="text-sm text-muted">Loading focus time…</p>}
+    {error && <p role="alert">{uiT("Couldn’t load focus time.") + " "}<button type="button" className="underline" onClick={() => { setError(false); setAttempt(attempt + 1) }}>{t("Retry")}</button></p>}
+    {!totals && !error && <p role="status" className="text-sm text-muted">{uiT("Loading focus time…")}</p>}
     {totals && <dl className="mb-0 mt-3 grid grid-cols-3 gap-3">
       {Object.entries({ week: 'This week', month: 'This month', year: 'This year' }).map(([range, label]) =>
         <div key={range}><dt className="text-xs text-muted">{t(label)}</dt><dd className="m-0 mt-1 text-lg font-semibold tabular-nums">{formatDuration(totals[range])}</dd></div>)}

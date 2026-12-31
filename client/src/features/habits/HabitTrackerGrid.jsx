@@ -9,22 +9,24 @@ import { canLogHabitDate, habitColors, habitOccurs, habitProgress } from './habi
 const asDate = (date) => new Date(`${date}T00:00:00Z`)
 
 export default function HabitTrackerGrid({ habits, dates, period, today, checkIns, busy, onLog, onEdit, onDelete, onFreeze, freezeChoices, onMarkDone, reorder, selectedIds, onSelect }) {
+  const {t:uiT} = useI18n()
+
   const {language,t}=useI18n()
   const locale=language==='ar'?'ar-JO-u-ca-gregory':'en'
   const weekdayLabel=new Intl.DateTimeFormat(locale,{weekday:'narrow',timeZone:'UTC'})
   const dateLabel=new Intl.DateTimeFormat(locale,{dateStyle:'long',timeZone:'UTC'})
-  return <div className="habit-grid-scroll overflow-x-auto pb-4" role="region" aria-label="Habit tracker" tabIndex={0}>
+  return <div className="habit-grid-scroll overflow-x-auto pb-4" role="region" aria-label={uiT("Habit tracker")} tabIndex={0}>
     <table className="habit-grid w-full text-xs">
       <thead>
         <tr>
-          <th scope="col" className="habit-grid-label text-left text-muted">{t('Habit')}</th>
+          <th scope="col" className="habit-grid-label text-start text-muted">{t('Habit')}</th>
           {dates.map((date) => <th scope="col" key={date} className="text-center font-medium" aria-label={dateLabel.format(asDate(date))}>
             <span className="block text-[10px] text-muted">{weekdayLabel.format(asDate(date))}</span>
             <span className={`mx-auto mt-1 grid size-6 place-items-center rounded-full ${date === today ? 'bg-[var(--primary)] text-[var(--theme-on-primary)]' : ''}`}
               aria-current={date === today ? 'date' : undefined}>{Number(date.slice(-2))}</span>
           </th>)}
-          <th scope="col" className="px-2 text-muted" title="Scheduled days to complete in this period">{t('Goal')}</th>
-          <th scope="col" className="px-2 text-muted" title="Scheduled days completed in this period">{t('Achieved')}</th>
+          <th scope="col" className="px-2 text-muted" title={uiT("Scheduled days to complete in this period")}>{t('Goal')}</th>
+          <th scope="col" className="px-2 text-muted" title={uiT("Scheduled days completed in this period")}>{t('Achieved')}</th>
         </tr>
       </thead>
       <tbody>
@@ -47,17 +49,17 @@ export default function HabitTrackerGrid({ habits, dates, period, today, checkIn
             event.preventDefault()
             onDelete(habit)
           }}>
-            <th scope="row" className="habit-grid-label text-left font-medium">
+            <th scope="row" className="habit-grid-label text-start font-medium">
               <div className="flex items-start gap-1">
-                {onSelect ? <input type="checkbox" aria-label={`Select ${habit.title}`} checked={selectedIds.includes(habit.id)}
+                {onSelect ? <input type="checkbox" aria-label={uiT("Select {value1}", {value1: habit.title})} checked={selectedIds.includes(habit.id)}
                   disabled={busy} onChange={(event) => onSelect(habit.id, event.target.checked)} className="mt-2 accent-[var(--primary)]" />
                   : reorder.enabled && <button {...reorder.handle(habit.id, habit.title)} className="list-reorder-handle">⋮⋮</button>}
-                <DropdownMenu portal label={`Actions for ${habit.title}`} trigger={<span className="flex min-w-0 items-center gap-2 text-left">
+                <DropdownMenu portal label={uiT("Actions for {value1}", {value1: habit.title})} triggerClassName="habit-grid-actions w-full rounded-lg p-1 hover:bg-[var(--theme-tint-strong)]" trigger={<span className="habit-grid-name flex min-w-0 items-center gap-2 text-start">
                   <HabitSymbol symbol={habit.symbol} title={habit.title} animated={habit.animated} />
                   <span className="min-w-0">
-                    <span className="block truncate font-semibold" title={habit.title}>{habit.title}</span>
-                    {(habit.daily_target !== 1 || habit.unit) && <span className="block truncate text-[10px] text-muted">{habit.daily_target} {habit.unit ?? 'times'}</span>}
-                    <span className="mt-0.5 flex items-center gap-1 text-[10px] text-muted" title="Consecutive scheduled days checked in on time">
+                    <span className="habit-grid-title block font-semibold" title={habit.title}>{habit.title}</span>
+                    {(habit.daily_target !== 1 || habit.unit) && <span className="block truncate text-[10px] text-muted">{habit.daily_target} {habit.unit ?? uiT("times")}</span>}
+                    <span className="mt-0.5 flex items-center gap-1 text-[10px] text-muted" title={uiT("Consecutive scheduled days checked in on time")}>
                       <StreakFlame size={15} /><CountUp value={streak} /> {t('streak')}
                     </span>
                   </span>
@@ -84,7 +86,7 @@ export default function HabitTrackerGrid({ habits, dates, period, today, checkIn
               const unavailable = date < habit.starts_on ? 'Before this habit started' : !scheduled ? 'Unscheduled day' : 'Future day'
               return <td key={date} className="habit-grid-day text-center">
                 {date === today && frozenToday
-                  ? <DropdownMenu portal label={`${label}. Open today's actions`}
+                  ? <DropdownMenu portal label={uiT("{value1}. Open today's actions", {value1: label})}
                     triggerClassName={`habit-cell habit-cell-action habit-cell-action--${state}`}
                     trigger={cellContent || <span aria-hidden="true" className="size-2" />}
                     items={[
@@ -111,15 +113,15 @@ export default function HabitTrackerGrid({ habits, dates, period, today, checkIn
                     <span className="sr-only">{unavailable}</span>
                   </span>}
                 {editable && !(date === today && frozenToday) && (date === today ? done || target !== 1 || Boolean(unit) : done && target === 1 && !unit) && <button type="button"
-                  title="Log progress" aria-label={`Log progress for ${habit.title}, ${dateLabel.format(asDate(date))}`}
+                  title={uiT("Log progress")} aria-label={uiT("Log progress for {value1}, {value2}", {value1: habit.title, value2: dateLabel.format(asDate(date))})}
                   aria-disabled={busy || Boolean(pending) || undefined}
                   onClick={(event) => { if (!busy && !pending) onLog(habit, date, event.currentTarget.getBoundingClientRect(), true) }}
                   className="habit-grid-log-more"><Icon name="plus" size={10} strokeWidth={2.7} /></button>}
               </td>
             })}
-            <td className="text-center tabular-nums text-muted" aria-label={`${goal} scheduled days this ${period}`}><CountUp value={goal} /></td>
+            <td className="text-center tabular-nums text-muted" aria-label={uiT("{value1} scheduled days this {value2}", {value1: goal, value2: uiT(period)})}><CountUp value={goal} /></td>
             <td className="text-center">
-              <span aria-label={`${achieved} days completed this ${period}`} className={`inline-grid min-w-8 place-items-center rounded-full px-1.5 py-1 font-semibold tabular-nums ${achieved >= goal && goal > 0 ? 'habit-goal-met' : 'bg-[var(--theme-tint)] text-muted'}`}><CountUp value={achieved} /></span>
+              <span aria-label={uiT("{value1} days completed this {value2}", {value1: achieved, value2: uiT(period)})} className={`inline-grid min-w-8 place-items-center rounded-full px-1.5 py-1 font-semibold tabular-nums ${achieved >= goal && goal > 0 ? 'habit-goal-met' : 'bg-[var(--theme-tint)] text-muted'}`}><CountUp value={achieved} /></span>
             </td>
           </tr>
         })}

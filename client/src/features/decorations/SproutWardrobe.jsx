@@ -33,7 +33,8 @@ export default function SproutWardrobe({initialOpen=false,standalone=false}) {
   const [purchaseMessage,setPurchaseMessage]=useState('')
   const [purchaseError,setPurchaseError]=useState('')
   const checkoutKeys=useRef({})
-  const refreshRef=useRef(refresh);refreshRef.current=refresh
+  const refreshRef=useRef(refresh)
+  useEffect(()=>{refreshRef.current=refresh},[refresh])
   useEffect(()=>{
     const session=new URLSearchParams(window.location.search).get('sprout_checkout')
     if(!session)return
@@ -57,7 +58,7 @@ export default function SproutWardrobe({initialOpen=false,standalone=false}) {
     return()=>{active=false;controller.abort();clearTimeout(timer)}
   },[])
   const savedStyle=normalizeSproutStyle(state?.sprout_style)
-  const style=effectiveSproutStyle(savedStyle,state?.birthday_mode??(birthday?.mode&&birthday?.is_birthday),active?.motif)
+  const style=effectiveSproutStyle(savedStyle,state?.appearance_testing?state?.birthday_mode:state?.pet_birthday,state?.appearance_testing?active?.motif:state?.pet_motif)
   const previewStyle=trial?{...style,[trial.slot]:trial.item}:style
   const purchaseTrial=trial?.tier==='individual'
   const formatPrice=(minor,currency)=>new Intl.NumberFormat(language==="ar"?"ar-JO":"en-JO",{style:"currency",currency,currencyDisplay:"code",minimumFractionDigits:2,maximumFractionDigits:2}).format(minor/(currency==='JOD'?1000:100))

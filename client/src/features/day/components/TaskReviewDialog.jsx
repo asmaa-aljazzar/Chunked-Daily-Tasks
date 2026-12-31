@@ -7,6 +7,8 @@ import TaskAiSuggestion from './TaskAiSuggestion'
 import { displayDate } from '../dayData'
 
 function MoveTaskForm({ task, chunks, onMove, onUnassign, isSaving }) {
+  const {t:uiT} = useI18n()
+
   const { t } = useI18n()
   const currentChunkId = String(task.chunkId ?? '')
   const [chunkId, setChunkId] = useState(currentChunkId)
@@ -17,8 +19,7 @@ function MoveTaskForm({ task, chunks, onMove, onUnassign, isSaving }) {
     else onMove(task, Number(chunkId))
   }
   return <form onSubmit={submit} className="mt-5">
-    <label className="block text-xs font-semibold text-[var(--theme-text)]">Move to
-      <Select name="chunk_id" value={chunkId} onChange={(event) => setChunkId(event.target.value)} disabled={isSaving} className="mt-2">
+    <label className="block text-xs font-semibold text-[var(--theme-text)]">{uiT("Move to")}<Select name="chunk_id" value={chunkId} onChange={(event) => setChunkId(event.target.value)} disabled={isSaving} className="mt-2">
         <option value="">{t("Unassigned")}</option>
         {chunks.map((chunk) => <option key={chunk.id} value={String(chunk.id)}>{chunk.displayName ?? chunk.name}</option>)}
       </Select>

@@ -1,8 +1,9 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { useDispatch, useSelector, useStore } from 'react-redux'
-import { Toaster, toast } from 'sonner'
-import api from '../../api'
+import { toast } from 'sonner'
+import ChunkedToaster from '../../components/ui/ChunkedToaster'
+import api, { ensureCsrfCookie, logoutSession } from '../../api'
 import Icon from '../../components/ui/Icon'
 import AiUsageIndicator from '../../components/ui/AiUsageIndicator'
 import SessionStatus from '../../components/auth/SessionStatus'
@@ -11,7 +12,7 @@ import { sessionReviewMode } from '../../features/focus/sessionReview'
 import Wordmark from '../../components/user/Wordmark'
 import NavigationGrip from '../../components/user/NavigationGrip'
 import ActivityStreak from '../../components/user/ActivityStreak'
-import { clearSessionUser } from '../../features/auth/authSlice'
+import { clearSessionUser, updateSavedLanguage } from '../../store/slices/authSlice.js'
 import AppearanceTestingProvider, { useAppearanceTesting } from '../../features/theme/AppearanceTestingContext'
 import { ThemeProvider, useTheme } from '../../features/theme/ThemeContext'
 import { BirthdayProvider, useBirthday } from '../../features/birthday/BirthdayProvider'
@@ -29,6 +30,8 @@ import usePageScrollbar from '../../hooks/usePageScrollbar'
 import CompletionConfetti from '../../components/user/CompletionConfetti'
 import DropdownMenu from '../../components/ui/DropdownMenu'
 import PersistentFocusSession from '../../features/focus/PersistentFocusSession'
+import { prefetchFocusSoundCatalog } from '../../features/focus/useFocusSoundCatalog'
+import { disconnectSpotify } from '../../features/focus/spotifySearch'
 import { FocusDestinationContext } from '../../features/focus/FocusSessionContext'
 import { resolveThemePalette,workspaceThemeVariables } from '../../components/user/themePalettes'
 import UpgradeProvider from '../../features/billing/UpgradeProvider'
@@ -47,9 +50,11 @@ export default function UserLayout() {
 }
 
 function UserWorkspace({ status, user }) {
+  const {t:uiT} = useI18n()
+
   const testing=useAppearanceTesting()
   usePageScrollbar()
-  const { direction, t } = useI18n()
+  const { direction, language, t, setPublicLanguage } = useI18n()
   const { profile: birthdayProfile } = useBirthday()
   const { active: activeDecoration, motion: decorationMotion, state: decorationState } = useDecoration()
   const navigate = useNavigate()
@@ -57,6 +62,8 @@ function UserWorkspace({ status, user }) {
   const dispatch = useDispatch()
   const store=useStore()
   const signingOut = useRef(false)
+  const savingLanguage = useRef(false)
+  const [languageSaving, setLanguageSaving] = useState(false)
   const [focusPath, setFocusPath] = useState('/focus-room')
   const [signOutError, setSignOutError] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
@@ -79,13 +86,16 @@ function UserWorkspace({ status, user }) {
   const celebrationId = useRef(0)
   const streakPulseDate = useRef(null)
   const [streakPulseKey, setStreakPulseKey] = useState(0)
-  const { mode: themeMode, activeTheme, saveThemePreference } = useTheme()
+  const { mode: themeMode, activeTheme, autoMode, saveThemePreference } = useTheme()
   const { muted, toggleSound, soundVolume, setSoundVolume, soundPreferences, setSoundPreference, playSound, playWriting, playCheckSound, playVictory } = useSoundEffects()
   const bottom = navPosition === 'bottom'
   const horizontal = navPosition === 'top' || bottom
   const right = navPosition === 'right'
   const colors = useMemo(() => resolveThemePalette(activeTheme, themeMode), [activeTheme, themeMode])
   const premium = isPremiumMember(user)
+  useEffect(() => {
+    if(user?.id && user.email_verified_at) prefetchFocusSoundCatalog(user.id,Boolean(user.is_premium))
+  },[user?.id,user?.email_verified_at,user?.is_premium])
   // The shell itself owns the current palette, not whichever page loaded last.
   // Root values are also mirrored for portals such as birthday/purchase dialogs.
   const paletteVariables = useMemo(() => workspaceThemeVariables(colors,themeMode),[colors,themeMode])
@@ -97,7 +107,7 @@ function UserWorkspace({ status, user }) {
     const previous = Object.keys(properties).map((name) => [name, root.style.getPropertyValue(name)])
     Object.entries(properties).forEach(([name, value]) => root.style.setProperty(name, value))
     root.style.backgroundColor = colors.background; root.dataset.themeBoot = 'true'
-    if(!testing?.enabled)rememberBootTheme(properties)
+    rememberBootTheme(properties)
     return () => previous.forEach(([name, value]) => {
       if (value) root.style.setProperty(name, value)
       else root.style.removeProperty(name)
@@ -178,7 +188,7 @@ function UserWorkspace({ status, user }) {
         const save=()=>api.patch('/api/user/settings/navigation',{navigation_position:position})
         const {data}=await save().catch(async error=>{
           if(error.response?.status!==419)throw error
-          await api.get('/sanctum/csrf-cookie');return save()
+          await ensureCsrfCookie();return save()
         })
         if(store.getState().auth.user?.id!==user?.id)return
         confirmedNavigation.current=data.navigation_position
@@ -195,17 +205,43 @@ function UserWorkspace({ status, user }) {
     saveThemePreference({ theme_mode: mode }).catch(() => toast.error('Could not save your theme preference.'))
   }
 
+  async function switchLanguage() {
+    if (savingLanguage.current) return
+    const userId = user.id
+    const next = language === 'ar' ? 'en' : 'ar'
+    const isCurrent = () => store.getState().auth.user?.id === userId
+    savingLanguage.current = true
+    setLanguageSaving(true)
+    try {
+      const save = () => api.patch('/api/user/onboarding', { language: next })
+      const { data } = await save().catch(async (error) => {
+        if (error.response?.status !== 419 || !isCurrent()) throw error
+        await ensureCsrfCookie()
+        if (!isCurrent()) throw error
+        return save()
+      })
+      if (isCurrent() && ['en', 'ar'].includes(data.language)) {
+        dispatch(updateSavedLanguage({ userId, language: data.language }));setPublicLanguage?.(data.language)
+      } else if (isCurrent()) throw Error('Could not save language.')
+    } catch {
+      if (isCurrent()) toast.error(t('Could not save language. Try again.'))
+    } finally {
+      savingLanguage.current = false
+      setLanguageSaving(false)
+    }
+  }
+
   async function signOut() {
     if (signingOut.current) return
     signingOut.current = true
     setIsSigningOut(true)
     setSignOutError(false)
     try {
-      await api.post('/logout')
-      dispatch(clearSessionUser())
-    } catch (error) {
-      if (error.response?.status === 401) dispatch(clearSessionUser())
-      else setSignOutError(true)
+      await logoutSession()
+      disconnectSpotify(user?.id)
+      if (store.getState().auth.user?.id === user?.id) dispatch(clearSessionUser())
+    } catch {
+      if (store.getState().auth.user?.id === user?.id) setSignOutError(true)
     } finally {
       signingOut.current = false
       setIsSigningOut(false)
@@ -219,48 +255,56 @@ function UserWorkspace({ status, user }) {
   if (!user.email_verified_at) return <Navigate to="/login" replace />
   if (sessionReviewMode && pathname !== '/focus-room' && !pathname.startsWith('/focus-room/')) return <Navigate to="/focus-room" replace />
 
-  const languageIndicator = <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted" aria-label={user?.language === 'ar' ? 'اللغة: العربية' : 'Language: English'}>
+  const languageIndicator = <span dir={direction} className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted" aria-label={user?.language === 'ar' ? 'اللغة: العربية' : uiT("Language: English")}>
     <Icon name="globe" size={13} />{user?.language === 'ar' ? 'العربية' : 'English'}
   </span>
-  const profileMenu = (showName = false, showLanguage = false) => <DropdownMenu label="Account menu" portal
+  const profileMenu = (showName = false) => <DropdownMenu label={t("Account menu")} portal
     trigger={<span className="flex items-center gap-2">
       <DecorationFrame decoration={activeDecoration} motion={decorationMotion} className="rounded-full"><UserAvatar user={user} className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--theme-accent)] text-xs font-semibold text-[var(--theme-text)]"/></DecorationFrame>
-      {showName && <span className="max-w-40 truncate text-xs font-semibold">{user.name || 'Account'}</span>}
+      {showName && <bdi dir="auto" className="max-w-40 truncate text-xs font-semibold">{user.name || t('Account')}</bdi>}
       <Icon name="chevron-down" size={13} className="shrink-0 text-muted" />
     </span>}
-    menuClassName="w-72" summary={<div className="grid gap-2">
+    menuClassName="w-72 max-w-[calc(100vw-2rem)]" summary={<div className="grid gap-2">
       <ProfileCard user={user} decoration={activeDecoration} motion={decorationMotion} compact />
-      {testing?.enabled&&<span className="text-xs font-semibold text-[var(--primary)]">Appearance testing · changes not saved</span>}
+      {testing?.enabled&&<span className="text-xs font-semibold text-[var(--primary)]">{uiT("Appearance testing · changes not saved")}</span>}
       {testing?.error&&<span role="alert" className="text-xs text-[var(--theme-danger)]">{testing.error}</span>}
-      <div className="flex flex-wrap items-center justify-between gap-2"><AiUsageIndicator compact showIcon />{showLanguage && languageIndicator}</div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><AiUsageIndicator compact showIcon /></div>
+        <button type="button" role="menuitemcheckbox" aria-checked={language === 'ar'} aria-label={t('Switch language')} aria-disabled={languageSaving || undefined}
+          onClick={switchLanguage} className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg border border-soft px-2 py-1 text-xs text-[var(--theme-text)] hover:bg-[var(--theme-tint)] aria-disabled:opacity-60">
+          <span className="inline-flex items-center gap-1.5"><Icon name="globe" size={15} />{t('Language')}</span>
+          <span dir="ltr" className="inline-flex rounded-full border border-soft bg-[var(--theme-tint)] p-0.5">
+            <span lang="en" className={`rounded-full px-2 py-1 text-[10px] font-semibold ${language === 'en' ? 'bg-[var(--primary)] text-[var(--theme-on-primary)]' : 'text-muted'}`}>EN</span>
+            <span lang="ar" className={`rounded-full px-2 py-1 text-[10px] font-semibold ${language === 'ar' ? 'bg-[var(--primary)] text-[var(--theme-on-primary)]' : 'text-muted'}`}>AR</span>
+          </span>
+        </button>
     </div>}
     quickActions={[
       { id: 'sound', label: muted ? 'Turn sounds on' : 'Mute sounds', icon: muted ? 'soundOff' : 'sound', onSelect: toggleSound },
-      { id: 'theme', label: themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
+      ...(!autoMode?[{ id: 'theme', label: themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
         icon: themeMode === 'dark' ? 'sun' : 'moon',
-        onSelect: () => changeThemeMode(themeMode === 'dark' ? 'light' : 'dark') },
+        onSelect: () => changeThemeMode(themeMode === 'dark' ? 'light' : 'dark') }]:[]),
       ...(testing?.available?[{id:'appearance-testing',label:testing.enabled?'Disable appearance testing':'Enable appearance testing',icon:'flask',checked:testing.enabled,disabled:testing.busy,onSelect:testing.toggle}]:[]),
     ]}
     items={[
-      { label: t('My profile'), icon: 'image', disabled: sessionReviewMode, onSelect: () => { setEdgeOpen(false); navigate('/profile') } },
+      { label: t('My profile'), icon: 'image', disabled: sessionReviewMode, onSelect: () => { setEdgeOpen(false); setMobileOpen(false); navigate('/profile') } },
       { label: t('Pet settings'), icon: 'sparkle', disabled: sessionReviewMode, onSelect: () => { setEdgeOpen(false); setMobileOpen(false); navigate('/pet-settings') } },
-      { label: t('Settings'), icon: 'settings', disabled: sessionReviewMode, onSelect: () => { setEdgeOpen(false); navigate('/settings') } },
+      { label: t('Settings'), icon: 'settings', disabled: sessionReviewMode, onSelect: () => { setEdgeOpen(false); setMobileOpen(false); navigate('/settings') } },
       { label: t('Sign out'), icon: 'logout', disabled: isSigningOut, onSelect: signOut },
     ]} />
 
   return (
-    <FocusDestinationContext.Provider value={focusPath}><div dir="ltr" className="chunked-user-shell app-shell grain flex" style={paletteVariables} data-theme-mode={themeMode} data-birthday-mode={(decorationState?.birthday_mode ?? birthdayProfile?.mode) || undefined}>
-      <Toaster position="bottom-right" toastOptions={{ className: 'surface border-soft rounded-xl' }} />
+    <FocusDestinationContext.Provider value={focusPath}><div dir="ltr" className="chunked-user-shell app-shell grain flex" style={paletteVariables} data-theme-mode={themeMode} data-special-theme={activeTheme?.special_key||undefined} data-birthday-mode={(decorationState?.birthday_mode ?? birthdayProfile?.mode) || undefined}>
+      <ChunkedToaster theme={themeMode} />
       <CompletionConfetti celebration={celebration} />
       {!horizontal && collapsed && <>
         <div aria-hidden="true" className={`fixed inset-y-0 z-30 hidden w-2 md:block ${right ? 'right-0' : 'left-0'}`}
           onPointerEnter={(event) => { if (event.pointerType === 'mouse') setEdgeOpen(true) }} />
-        <button type="button" ref={collapsedButton} aria-label="Open sidebar" title="Open sidebar" onClick={toggleSidebar}
+        <button type="button" ref={collapsedButton} aria-label={uiT("Open sidebar")} title={uiT("Open sidebar")} onClick={toggleSidebar}
           className={`fixed top-3 z-30 hidden border border-soft bg-[var(--theme-background)] p-2 text-[var(--primary)] hover:bg-[var(--theme-tint)] ${right ? 'right-0 rounded-l-lg' : 'left-0 rounded-r-lg'} ${edgeOpen ? '' : 'md:block'}`}>
           <Icon name="sidebar" size={20} />
         </button>
       </>}
-      {!horizontal && (!collapsed || edgeOpen) && <aside dir={direction} aria-label="Sidebar" data-side={right ? 'right' : 'left'}
+      {!horizontal && (!collapsed || edgeOpen) && <aside dir={direction} aria-label={uiT("Sidebar")} data-side={right ? 'right' : 'left'}
         onPointerLeave={(event) => { if (collapsed && event.pointerType === 'mouse' && !event.currentTarget.contains(document.activeElement) && !document.activeElement?.closest('[aria-label="Account menu"]')) setEdgeOpen(false) }}
         onBlur={(event) => { if (collapsed && !event.currentTarget.contains(event.relatedTarget) && !event.relatedTarget?.closest?.('[aria-label="Account menu"]') && !event.currentTarget.matches(':hover')) setEdgeOpen(false) }}
         onKeyDown={(event) => { if (collapsed && event.key === 'Escape') { setEdgeOpen(false); requestAnimationFrame(() => collapsedButton.current?.focus()) } }}
@@ -268,8 +312,8 @@ function UserWorkspace({ status, user }) {
         <SidebarDecorations decoration={activeDecoration} state={decorationState} motion={decorationMotion}/>
         <header dir={right ? 'rtl' : 'ltr'} className="flex shrink-0 items-center justify-between gap-2 px-1">
           <Wordmark size={33} premium={premium} />
-          <button type="button" ref={sidebarButton} aria-label={collapsed ? 'Keep sidebar open' : 'Close sidebar'}
-            title={collapsed ? 'Keep sidebar open' : 'Close sidebar'} onClick={toggleSidebar}
+          <button type="button" ref={sidebarButton} aria-label={collapsed ? uiT("Keep sidebar open") : uiT("Close sidebar")}
+            title={collapsed ? uiT("Keep sidebar open") : uiT("Close sidebar")} onClick={toggleSidebar}
             className="grid size-9 shrink-0 place-items-center rounded-lg border border-soft text-[var(--theme-text)] hover:bg-current/5"><Icon name="sidebar" size={19} /></button>
         </header>
 
@@ -280,12 +324,12 @@ function UserWorkspace({ status, user }) {
         <div className="user-navigation-scroll min-h-0 flex-1 overflow-y-auto"><UserNavigation onNavigate={() => setEdgeOpen(false)} /></div>
 
         <div className="mt-auto flex shrink-0 items-center border-t border-soft pt-3">
-          {profileMenu(true, true)}
+          {profileMenu(true)}
         </div>
-        {signOutError && <p role="alert" className="mt-2 text-xs text-[var(--theme-danger)]">Could not sign out. Try again.</p>}
+        {signOutError && <p role="alert" className="mt-2 text-xs text-[var(--theme-danger)]">{uiT("Could not sign out. Try again.")}</p>}
       </aside>}
 
-      <div className={`user-workspace min-w-0 flex-1 ${bottom ? 'md:pb-[72px]' : ''}`}>
+      <div dir={direction} className={`user-workspace min-w-0 flex-1 ${bottom ? 'md:pb-[72px]' : ''}`}>
         {horizontal && <header className={`user-navigation-surface hidden h-[72px] shrink-0 items-center justify-between gap-2 border-soft px-4 md:flex lg:gap-4 lg:px-8 ${bottom ? 'fixed inset-x-0 bottom-0 z-40 border-t' : 'border-b'}`}>
           <SidebarDecorations decoration={activeDecoration} state={decorationState} motion={decorationMotion} horizontal/>
           <div className="flex shrink-0 items-center gap-1">
@@ -299,32 +343,32 @@ function UserWorkspace({ status, user }) {
             {profileMenu()}
           </div>
         </header>}
-        <header className="user-navigation-surface flex h-[68px] items-center justify-between border-b border-[var(--theme-track)] px-5 md:hidden">
-          <button type="button" onClick={() => setMobileOpen((open) => !open)} className="rounded-xl p-2 text-[var(--theme-text)]" aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}>
+        <header className="user-navigation-surface flex h-[68px] min-w-0 items-center justify-between gap-2 border-b border-[var(--theme-track)] px-2 min-[480px]:px-5 md:hidden">
+          <button type="button" onClick={() => setMobileOpen((open) => !open)} className="shrink-0 rounded-xl p-2 text-[var(--theme-text)]" aria-label={mobileOpen ? uiT("Close navigation") : uiT("Open navigation")}>
             <Icon name={mobileOpen ? 'close' : 'menu'} size={19} />
           </button>
-          <Wordmark premium={premium} />
-          <div className="flex items-center gap-2">
-            <ActivityStreak activity={activity} compact pulseKey={streakPulseKey} />
-            {languageIndicator}
+          <div className="min-w-0 shrink"><Wordmark premium={premium} /></div>
+          <div className="flex shrink-0 items-center gap-1 min-[480px]:gap-2">
+            <div className="hidden min-[480px]:contents"><ActivityStreak activity={activity} compact pulseKey={streakPulseKey} />{languageIndicator}</div>
             {profileMenu()}
           </div>
         </header>
 
         {mobileOpen && <div className="user-navigation-surface fixed inset-0 z-40 overflow-y-auto p-6 text-[var(--theme-text)] md:hidden">
           <SidebarDecorations decoration={activeDecoration} state={decorationState} motion={decorationMotion}/>
-          <div className="flex items-center justify-between"><Wordmark premium={premium} /><button type="button" onClick={() => setMobileOpen(false)} className="rounded-lg p-2 text-muted hover:bg-[var(--theme-tint)]" aria-label="Close navigation"><Icon name="close" /></button></div>
-          <div className="mt-12"><UserNavigation onNavigate={() => setMobileOpen(false)} /></div>
-          <p className="mt-10 max-w-xs text-sm leading-6 text-muted">Your day is a guide, not a scorecard. Plans can change.</p>
+          <div className="flex items-center justify-between"><Wordmark premium={premium} /><button type="button" onClick={() => setMobileOpen(false)} className="rounded-lg p-2 text-muted hover:bg-[var(--theme-tint)]" aria-label={uiT("Close navigation")}><Icon name="close" /></button></div>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-b border-soft pb-4">{profileMenu(true)}<ActivityStreak activity={activity} compact pulseKey={streakPulseKey} /></div>
+          <div className="mt-6"><UserNavigation onNavigate={() => setMobileOpen(false)} /></div>
+          <p className="mt-10 max-w-xs text-sm leading-6 text-muted">{uiT("Your day is a guide, not a scorecard. Plans can change.")}</p>
         </div>}
 
-        <main dir={direction} className="main-canvas min-h-[calc(100dvh-68px)]" style={{"--workspace-card-opacity":(decorationState?.card_transparency_allowed?decorationState.card_opacity??100:100)+"%"}}>
+        <main dir={direction} data-scroll-edge={right ? "left" : "right"} className="main-canvas min-h-[calc(100dvh-68px)]" style={{"--workspace-card-opacity":(decorationState?.card_transparency_allowed?decorationState.card_opacity??100:100)+"%"}}>
           {!pathname.startsWith('/focus-room') && <SeasonalInvite/>}
           {decorationState?.cover_backdrop && activeDecoration && !pathname.startsWith('/focus-room') && <WorkspaceCoverBackdrop decoration={activeDecoration} motion={decorationMotion}/>}
           {decorationState?.workspace_edges && activeDecoration && !['fire','water'].includes(activeDecoration.motif) && !pathname.startsWith('/focus-room') && <WorkspaceEdges decoration={activeDecoration} motion={decorationMotion} fallingStyle={decorationState?.falling_style} includeFireworks={!decorationState?.real_motion} />}
           {decorationState?.real_motion && activeDecoration && !pathname.startsWith('/focus-room') && <WorkspaceMotion decoration={activeDecoration} motion={decorationMotion} fallingStyle={decorationState?.falling_style} />}
 
-          {signOutError && <p role="alert" className="mx-auto max-w-[1070px] px-5 pt-4 text-xs text-[var(--theme-danger)]">Could not sign out. Try again.</p>}
+          {signOutError && <p role="alert" className="mx-auto max-w-[1070px] px-5 pt-4 text-xs text-[var(--theme-danger)]">{uiT("Could not sign out. Try again.")}</p>}
           <PersistentFocusSession onPathChange={setFocusPath} workspace={{ muted, toggleSound, soundVolume, setSoundVolume, soundPreferences, setSoundPreference, playSound, playWriting, playCheckSound, navPosition, setNavPosition, activity,
             collapsedSidebar: !horizontal && collapsed,
             habitCelebration: celebration?.kind === 'habit' ? celebration : null,

@@ -1,7 +1,6 @@
 export const dayExtraMessages = {
   'No prayer times set. Edit this rhythm or choose the automatic Prayer periods template.': 'لم تُضبط أوقات الصلاة. عدّل هذا النظام أو اختر قالب فترات الصلاة التلقائي.',
   'Set your city to calculate local prayer times.': 'حدّد مدينتك لحساب أوقات الصلاة المحلية.',
-  'Set location': 'تحديد الموقع',
   'Loading current chunk': 'جارٍ تحميل الفترة الحالية',
   'Could not load your current chunk': 'تعذر تحميل الفترة الحالية',
   'No active chunk right now': 'لا توجد فترة نشطة الآن',
@@ -14,7 +13,6 @@ export const dayExtraMessages = {
   'Why this fits': 'لماذا يناسبك هذا؟',
   'Time to try': 'الوقت المقترح',
   'Clear selection': 'إلغاء التحديد',
-  'Select all': 'تحديد الكل',
   'Choose the steps to add as separate tasks to {date}, in {chunk}.': 'اختر الخطوات لإضافتها كمهام منفصلة في {date}، ضمن {chunk}.',
   'Add selected to day': 'إضافة المحدد إلى اليوم',
   'Add selected to day ({count})': 'إضافة المحدد إلى اليوم ({count})',
@@ -59,4 +57,12 @@ export const dayExtraMessages = {
   'Could not save your chunks. Try again.': 'تعذر حفظ الفترات. حاول مجددًا.', 'Could not save the rhythm color.': 'تعذر حفظ لون النمط.',
   'of': 'من', 'steps complete': 'خطوات مكتملة', 'No goal': 'بلا هدف', 'Choose a goal': 'اختر هدفًا', 'Loading goals.': 'جارٍ تحميل الأهداف…', '+ Add new goal': 'إضافة هدف جديد',
   '{first}-{last} of {total}': '{first}–{last} من {total}', '{label} pagination': 'صفحات {label}', 'Previous page of {label}': 'الصفحة السابقة من {label}', 'Next page of {label}': 'الصفحة التالية من {label}', 'Page': 'الصفحة', '{count} of {max} characters': '{count} من {max} حرفًا',
+  "Public study rooms are available to user accounts, not admin accounts.": "غرف الدراسة العامة متاحة لحسابات المستخدمين، وليس حسابات الإدارة.",
+  "Your email address is not verified.": "عنوان بريدك الإلكتروني غير مؤكد.",
+  "Too many room requests. Please wait a moment before refreshing.": "طلبات الغرف كثيرة جدًا. يرجى الانتظار قليلًا قبل التحديث.",
+  "Public rooms are temporarily unavailable. Try again later.": "الغرف العامة غير متاحة مؤقتًا. حاول مرة أخرى لاحقًا.",
+  "Could not connect to public rooms. Check your connection and try again.": "تعذر الاتصال بالغرف العامة. تحقق من اتصالك وحاول مجددًا.",
+  "Could not load public rooms. Try refreshing.": "تعذر تحميل الغرف العامة. حاول التحديث.",
+  "Switch language": "تبديل اللغة",
+  "Could not save language. Try again.": "تعذر حفظ اللغة. حاول مرة أخرى.",
 }

@@ -110,9 +110,6 @@ html[data-page-scrolling] .chunked-user-shell .main-canvas {
     overscroll-behavior-y: contain;
   }
 
-  [data-day-planner] .task-list-viewport {
-    height: clamp(8rem, calc(100dvh - 26rem), 12rem);
-  }
 }
 
 .chunked-user-shell :where(main, section, article, aside, fieldset, form) {
@@ -271,3 +268,12 @@ html[data-page-scrolling] .chunked-user-shell .main-canvas {
 .chunked-user-shell .main-canvas .reflection-toolbar{background-color:color-mix(in srgb,var(--theme-surface,#fffefb) var(--workspace-card-opacity,100%),transparent)}
 .chunked-user-shell .main-canvas .reflection-history{border:1px solid var(--theme-track);border-radius:1rem;padding:.75rem}
 .chunked-user-shell .main-canvas{overflow-x:hidden}
+
+/* The native page scrollbar belongs on the outside edge, opposite a docked sidebar.
+   Preserve the selected language's direction inside the scroll container. */
+.chunked-user-shell .main-canvas[data-scroll-edge] { direction: ltr; }
+@media (min-width: 48rem) {
+  .chunked-user-shell .main-canvas[data-scroll-edge="left"] { direction: rtl; }
+}
+.chunked-user-shell .main-canvas[data-scroll-edge][dir="ltr"] > :where(:not([dir])) { direction: ltr; }
+.chunked-user-shell .main-canvas[data-scroll-edge][dir="rtl"] > :where(:not([dir])) { direction: rtl; }

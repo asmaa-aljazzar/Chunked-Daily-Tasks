@@ -94,3 +94,13 @@ Verification and two-user testing: [docs/study-together-testing.md](docs/study-t
 ## Public pages and administration
 
 The landing page is at `/`. Sign-in includes **Forgot password?**; email links open the password-reset form. Admin includes user search/details, room moderation, plan AI allowances, and a system readiness page. Implementation details, mail setup and manual checks: [docs/landing-auth-admin.md](docs/landing-auth-admin.md).
+
+## Optional music search integrations
+
+The Sound panel separates user-provided links/files, streaming choices, and local lo-fi/jazz. Ambient sound layers stay available across every tab.
+
+- Spotify: register a Web API app in the Spotify Developer Dashboard and add the redirect URI http://127.0.0.1:5173/spotify/callback (or the exact HTTPS production origin followed by /spotify/callback). Set the public Client ID as VITE_SPOTIFY_CLIENT_ID in client/.env.local and restart Vite. Use the registered loopback address rather than localhost. PKCE uses no client secret. Search retrieves catalog metadata; the selected song plays through Spotify's official embedded player, not downloaded audio. Spotify's Personal tier is for non-commercial testing, requires the app owner to have Spotify Premium and permits a limited allowlist of users. A public commercial product requires the appropriate Business tier and approval. See https://developer.spotify.com/personal/documentation/web-api/concepts/access-tiers . A Spotify login in Chunked does not override Spotify's playback limits.
+- YouTube: enable YouTube Data API v3 in a Google Cloud project, create an API key restricted to that API, and set YOUTUBE_API_KEY in server/.env (not in Vite). The backend rate limits searches and caches public metadata for five minutes. The default API search quota is currently 100 calls per day per project; verify it in Google Cloud. Search returns embeddable video metadata and selections use the existing official embedded player. No audio extraction occurs.
+- Neither key is required for local music, ambient layers, existing Spotify presets, or pasting user-provided YouTube/Spotify links in Custom.
+
+Official docs: https://developer.spotify.com/personal/documentation/web-api/concepts/authorization-code-pkce-flow and https://developers.google.com/youtube/data/reference/rest/v3/search/list .

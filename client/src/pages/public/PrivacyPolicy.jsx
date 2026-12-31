@@ -28,11 +28,13 @@ const arabic = [
   ['تحديث الإشعار', 'سنحدّث هذه الصفحة عند تغير طريقة التعامل مع البيانات. راجع تاريخ التحديث قبل استخدام ميزة اختيارية جديدة.'],
 ]
 export default function PrivacyPolicy() {
+  const {t:uiT} = useI18n()
+
   const { language } = useI18n()
-  return <LegalPage title="Privacy Policy" sections={language === 'ar' ? arabic : english}>
-    <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">Google Gemini terms</a>
-    <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google / YouTube privacy</a>
-    <a href="https://www.spotify.com/legal/privacy-policy/" target="_blank" rel="noreferrer">Spotify privacy</a>
-    <a href="https://stripe.com/privacy" target="_blank" rel="noreferrer">Stripe privacy</a>
+  return <LegalPage title={uiT("Privacy Policy")} sections={language === 'ar' ? arabic : english}>
+    <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">{uiT("Google Gemini terms")}</a>
+    <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">{uiT("Google / YouTube privacy")}</a>
+    <a href="https://www.spotify.com/legal/privacy-policy/" target="_blank" rel="noreferrer">{uiT("Spotify privacy")}</a>
+    <a href="https://stripe.com/privacy" target="_blank" rel="noreferrer">{uiT("Stripe privacy")}</a>
   </LegalPage>
 }

@@ -1,4 +1,4 @@
-import { useEffect,useRef,useState } from 'react'
+import { useEffect,useLayoutEffect,useRef,useState } from 'react'
 import api from '../../api'
 
 // The browser never supplies a price. The server catalog is authoritative.
@@ -8,7 +8,8 @@ export default function useCosmeticCheckout({refresh,kind}){
   const [message,setMessage]=useState('')
   const [error,setError]=useState('')
   const keys=useRef({})
-  const refreshRef=useRef(refresh);refreshRef.current=refresh
+  const refreshRef=useRef(refresh)
+  useLayoutEffect(()=>{refreshRef.current=refresh},[refresh])
   useEffect(()=>{
     const value=new URLSearchParams(window.location.search).get('cosmetic_checkout')
     if(!value)return

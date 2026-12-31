@@ -18,6 +18,7 @@ const drawings = {
   droplet: <path d="M12 2C9 7 5 10 5 15a7 7 0 0 0 14 0c0-5-4-8-7-13Z" />,
   apple: <path d="M12 9c-2-2-8-3-8 4 0 4 2 8 5 8 1 0 2-1 3-1s2 1 3 1c3 0 5-4 5-8 0-7-6-6-8-4Zm0 0c0-4 2-6 5-6" />,
   lotus: <path d="M12 19C7 19 3 16 3 11c4 0 6 2 9 8Zm0 0c5 0 9-3 9-8-4 0-6 2-9 8Zm0 0C6 13 9 8 12 5c3 3 6 8 0 14Z" />,
+  dragon: <><path d="M3 17c3 3 7 3 10 0 2-2 2-5 1-7h4l3-3-4-1-3 1-1-4-3 3L8 4l-1 5-3 3 3 1c-1 2-1 4 0 5"/><path d="M12 12c-2-4-5-4-8-5l2 5m8 5c3 3 6 1 6-2"/><circle cx="16.5" cy="8.5" r=".6" fill="currentColor" stroke="none"/></>,
   music: <><path d="M9 18V5l11-2v13" /><ellipse cx="6" cy="18" rx="3" ry="2" /><ellipse cx="17" cy="16" rx="3" ry="2" /></>,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></>,
   globe: <><circle cx="12" cy="12" r="9" /><ellipse cx="12" cy="12" rx="4" ry="9" /><path d="M3 12h18" /></>,

@@ -1,3 +1,4 @@
+import { useI18n as useUiI18n } from '../../features/locale/useI18n'
 import { useEffect, useId, useRef, useState } from 'react'
 import { RuntimeLoader } from '@rive-app/canvas'
 import wasmUrl from '@rive-app/canvas/rive.wasm?url'
@@ -104,10 +105,12 @@ function loadSprout() {
   return sproutFile
 }
 
-export default function SproutRiveSurface({ mood = 'idle', gaze = 0, reactionId, className = '', resolution = size, pointerScope = 'window', maxFps = 60, holdReaction = false, sceneStyle = null }) {
+export default function SproutRiveSurface({ mood = 'idle', gaze = 0, reactionId, className = '', resolution = size, pointerScope = 'window', maxFps = 60, holdReaction = false, sceneStyle = null, interactive = true }) {
+  const {t:uiT} = useUiI18n()
+
   const [touchReaction,setTouchReaction] = useState(null)
   const gesture = useRef(0)
-  const shownMood = touchReaction?.mood ?? mood
+  const shownMood = (interactive ? touchReaction?.mood : null) ?? mood
   // New expressions use a complete original-art scene even without clothing;
   // idle, sleeping and happy return to the untouched original rendering.
   const composed = sceneStyle !== null || ['sad','funny','tickle'].includes(shownMood)
@@ -115,19 +118,22 @@ export default function SproutRiveSurface({ mood = 'idle', gaze = 0, reactionId,
   const assets = useRef({})
   const assetReady=useRef(false)
   const [preview] = useState(getIdlePreview)
+  const player = useRef(null)
+  const requested = useRef({ mood: shownMood, gaze, reactionId })
+  const hat=sceneStyle?.hat, face=sceneStyle?.face, outfit=sceneStyle?.outfit, handheld=sceneStyle?.handheld
+  const held=useRef(handheld)
+  useEffect(()=>{held.current=handheld;player.current?.(requested.current)},[handheld])
   useEffect(()=>{
     if(!composed)return
     let active=true
     assetReady.current=false
-    Promise.all(['hat','face','outfit'].map(async slot=>[slot,sceneStyle?.[slot] && sceneStyle[slot]!=='none'?await loadWearableAsset(artRefs.current[slot]):null])).then(results=>{
+    Promise.all(Object.entries({hat,face,outfit}).map(async ([slot,item])=>[slot,item && item!=='none'?await loadWearableAsset(artRefs.current[slot]):null])).then(results=>{
       if(active){assets.current=Object.fromEntries(results);assetReady.current=true;player.current?.(requested.current)}
     })
     return()=>{active=false}
-  },[composed,sceneStyle?.hat,sceneStyle?.face,sceneStyle?.outfit])
+  },[composed,hat,face,outfit])
   const canvasRef = useRef(null)
   const tintId = useId()
-  const player = useRef(null)
-  const requested = useRef({ mood: shownMood, gaze, reactionId })
   const greeting = useRef(null)
   useEffect(()=>()=>clearTimeout(greeting.current),[])
 
@@ -142,7 +148,7 @@ export default function SproutRiveSurface({ mood = 'idle', gaze = 0, reactionId,
     if (display.parentElement) display.parentElement.dataset.ready = 'false'
     const canvas = composed ? document.createElement('canvas') : display
     if (composed) canvas.width = canvas.height = resolution
-    const paintScene=composed?createSproutScenePainter(display,canvas,()=>assets.current,()=>requested.current.mood):null
+    const paintScene=composed?createSproutScenePainter(display,canvas,()=>({...assets.current,handheld:held.current}),()=>requested.current.mood):null
     const frame = { minX: 0, minY: 0, maxX: resolution, maxY: resolution }
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let disposed = false
@@ -218,9 +224,12 @@ export default function SproutRiveSurface({ mood = 'idle', gaze = 0, reactionId,
           const dx = pointer.x - (bounds.left + bounds.width / 2)
           const dy = pointer.y - (bounds.top + bounds.height / 2)
           const distance = Math.hypot(dx, dy)
-          if (distance > gazeRestRadius) {
+          if (distance > Math.min(gazeRestRadius, bounds.width * .19)) {
             // Aim beyond the face so both pupils look in the same direction.
             gazeTarget = { x: 256 + (dx / distance) * 192, y: 309 + (dy / distance) * 226 }
+          } else {
+            // Return to the native resting gaze when the pointer is over the face.
+            gazeTarget = undefined
           }
         } else {
           gazeTarget = tracking && direction !== 0
@@ -348,8 +357,8 @@ export default function SproutRiveSurface({ mood = 'idle', gaze = 0, reactionId,
       })
       if(observer&&display.parentElement)observer.observe(display.parentElement)
       document.addEventListener('visibilitychange',updateVisibility)
-      const pointerTarget = pointerScope === 'self' ? display.parentElement : window
-      const leaveTarget = pointerScope === 'self' ? display.parentElement : document.documentElement
+      const pointerTarget = interactive ? (pointerScope === 'self' ? display.parentElement : window) : null
+      const leaveTarget = interactive ? (pointerScope === 'self' ? display.parentElement : document.documentElement) : null
       pointerTarget?.addEventListener('pointermove', trackPointer, { passive: true })
       window.addEventListener('scroll', invalidateGaze, { capture: true, passive: true })
       window.addEventListener('resize', invalidateGaze)
@@ -377,7 +386,7 @@ export default function SproutRiveSurface({ mood = 'idle', gaze = 0, reactionId,
       player.current = null
       disposePlayer?.()
     }
-  }, [resolution, composed, pointerScope, maxFps, holdReaction])
+  }, [resolution, composed, pointerScope, maxFps, holdReaction, interactive])
 
   function greet() {
     const reactions=['happy','funny','tickle']
@@ -386,7 +395,7 @@ export default function SproutRiveSurface({ mood = 'idle', gaze = 0, reactionId,
     setTouchReaction({mood:reactions[(id-1)%reactions.length],id})
     greeting.current=setTimeout(()=>setTouchReaction(null),reactions[(id-1)%reactions.length]==='funny'?2600:1750)
   }
-  return <span role="button" tabIndex={0} aria-label="Say hello to Sprout" onClick={greet} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); greet() } }} data-preview={preview && !composed ? "true" : "false"} data-touch-reaction={touchReaction?.mood} data-mood={shownMood} data-scene={composed?'composed':'original'} className={`sprout-mascot sprout-mascot--rive ${className}`}>
+  return <span role={interactive ? "button" : undefined} tabIndex={interactive ? 0 : undefined} aria-label={interactive ? uiT("Say hello to Sprout") : undefined} aria-hidden={interactive ? undefined : true} onClick={interactive ? greet : undefined} onKeyDown={interactive ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); greet() } } : undefined} data-interactive={interactive} data-preview={preview && !composed ? "true" : "false"} data-touch-reaction={touchReaction?.mood} data-mood={shownMood} data-scene={composed?'composed':'original'} data-handheld={handheld||undefined} className={`sprout-mascot sprout-mascot--rive ${className}`}>
     {preview && !composed && <img className="sprout-mascot__fallback" src={preview} alt="" aria-hidden="true" draggable={false} style={{ filter: `url(#${tintId})` }} />}
     <svg width="0" height="0" className="sprout-mascot__filter" focusable="false">
       <filter id={tintId} colorInterpolationFilters="sRGB">

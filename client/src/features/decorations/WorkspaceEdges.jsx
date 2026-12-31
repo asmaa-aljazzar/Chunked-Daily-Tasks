@@ -20,9 +20,6 @@ function Leaf({ x,y,rot=0,size=1 }) {
 function Lantern({ x,y,size=1 }) {
   return <g data-edge-reactive transform={`translate(${x} ${y}) scale(${size})`}><g className="workspace-edge__sway"><circle className="workspace-edge__halo" r="18" fill="var(--edge-secondary)" opacity=".15"/><path d="M0 -63V-20" stroke="var(--edge-primary)" strokeWidth="1.3"/><path d="M0 -20 -13 -6 -9 16 0 23 9 16 13 -6Z" stroke="var(--edge-primary)" strokeWidth="2" fill="var(--edge-secondary)" className="workspace-edge__light-body"/><path d="M-13 -6H13M-9 16H9M0 -20V23M-7 -5 -5 15M7 -5 5 15" stroke="var(--edge-primary)" strokeWidth="1.3" fill="none"/><path d="M-7 24H7M0 24V30" fill="none" stroke="var(--edge-primary)" strokeWidth="1.5"/></g></g>
 }
-function Burst({ x,y,size=1 }) {
-  return <g data-edge-reactive transform={`translate(${x} ${y}) scale(${size})`}><g className="workspace-edge__burst" stroke="var(--edge-primary)" strokeWidth="1.7" strokeLinecap="round">{Array.from({length:10},(_,i)=><g key={i} transform={`rotate(${i*36})`}><path d="M0 -5V-14M0 -19V-22" stroke={i%2?'var(--edge-secondary)':'var(--edge-primary)'}/></g>)}<path d={spark} fill="var(--edge-secondary)" stroke="none" transform="scale(.45)"/></g></g>
-}
 function Balloon({ x,y,size=1 }) {
   return <g data-edge-reactive transform={`translate(${x} ${y}) scale(${size})`}><g className="workspace-edge__float"><ellipse cy="-11" rx="10" ry="14" fill="var(--edge-secondary)" stroke="var(--edge-primary)" strokeWidth="1.5"/><ellipse cx="-3" cy="-15" rx="2.4" ry="5" fill="#fff" opacity=".45"/><path d="M0 3 -2 7h4z" fill="var(--edge-primary)"/><path d="M0 7q-8 11 0 18t0 21" stroke="var(--edge-primary)" fill="none" strokeWidth="1.2"/></g></g>
 }
@@ -147,8 +144,9 @@ function AmbientField({ decoration, motion }) {
 
 export default memo(function WorkspaceEdges({ decoration, motion, quiet = false, includeFireworks = true, fallingStyle = 'burst' }) {
   const edgeRef = useRef(null)
+  const hasDecoration=Boolean(decoration)
   useEffect(() => {
-    if (!decoration || quiet || motion === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!hasDecoration || quiet || motion === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const edge = edgeRef.current
     const workspace = edge?.parentElement
     if (!edge || !workspace) return
@@ -198,7 +196,7 @@ export default memo(function WorkspaceEdges({ decoration, motion, quiet = false,
     workspace.addEventListener('pointermove',move,{passive:true})
     workspace.addEventListener('pointerleave',leave)
     return () => { workspace.removeEventListener('pointermove',move);workspace.removeEventListener('pointerleave',leave);leave() }
-  }, [decoration?.id, decoration?.motif, motion, quiet, fallingStyle])
+  }, [hasDecoration, decoration?.id, decoration?.motif, motion, quiet, fallingStyle])
 
   if (!decoration) return null
   const fireworks=decoration.motif === 'fireworks' && includeFireworks ? (quiet ? <FireworksScene decoration={decoration} motion={motion} quiet /> : <WorkspaceMotion decoration={decoration} motion={motion}/>) : null

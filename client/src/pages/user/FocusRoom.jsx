@@ -32,6 +32,8 @@ export default function FocusRoom({ invite }) {
 }
 
 function SoloFocusRoom({ openMedia, backdrop, backdropActive, backdropColor, sound, watch, openWatch }) {
+  const {t:uiT} = useI18n()
+
   const { t } = useI18n()
   const userId = useSelector((state) => state.auth.user?.id)
   const defaultFocusMinutes=useSelector(state=>state.auth.user?.default_focus_minutes)
@@ -48,7 +50,7 @@ function SoloFocusRoom({ openMedia, backdrop, backdropActive, backdropColor, sou
     <FocusStage title={t("Focus Room")} backdrop={backdrop} backdropActive={backdropActive} backdropColor={backdropColor} sound={sound} panelLabel="Current chunk" panelSubtitle={chunkName || undefined} panelSubtitleTitle={chunkName} time={time}
       watch={watch} openWatch={openWatch}
       timerPhase={timer.mode} completedSessions={timer.completed} sessionGoal={settings.goal} soundPreferences={settings}
-      running={running} onPauseTimer={() => { if (running) toggle(); return true }} onStopTimer={() => { selectMode(timer.mode); return true }}
+      running={running} paused={!running && timer.remaining < timer.duration} onPauseTimer={() => { if (running) toggle(); return true }} onResumeTimer={() => { if (!running) toggle(); return true }} onStopTimer={() => { selectMode(timer.mode); return true }}
       headerDetail={<RoomCurrentChunk chunk={chunkContext.currentChunk} {...chunkContext} />}
       timerAction={{ label: running ? 'Pause' : timer.remaining < timer.duration ? 'Resume' : 'Start', onClick: toggle }}
       settings={[
@@ -57,21 +59,21 @@ function SoloFocusRoom({ openMedia, backdrop, backdropActive, backdropColor, sou
         { label: 'Watch videos', icon: 'play', onSelect: openWatch },
       ]}
       actions={<button type="button" className="focus-room__secondary" onClick={() => setShowStudy(true)}>{t("Study together")}</button>}
-      timer={<section className="focus-room__timer" aria-label="Focus timer">
+      timer={<section className="focus-room__timer" aria-label={uiT("Focus timer")}>
         <SproutMascot className="focus-room__sprout" reactionId={taskReaction?.id}
           mood={taskReaction?.date === today ? taskReaction.mood : running && timer.mode !== 'focus' ? 'sleep' : 'idle'} />
-        <div className="focus-room__phases" aria-label="Timer phase">
+        <div className="focus-room__phases" aria-label={uiT("Timer phase")}>
           {Object.entries(phases).map(([mode, label]) => <button type="button" key={mode} disabled={running}
             aria-pressed={timer.mode === mode} onClick={() => { if (timer.mode !== mode) selectMode(mode) }}>{label}</button>)}
         </div>
         <div className="focus-room__time" role="timer" aria-label={phases[timer.mode]}>{time}</div>
         <div className="flex flex-wrap justify-center gap-2">
-          <button type="button" className="focus-room__primary" onClick={toggle}>{running ? 'Pause' : 'Start'}</button>
+          <button type="button" className="focus-room__primary" onClick={toggle}>{running ? uiT("Pause") : uiT("Start")}</button>
           <button type="button" className="focus-room__secondary" onClick={() => running ? setResetOpen(true) : selectMode(timer.mode)}>{t("Reset")}</button>
         </div>
         <div className="focus-room__goal">
-          <progress max={settings.goal} value={Math.min(timer.completed, settings.goal)} aria-label="Focus sessions completed" />
-          <span role="status">{timer.completed} / {settings.goal} sessions</span>
+          <progress max={settings.goal} value={Math.min(timer.completed, settings.goal)} aria-label={uiT("Focus sessions completed")} />
+          <span role="status">{timer.completed} / {settings.goal}{" " + uiT("sessions")}</span>
         </div>
       </section>}
       panel={<FocusDayTasks onReaction={setTaskReaction} />} />

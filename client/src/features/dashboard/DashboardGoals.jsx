@@ -6,10 +6,12 @@ import { card, subtleLink } from './dashboardStyles'
 import { CardHeading, DashboardError, DashboardSkeleton } from './DashboardParts'
 
 export default function DashboardGoals({ data, onAddTask }) {
+  const {t:uiT} = useI18n()
+
   const { t, language } = useI18n()
   return <section className={`${card} overview-secondary-card flex min-h-0 flex-col overflow-hidden lg:col-span-6`} aria-busy={data.loadingGoals}>
     <CardHeading icon="goals" title={t('Goals in motion')} to="/goals" action={t('View all')} />
-    {data.loadingGoals ? <DashboardSkeleton rows={3} variant="goals" /> : data.goalsError ? <DashboardError message="Could not load your goals." onRetry={data.retryGoals} /> : data.goals.length ? <ul className="overview-card-scroll m-0 grid min-h-0 min-w-0 flex-1 content-start grid-cols-1 list-none gap-2 p-0" tabIndex={0} aria-label={t("Goals in motion")}>
+    {data.loadingGoals ? <DashboardSkeleton rows={3} variant="goals" /> : data.goalsError ? <DashboardError message={uiT("Could not load your goals.")} onRetry={data.retryGoals} /> : data.goals.length ? <ul className="overview-card-scroll m-0 grid min-h-0 min-w-0 flex-1 content-start grid-cols-1 list-none gap-2 p-0" tabIndex={0} aria-label={t("Goals in motion")}>
       {data.goals.map((goal) => {
         const progress = goalProgress(goal)
         return <li key={goal.id} className="min-w-0 rounded-xl bg-[var(--theme-tint)] px-3 py-2.5">

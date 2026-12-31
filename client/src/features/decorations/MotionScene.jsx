@@ -1,31 +1,34 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import './motionScene.css'
+import NatureAccent from './NatureAccent'
 import { fallingEmission, largeParticleCount, flowingPhysics } from './fallingStyle'
 import FireworksScene from './FireworksScene'
 import confetti from 'canvas-confetti'
 import flameFile from '../../assets/decorations/flame-wide.mp4?url'
 import waterFile from '../../assets/decorations/water.mp4?url'
 
+const safeNatureColor = value => typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value) ? value : undefined
 const warm=['#ff8274','#f9cf70','#ea568c','#f59d69','#80cbb1','#f6e2a6','#c65e98']
-export default function MotionScene({ motif, decoration, motion='full', quiet=false, fallingStyle='burst' }) {
+export default function MotionScene({ motif, decoration, motion='full', quiet=false, fallingStyle='burst', cover=false }) {
   const canvasRef=useRef(null)
   const videoRef=useRef(null)
   const sceneRef=useRef(null)
-  const [ready,setReady]=useState(false)
   const isFlame=motif==='fire', isWater=motif==='water', isParty=motif==='balloons'||motif==='eid'
   const particleMotifs=['balloons','snow','petals','leaves','stars','sparkles','bats','lanterns','summer','eid']
   const isParticle=particleMotifs.includes(motif)
-  useEffect(()=>{ setReady(false); if(!isFlame) return
+  useEffect(()=>{ if(!isFlame) return
     const video=videoRef.current, canvas=canvasRef.current
     if(!video||!canvas) return
+    canvas.dataset.ready="false"
     const ctx=canvas.getContext('2d',{alpha:true}), off=document.createElement('canvas')
     off.width=320;off.height=180
     const key=off.getContext('2d',{willReadFrequently:true})
     let raf=0,last=0,disposed=false
-    const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const preference=window.matchMedia('(prefers-reduced-motion: reduce)')
+    let visible=true
     const render=now=>{
       if(disposed)return
-      if(video.readyState>=2 && now-last>45){
+      if(video.readyState>=2 && now-last>72){
         last=now
         key.drawImage(video,0,0,320,180)
         const frame=key.getImageData(0,0,320,180), px=frame.data
@@ -44,22 +47,27 @@ export default function MotionScene({ motif, decoration, motion='full', quiet=fa
         ctx.clearRect(0,0,canvas.width,canvas.height)
         ctx.drawImage(off,0,0,320,180,0,0,290,135)
         ctx.save();ctx.translate(canvas.width,0);ctx.scale(-1,1);ctx.drawImage(off,0,0,320,180,0,14,260,121);ctx.restore()
-        if(canvas.dataset.ready!=="true")setReady(true)
+        canvas.dataset.ready="true"
       }
-      if(!reduce&&motion!=='off'&&!document.hidden)raf=requestAnimationFrame(render)
+      if(!preference.matches&&visible&&motion!=='off'&&!document.hidden)raf=requestAnimationFrame(render)
     }
-    const play=()=>{ video.playbackRate=quiet?.42:.55;if(!reduce&&motion!=='off'&&!document.hidden) video.play().catch(()=>{}); else video.pause();cancelAnimationFrame(raf);raf=requestAnimationFrame(render) }
+    const play=()=>{ video.playbackRate=quiet?.32:.40;if(!preference.matches&&visible&&motion!=='off'&&!document.hidden) video.play().catch(()=>{}); else video.pause();cancelAnimationFrame(raf);raf=requestAnimationFrame(render) }
+    const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;play()})
+    if(sceneRef.current)observer?.observe(sceneRef.current)
+    preference.addEventListener('change',play)
     video.addEventListener('loadeddata',play)
     document.addEventListener('visibilitychange',play)
     if(video.readyState>=2) play()
-    return ()=>{disposed=true;cancelAnimationFrame(raf);video.pause();video.removeEventListener('loadeddata',play);document.removeEventListener('visibilitychange',play)}
-  },[isFlame,motion,quiet])
+    return ()=>{disposed=true;observer?.disconnect();preference.removeEventListener('change',play);cancelAnimationFrame(raf);video.pause();video.removeEventListener('loadeddata',play);document.removeEventListener('visibilitychange',play)}
+  },[isFlame,motion,quiet,cover])
   useEffect(()=>{ if(!isWater)return;const video=videoRef.current;if(!video)return
-    const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
-    const play=()=>{ video.playbackRate=quiet?.42:.58;if(motion==='off'||reduce||document.hidden)video.pause();else video.play().catch(()=>{}) }
-    video.addEventListener('loadeddata',play);document.addEventListener('visibilitychange',play);play()
-    return()=>{video.pause();video.removeEventListener('loadeddata',play);document.removeEventListener('visibilitychange',play)}
-  },[isWater,motion,quiet])
+    const preference=matchMedia('(prefers-reduced-motion: reduce)');let visible=true
+    const play=()=>{ video.playbackRate=quiet?.34:.45;if(motion==='off'||preference.matches||!visible||document.hidden)video.pause();else video.play().catch(()=>{}) }
+    const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;play()})
+    if(sceneRef.current)observer?.observe(sceneRef.current)
+    preference.addEventListener('change',play);video.addEventListener('loadeddata',play);document.addEventListener('visibilitychange',play);play()
+    return()=>{observer?.disconnect();preference.removeEventListener('change',play);video.pause();video.removeEventListener('loadeddata',play);document.removeEventListener('visibilitychange',play)}
+  },[isWater,motion,quiet,cover])
   useEffect(()=>{
     if(!isParticle||motion==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches||!canvasRef.current)return
     const canvas=canvasRef.current
@@ -99,9 +107,10 @@ export default function MotionScene({ motif, decoration, motion='full', quiet=fa
   },[isParticle,isParty,motif,decoration?.primary_color,decoration?.secondary_color,motion,quiet,fallingStyle])
   if(motif==='fireworks')return <FireworksScene decoration={decoration} motion={motion} quiet={quiet}/>
   if(!isFlame&&!isWater&&!isParticle)return null
-  return <div ref={sceneRef} className="motion-scene" data-effect={motif} data-falling-style={fallingStyle} data-motion={motion} data-quiet={quiet} aria-hidden="true">
-    {isFlame&&<><video ref={videoRef} loop muted playsInline preload="auto" className="motion-scene__source" src={flameFile}/><canvas ref={canvasRef} width={640} height={135} className="motion-scene__flame" data-ready={ready}/></>}
-    {isWater&&<video ref={videoRef} loop muted playsInline preload="auto" className="motion-scene__water" src={waterFile}/>}
+  return <div ref={sceneRef} className="motion-scene" data-effect={motif} data-falling-style={fallingStyle} data-motion={motion} data-quiet={quiet} data-cover={cover} style={isFlame||isWater?{"--nature-selected":safeNatureColor(decoration?.primary_color)}:undefined} aria-hidden="true">
+    {(isFlame||isWater)&&<NatureAccent motif={motif}/>}
+    {isFlame&&motion!=='off'&&<><video ref={videoRef} loop muted playsInline preload="metadata" className="motion-scene__source" src={flameFile}/><canvas ref={canvasRef} width={640} height={135} className="motion-scene__flame" data-ready="false"/></>}
+    {isWater&&motion!=='off'&&<video ref={videoRef} loop muted playsInline preload="metadata" className="motion-scene__water" src={waterFile}/>}
     {isParticle&&<>{isParty&&<div className="motion-scene__party-glow"/>}<canvas ref={canvasRef} className="motion-scene__confetti"/></>}
   </div>
 }

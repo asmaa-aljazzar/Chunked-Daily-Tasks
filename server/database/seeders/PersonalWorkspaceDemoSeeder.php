@@ -291,7 +291,7 @@ class PersonalWorkspaceDemoSeeder extends Seeder
                 $finished = $this->utc($ended);
                 DB::table('focus_sessions')->where('id', $stored->id)->where('user_id', $user->id)->update([
                     'context_note' => self::MARKER.' Recorded study session', 'chunk_id' => $chunk?->id,
-                    'chunk_name_snapshot' => $chunk?->name, 'created_at' => $started, 'updated_at' => $finished, 'counted_at' => $finished,
+                    'chunk_name_snapshot' => $chunk?->name, 'created_at' => $started, 'updated_at' => $finished, 'started_at' => $started, 'counted_at' => $finished,
                 ]);
                 DB::table('focus_plans')->where('id', $stored->focus_plan_id)->where('user_id', $user->id)->update([
                     'current_chunk_id' => $chunk?->id, 'current_chunk_name_snapshot' => $chunk?->name, 'created_at' => $started, 'updated_at' => $finished,

@@ -6,7 +6,7 @@ import api from '../../../api'
 import Modal from '../../../components/ui/Modal'
 import SearchableSelect from '../../../components/ui/SearchableSelect'
 import { useBirthday } from '../../birthday/BirthdayProvider'
-import { fetchDay, localTimePreferencesChanged } from '../daySlice'
+import { fetchDay, localTimePreferencesChanged } from '../../../store/slices/daySlice.js'
 import { LocationContext, useLocationPreferences } from './locationContext'
 
 const endpoint = '/api/user/settings/local-times'
@@ -123,10 +123,12 @@ function LocationForm({ initialLocation, busy, error, onSave, onClose, onboardin
 }
 
 export function LocationSettingsDialog({ onClose, onSaved, onboarding = false, onBack, onCloseAll, dismissOnBackdrop = true, dismissOnEscape = true }) {
+  const {t:uiT} = useI18n()
+
   const { t } = useI18n()
 
   const { profile, busy, error, save } = useLocationPreferences()
-  return <Modal dismissOnBackdrop={dismissOnBackdrop} dismissOnEscape={dismissOnEscape} onBack={onBack} onCloseAll={onCloseAll} title={onboarding ? 'Set your local times?' : 'Location & local times'} className="max-w-sm" titleClassName="m-0 text-xl font-semibold" onClose={() => { if (!busy) onClose() }}>
+  return <Modal dismissOnBackdrop={dismissOnBackdrop} dismissOnEscape={dismissOnEscape} onBack={onBack} onCloseAll={onCloseAll} title={onboarding ? uiT("Set your local times?") : uiT("Location & local times")} className="max-w-sm" titleClassName="m-0 text-xl font-semibold" onClose={() => { if (!busy) onClose() }}>
     <p className="mb-0 mt-3 text-xs text-muted">{t(onboarding ? 'Optional: choose your location once for automatic prayer and daylight times.' : 'Choose the location and calculation method for your automatic times.')}</p>
     <LocationForm initialLocation={profile?.location} busy={busy} error={t(error)} onboarding={onboarding} onClose={onClose}
       onSave={async (location) => { if (await save({ local_times: location })) { if (onSaved) onSaved(location); else if (!onboarding) onClose() } }} />
@@ -134,6 +136,8 @@ export function LocationSettingsDialog({ onClose, onSaved, onboarding = false, o
 }
 
 export function LocationSettingsSection() {
+  const {t:uiT} = useI18n()
+
   const { t } = useI18n()
   const { profile, busy, error, reload } = useLocationPreferences()
   const [editing, setEditing] = useState(false)
@@ -142,9 +146,9 @@ export function LocationSettingsSection() {
     {profile ? <>
       <p className="m-0 text-xs text-muted">{profile.location
         ? `${profile.location.city}, ${profile.location.country} · ${methods[profile.location.method] ?? `Method ${profile.location.method}`}`
-        : 'Not set. Add your location to use automatic prayer and daylight times.'}</p>
+        : uiT("Not set. Add your location to use automatic prayer and daylight times.")}</p>
       <button type="button" className={`${secondary} justify-self-start`} disabled={busy} onClick={() => setEditing(true)}>{t(profile.location ? 'Edit local times' : 'Set location')}</button>
-    </> : <p role="status" className="m-0 text-xs text-muted">{error || 'Loading location settings…'}{error && <button type="button" className="ms-2 underline" onClick={reload}>{t("Retry")}</button>}</p>}
+    </> : <p role="status" className="m-0 text-xs text-muted">{error || uiT("Loading location settings…")}{error && <button type="button" className="ms-2 underline" onClick={reload}>{t("Retry")}</button>}</p>}
     {editing && <LocationSettingsDialog onClose={() => setEditing(false)} />}
   </section>
 }

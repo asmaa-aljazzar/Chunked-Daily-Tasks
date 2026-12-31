@@ -20,6 +20,10 @@ class SeasonalThemeCatalogTest extends TestCase
         $user->settings()->firstOrCreate([])->forceFill(['timezone'=>'Asia/Amman','birthday'=>'06-12'])->save();
         return $user;
     }
+    private function grantPremium(User $user): void {
+        $plan=Plan::create(['name'=>'Seasonal membership','price'=>5,'currency'=>'USD','billing_interval'=>'month','is_active'=>true]);
+        $user->subscriptions()->forceCreate(['plan_id'=>$plan->id,'status'=>'active','ends_at'=>now()->addYear()]);
+    }
     private function theme(string $name): Theme { return Theme::whereNull('user_id')->where('name',$name)->firstOrFail(); }
     private function catalog(): array {return $this->getJson('/api/user/themes')->assertOk()->json('theme_catalog');}
     private function row(array $catalog,int $id): ?array { return collect($catalog)->firstWhere('id',$id); }
@@ -34,16 +38,35 @@ class SeasonalThemeCatalogTest extends TestCase
         $this->assertNotNull($this->row($catalog,$winter->id));
         $this->assertNull($this->row($catalog,$spring->id));
         $this->assertNull($this->row($catalog,$newYear->id));
+        $this->assertSame('premium',$this->row($catalog,$winter->id)['tier']);
+        $this->patchJson('/api/user/settings/theme',['theme_id'=>$winter->id])->assertForbidden();
+        $this->grantPremium($user);
         $this->patchJson('/api/user/settings/theme',['theme_id'=>$winter->id])->assertOk()->assertJsonPath('theme_id',$winter->id);
         $this->patchJson('/api/user/settings/theme',['theme_id'=>$spring->id])->assertUnprocessable();
         $this->travelTo(CarbonImmutable::parse('2026-12-31T12:00:00+03:00'));
         $this->assertNotNull($this->row($this->catalog(),$newYear->id));
         $this->patchJson('/api/user/settings/theme',['theme_id'=>$newYear->id])->assertOk()->assertJsonPath('theme_id',$newYear->id);
         $this->travelTo(CarbonImmutable::parse('2027-01-03T12:00:00+03:00'));
-        $this->getJson('/api/user/themes')->assertOk()->assertJsonPath('theme_id',null);
-        $this->getJson('/api/user')->assertOk()->assertJsonPath('appearance.theme',null);
+        $this->getJson('/api/user/themes')->assertOk()->assertJsonPath('theme_id',$winter->id);
+        $this->getJson('/api/user')->assertOk()->assertJsonPath('appearance.theme.id',$winter->id);
         $this->assertDatabaseHas('user_settings',['user_id'=>$user->id,'theme_id'=>$newYear->id]);
         $this->assertNull($this->row($this->catalog(),$newYear->id));
+    }
+
+    public function test_birthday_theme_restores_last_valid_choice_and_explicit_default_clears_it(): void
+    {
+        $user=$this->member(); $winter=$this->theme('Glacier light'); $birthday=$this->theme('Birthday celebration');
+        $this->travelTo(CarbonImmutable::parse('2026-12-29T12:00:00+03:00'));
+        $user->settings()->first()->forceFill(['birthday'=>'12-29'])->save();
+        $this->grantPremium($user);
+        $this->actingAs($user)->patchJson('/api/user/settings/theme',['theme_id'=>$winter->id,'theme_mode'=>'dark'])->assertOk();
+        $this->patchJson('/api/user/birthday',['mode'=>true,'dismiss_greeting'=>true])->assertOk();
+        $this->patchJson('/api/user/settings/theme',['theme_id'=>$birthday->id])->assertOk()->assertJsonPath('theme_id',$birthday->id);
+        $this->patchJson('/api/user/birthday',['mode'=>false])->assertOk();
+        $this->getJson('/api/user/themes')->assertOk()->assertJsonPath('theme_id',$winter->id)->assertJsonPath('theme_mode','dark');
+        $this->getJson('/api/user')->assertOk()->assertJsonPath('appearance.theme.id',$winter->id);
+        $this->patchJson('/api/user/settings/theme',['theme_id'=>null])->assertOk()->assertJsonPath('theme_id',null);
+        $this->assertDatabaseHas('user_settings',['user_id'=>$user->id,'theme_id'=>null,'theme_fallback_id'=>null]);
     }
 
     public function test_inactive_custom_event_and_birthday_theme_wait_until_eligible(): void
@@ -62,6 +85,21 @@ class SeasonalThemeCatalogTest extends TestCase
         $this->assertNotNull($this->row($this->catalog(),$birthday->id));
         $this->travelTo(CarbonImmutable::parse('2027-06-13T12:00:00+03:00'));
         $this->assertNull($this->row($this->catalog(),$birthday->id));
+    }
+
+    public function test_new_year_theme_is_free_and_all_four_seasons_are_premium(): void
+    {
+        $user=$this->member();
+        $this->travelTo(CarbonImmutable::parse('2026-12-31T12:00:00+03:00'));
+        $newYear=$this->theme('New Year celebration');
+        $this->actingAs($user)->patchJson('/api/user/settings/theme',['theme_id'=>$newYear->id])->assertOk();
+        $winter=$this->theme('Glacier light');
+        $this->patchJson('/api/user/settings/theme',['theme_id'=>$winter->id])->assertForbidden();
+        foreach(['Glacier light','Spring garden','Sunny seaside','Autumn woodland'] as $name) $this->assertSame('premium',$this->theme($name)->access_tier);
+        $this->assertSame('free',$newYear->access_tier);
+        $offer=collect($this->getJson('/api/decorations')->assertOk()->json('event_invitations'))->firstWhere('decoration.season','winter');
+        $this->assertNull($offer['theme']);
+        $this->assertSame('premium',$offer['locked_theme']['access_tier']);
     }
 
     public function test_paid_theme_previews_are_visible_but_independent_ownership_is_required(): void

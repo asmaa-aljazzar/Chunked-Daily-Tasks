@@ -446,7 +446,8 @@ html:has(.focus-session-surface:not([hidden]) .focus-room--compact) { overflow: 
 .focus-media__video-control {
   position: absolute;
   inset: auto auto .7rem .7rem;
-  z-index: 1;
+  /* Above the full-width timer and decorative overlays; below the floating music dock. */
+  z-index: 6;
   pointer-events: auto;
   background: var(--theme-tint-strong, #dce5df);
 }
@@ -737,7 +738,7 @@ body:has(.dialog-backdrop:not([aria-hidden="true"])) .focus-media__youtube-host 
 
 .focus-mini-timer { right: auto; bottom: auto; width: 12rem; min-width: 0; max-width: calc(100vw - 24px); padding: .65rem .75rem; user-select: none; }
 .focus-mini-timer__header { display: flex; align-items: center; min-width: 0; gap: .35rem; }
-.focus-mini-timer__drag { display: flex; align-items: center; gap: .4rem; flex: 1; min-width: 0; padding-block: .25rem; touch-action: none; cursor: grab; text-align: left; font-size: .7rem; }
+.focus-mini-timer__drag { display: flex; align-items: center; gap: .4rem; flex: 1; min-width: 0; padding-block: .25rem; touch-action: none; cursor: grab; text-align: start; font-size: .7rem; }
 .focus-mini-timer__drag > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .focus-mini-timer__drag > svg { flex-shrink: 0; }
 .focus-mini-timer.is-dragging .focus-mini-timer__drag { cursor: grabbing; }
@@ -752,7 +753,7 @@ body:has(.dialog-backdrop:not([aria-hidden="true"])) .focus-media__youtube-host 
 .focus-mini-timer__confirmation { position: absolute; inset-inline: 0; bottom: calc(100% + .5rem); z-index: 1; display: grid; gap: .35rem; overflow-y: auto; padding: .65rem; border: 1px solid var(--theme-control-border); border-radius: .85rem; background: var(--theme-surface); color: var(--theme-text); box-shadow: 0 .25rem 1.25rem #0003; }
 .focus-mini-timer__confirmation[data-placement="below"] { bottom: auto; top: calc(100% + .5rem); }
 .focus-mini-timer__confirmation > p { margin: 0 0 .15rem; font-size: .75rem; font-weight: 650; }
-.focus-mini-timer__confirmation > button { padding: .5rem .6rem; text-align: left; font-size: .75rem; border-radius: .5rem; }
+.focus-mini-timer__confirmation > button { padding: .5rem .6rem; text-align: start; font-size: .75rem; border-radius: .5rem; }
 .focus-mini-timer__confirmation > button:first-of-type { background: var(--theme-danger-tint, var(--theme-tint)); color: var(--theme-danger); }
 .focus-mini-timer__confirmation > button:last-of-type { background: var(--theme-tint); }
 .focus-mini-timer__confirmation > small { font-size: .65rem; color: var(--theme-text); line-height: 1.4; }

@@ -10,7 +10,7 @@ export default function SproutMascot({mood='idle',outfit,previewWardrobe=false,.
   const birthday=useBirthday()?.profile
   const context=useContext(SproutStyleContext)
   const style=previewWardrobe?normalizeSproutStyle(outfit):effectiveSproutStyle(outfit??context?.style,context?.birthdayActive??(birthday?.mode&&birthday?.is_birthday),context?.motif)
-  const custom=['hat','face','outfit'].some(slot=>style[slot]!=='none')
+  const custom=Boolean(style.handheld)||['hat','face','outfit'].some(slot=>style[slot]!=='none')
   return <SproutRiveSurface {...props} mood={mood} sceneStyle={custom?style:null}/>
 }
 export function DaySprout({userId,date,reaction}){

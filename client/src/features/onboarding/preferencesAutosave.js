@@ -12,3 +12,8 @@ export function preferencePatch(previous, next) {
   if (Object.keys(answers).length) patch.answers = answers
   return patch
 }
+export function onboardingPatch(previous, next, complete = false) {
+  const patch = preferencePatch(previous, next)
+  if (complete && !previous.completed) patch.complete = true
+  return patch
+}

@@ -27,7 +27,11 @@ export default function useFocusTimer(userId,preferred) {
   const [now, setNow] = useState(Date.now)
   const { settings, timer } = room
   const { endsAt } = timer
-  useEffect(()=>setRoom(current=>applyFocusDefault(current,preferred)),[preferred])
+  // Reconcile an updated preference before rendering the timer. Running and paused
+  // sessions retain their durations; applyFocusDefault only resizes idle timers.
+  if (room.defaultFocusMinutes !== normalizeFocusMinutes(preferred)) {
+    setRoom(applyFocusDefault(room, preferred))
+  }
 
   useEffect(() => {
     try { sessionStorage.setItem(key, JSON.stringify(room)) } catch { /* Keep the current room in memory. */ }

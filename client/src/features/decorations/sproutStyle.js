@@ -14,6 +14,6 @@ export const SproutStyleContext=createContext(null)
 export function effectiveSproutStyle(style,birthday,motif) {
   const normalized=normalizeSproutStyle(style)
   if(!normalized.seasonal)return normalized
-  const seasonal=birthday||motif==='balloons'?{hat:'party'}:motif==='snow'?{hat:'beanie',outfit:'scarf'}:motif==='leaves'?{outfit:'autumn_scarf'}:motif==='summer'?{face:'sunglasses'}:motif==='petals'?{hat:'flower_crown'}:null
-  return seasonal?{hat:'none',face:'none',outfit:'none',seasonal:true,...seasonal}:normalized
+  const seasonal=birthday||['balloons','fireworks'].includes(motif)?{hat:'party'}:motif==='snow'?{hat:'beanie',outfit:'scarf'}:motif==='leaves'?{outfit:'autumn_scarf'}:motif==='summer'?{face:'sunglasses'}:['petals','eid'].includes(motif)?{hat:'flower_crown'}:motif==='lanterns'?{outfit:'scarf'}:null
+  return seasonal?{hat:'none',face:'none',outfit:'none',seasonal:true,...seasonal,...(motif==='fireworks'&&!birthday?{handheld:'sparkler'}:{})}:normalized
 }

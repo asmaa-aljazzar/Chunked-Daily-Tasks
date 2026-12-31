@@ -2,6 +2,9 @@ import { modalDraftKey, useModalDraft } from '../../hooks/useModalDraft'
 import { useUpgrade } from '../billing/UpgradeContext'
 import { useI18n } from '../locale/useI18n'
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { toggleBackgroundSound } from './backgroundSound'
+import useFocusSoundCatalog from './useFocusSoundCatalog'
 import SurfaceVisibilityContext from '../../components/ui/SurfaceVisibilityContext'
 import MediaPicker from './MediaPicker'
 import MusicPlayer from './MusicPlayer'
@@ -24,31 +27,41 @@ const builtIn = {
 const defaults = { background: builtIn.background[1], sound: builtIn.sound[0] }
 
 function VideoBackdrop({ url, ambience }) {
+  const {t:uiT} = useI18n()
+
 
   const player = useRef(null)
   const soundtrack = useRef(null)
   const [failed, setFailed] = useState(false)
   const [muted, setMuted] = useState(true)
+  const [pending, setPending] = useState(false)
+  const [controlHost, setControlHost] = useState(null)
+  const busy = useRef(false)
   const label = muted ? 'Unmute background' : 'Mute background'
 
-  function toggleSound() {
-    const video = player.current
-    if (ambience) {
-      const audio = soundtrack.current
-      if (!audio) return
-      if (muted) {
-        audio.volume = 0.45
-        audio.play().then(() => setMuted(false)).catch(() => setMuted(true))
-      } else {
-        audio.pause()
-        setMuted(true)
-      }
-      return
+  // Camera/watch backgrounds live in a negative stacking context. Put their
+  // interactive control on the room itself, never inside that background.
+  useLayoutEffect(() => {
+    setControlHost(player.current?.closest('.focus-room--camera') ?? null)
+  }, [url])
+
+  async function toggleSound() {
+    if (busy.current) return
+    busy.current = true
+    setPending(true)
+    try {
+      setMuted(await toggleBackgroundSound({ video: player.current, audio: soundtrack.current, ambience, muted }))
+    } catch {
+      toast.error('Could not play the background sound. Try again.')
+    } finally {
+      busy.current = false
+      setPending(false)
     }
-    video.muted = !muted
-    setMuted(video.muted)
-    if (video.paused) video.play().catch(() => {})
   }
+
+  const soundControl = failed ? <span className="focus-media__video-control" role="status">{uiT("Background video unavailable")}</span>
+    : <button type="button" className="focus-media__video-control focus-room__secondary focus-room__icon"
+      aria-label={label} aria-pressed={!muted} aria-busy={pending} disabled={pending} title={label} onClick={toggleSound}><Icon name={muted ? 'soundOff' : 'sound'} size={18} /></button>
 
   return <>
     <div className="focus-media__backdrop" aria-hidden="true">
@@ -57,13 +70,13 @@ function VideoBackdrop({ url, ambience }) {
     </div>
     {ambience && <audio ref={soundtrack} src={api.getUri({ url: `/api/focus-sounds/${ambience}` })}
       loop preload="none" hidden />}
-    {failed ? <span className="focus-media__video-control" role="status">Background video unavailable</span>
-      : <button type="button" className="focus-media__video-control focus-room__secondary focus-room__icon"
-        aria-label={label} title={label} onClick={toggleSound}><Icon name={muted ? 'soundOff' : 'sound'} size={18} /></button>}
+    {controlHost ? createPortal(soundControl, controlHost) : soundControl}
   </>
 }
 
 function YouTubeScene({ media, canvasColor, onCanvasColor }) {
+  const {t:uiT} = useI18n()
+
   const { t } = useI18n()
   const host = useRef(null)
   const player = useEmbeddedPlayer(media, host, true, true)
@@ -81,12 +94,12 @@ function YouTubeScene({ media, canvasColor, onCanvasColor }) {
   }, [pausePlayback, play, ready])
 
   const label = player.muted ? 'Unmute background' : 'Mute background'
-  return <section className="focus-media__youtube-scene" aria-label="YouTube scene">
+  return <section className="focus-media__youtube-scene" aria-label={uiT("YouTube scene")}>
     <div className="focus-media__scene-tools">
       <label className="inline-flex items-center gap-2 text-xs font-semibold">
         <input type="color" aria-label={t("Page color")} value={canvasColor || '#f6f5ee'}
           onChange={(event) => onCanvasColor(event.target.value)} />{t("Page color")}</label>
-      {canvasColor && <button type="button" className="focus-room__secondary" onClick={() => onCanvasColor(null)}>Use theme color</button>}
+      {canvasColor && <button type="button" className="focus-room__secondary" onClick={() => onCanvasColor(null)}>{uiT("Use theme color")}</button>}
       {!player.unavailable && <button type="button" className="focus-room__secondary focus-room__icon ms-auto"
         aria-label={label} title={label} disabled={!ready} onClick={() => {
           player.toggleMute()
@@ -94,16 +107,18 @@ function YouTubeScene({ media, canvasColor, onCanvasColor }) {
         }}><Icon name={player.muted ? 'soundOff' : 'sound'} size={18} /></button>}
     </div>
     <div className="focus-media__youtube-frame"><div ref={host} className="focus-media__youtube-host" /></div>
-    {player.unavailable && <p role="status">Couldn’t load this YouTube scene.</p>}
+    {player.unavailable && <p role="status">{uiT("Couldn’t load this YouTube scene.")}</p>}
   </section>
 }
 
 export function FocusBackground({ media, canvasColor, onCanvasColor, shared = false }) {
+  const {t:uiT} = useI18n()
+
 
   const url = useMediaUrl(media)
   const [failed, setFailed] = useState(false)
   if (!url) return null
-  if (shared && media.type === 'youtube') return <div className="focus-media__backdrop"><iframe title="Room video background" src={`${url}?autoplay=1&mute=1&controls=0&playsinline=1`} allow="autoplay" referrerPolicy="strict-origin-when-cross-origin" /></div>
+  if (shared && media.type === 'youtube') return <div className="focus-media__backdrop"><iframe title={uiT("Room video background")} src={`${url}?autoplay=1&mute=1&controls=0&playsinline=1`} allow="autoplay" referrerPolicy="strict-origin-when-cross-origin" /></div>
   if (shared && media.type === 'video') return <div className="focus-media__backdrop"><video src={url} playsInline loop autoPlay muted disablePictureInPicture /></div>
   if (media.type === 'youtube') return <YouTubeScene key={url} media={media} canvasColor={canvasColor} onCanvasColor={onCanvasColor} />
   if (media.type === 'video') return <VideoBackdrop key={url} url={url} ambience={media.ambience} />
@@ -115,14 +130,16 @@ export function FocusBackground({ media, canvasColor, onCanvasColor, shared = fa
 }
 
 export default function FocusMedia({ userId, premium, children }) {
+  const {t:uiT} = useI18n()
+
   const upgrade = useUpgrade()
 
   const surfaceVisible = useContext(SurfaceVisibilityContext)
   const [selection, setSelection] = useState(defaults)
   const selectionRef = useRef(defaults)
   const [open, setOpen] = useModalDraft(modalDraftKey(userId, 'focus-media'), 'panel', null)
-  const [catalog, setCatalog] = useState({ status: 'loading', tracks: [] })
-  const [catalogRetry, setCatalogRetry] = useState(0)
+  const [catalog, refreshCatalog, checkCatalogFreshness] = useFocusSoundCatalog(userId,premium)
+  useEffect(() => { if (open) checkCatalogFreshness() }, [open,checkCatalogFreshness])
   const [storageError, setStorageError] = useState(false)
   const [playingLayers, setPlayingLayers] = useState([])
   const [layerError, setLayerError] = useState('')
@@ -171,18 +188,7 @@ export default function FocusMedia({ userId, premium, children }) {
     return () => { cancelAnimationFrame(frame); observer.disconnect(); window.removeEventListener('resize', schedule); window.removeEventListener('scroll', schedule, true); document.removeEventListener('fullscreenchange', schedule) }
   }, [soundAnchor])
 
-  useEffect(() => {
-    const controller = new AbortController()
-    api.get('/api/focus-sounds', { signal: controller.signal }).then(({ data }) => {
-      const tracks = data.sounds.map(({ path, ...track }) => ({
-        ...track, source: 'site', url: path ? api.getUri({ url: path }) : track.url,
-      }))
-      if (!controller.signal.aborted) setCatalog({ status: 'ready', tracks })
-    }).catch(() => {
-      if (!controller.signal.aborted) setCatalog({ status: 'error', tracks: [] })
-    })
-    return () => controller.abort()
-  }, [userId, premium, catalogRetry])
+
 
   const visible = Object.fromEntries(['background', 'sound'].map((kind) => {
     const media = selection[kind]
@@ -274,14 +280,11 @@ export default function FocusMedia({ userId, premium, children }) {
       onPlay={refreshLayerPlayback}
       onPause={refreshLayerPlayback}
       onError={() => setPlayingLayers((layers) => layers.filter((layer) => layer !== id))} />)}
-    {storageError && <p className="focus-media__storage-error" role="status">This selection may be lost when you close the browser.</p>}
+    {storageError && <p className="focus-media__storage-error" role="status">{uiT("This selection may be lost when you close the browser.")}</p>}
     {watchOpen && <WatchQueueEditor playlist={playlist} state={watchState} premium={premium} onChange={saveWatch} onClose={() => setWatchOpen(false)} />}
     {open && <MediaPicker premium={premium} selection={visible} tracks={catalog.tracks} catalogStatus={catalog.status} soundOnly={false}
       playingLayers={activeLayers} onToggleLayer={toggleLayer} layerError={layerError}
-      initialCategory={open} onSelect={choose} onClose={() => setOpen(null)} retryCatalog={() => {
-        setCatalog({ status: 'loading', tracks: [] })
-        setCatalogRetry((value) => value + 1)
-      }} />}
+      initialCategory={open} onSelect={choose} onClose={() => setOpen(null)} retryCatalog={refreshCatalog} />}
   </>
 }
 

@@ -5,7 +5,7 @@ export default function ReflectionPageTurn({ direction, spread, onTurn, children
   const layer = useRef(null)
   const snapshot = useRef(null)
   const sound = useRef(onTurn)
-  sound.current = onTurn
+  useLayoutEffect(() => { sound.current = onTurn }, [onTurn])
 
   useLayoutEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return

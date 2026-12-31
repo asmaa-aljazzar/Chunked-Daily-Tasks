@@ -6,10 +6,12 @@ import { timeRange } from '../day/dayData'
 import { rhythmLabel } from '../day/dayLabels'
 import { useI18n } from '../locale/useI18n'
 import { nextTasks } from './dashboardData'
-import { card, subtleLink } from './dashboardStyles'
+import { card, subtleLink, secondaryButton } from './dashboardStyles'
 import { DashboardError, DashboardSkeleton } from './DashboardParts'
 
 export default function DashboardToday({ data, onComplete, onEdit, onAdd }) {
+  const {t:uiT} = useI18n()
+
   const { t, language } = useI18n()
   const { chunk, upcoming, tasks, today, rhythm, loadingTasks, loadingRhythm, tasksError, mutationBusy, retryTasks } = data
   const pending = nextTasks(tasks, chunk?.id)
@@ -33,17 +35,17 @@ export default function DashboardToday({ data, onComplete, onEdit, onAdd }) {
     {loadingTasks ? <Skeleton className="mb-3 mt-3 h-1.5 w-full rounded-full" /> : !tasksError && <div className="mb-3 mt-3 h-1.5 shrink-0 overflow-hidden rounded-full bg-[var(--theme-tint)]" role="progressbar" aria-label={t('Today’s task progress')} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
       <div className="h-full rounded-full bg-[var(--primary)] transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${progress}%` }} />
     </div>}
-    <div className="overview-card-scroll min-h-0 min-w-0 flex-1" tabIndex={0} aria-label={t("Your next step")}>
-      {loadingTasks ? <DashboardSkeleton /> : tasksError ? <DashboardError message="Could not load today’s tasks." onRetry={retryTasks} /> : pending.length ? <ul className="m-0 grid list-none gap-1 p-0">
+    <div className="overview-card-scroll overview-tasks-scroll min-h-0 min-w-0 flex-1" tabIndex={0} aria-label={t("Your next step")}>
+      {loadingTasks ? <DashboardSkeleton /> : tasksError ? <DashboardError message={uiT("Could not load today’s tasks.")} onRetry={retryTasks} /> : pending.length ? <ul className="m-0 grid list-none gap-1 p-0">
         {pending.map((task) => {
           const steps = task.checklistItems ?? []
           const done = steps.filter((step) => step.completedAt).length
           const blocked = done < steps.length
-          return <li key={task.id} className="flex min-h-12 items-center gap-3 rounded-xl px-2 py-2 hover:bg-[var(--theme-tint)]">
+          return <li key={task.id} className="overview-task-row flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-[var(--theme-tint)]">
             <TaskStepCheckbox checked={false} disabled={task.completionPending || mutationBusy || blocked} aria-label={t(blocked ? 'Finish the steps for {title}' : 'Complete {title}', { title: task.title })} title={blocked ? t('Open this task to finish its steps.') : undefined} onChange={(event) => onComplete(task, event.currentTarget.getBoundingClientRect())} />
             <button type="button" disabled={task.completionPending} className="min-w-0 flex-1 rounded-lg text-start" onClick={() => onEdit(task)}>
-              <span className="block line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]"><bdi>{task.title}</bdi></span>
-              {(steps.length > 0 || task.goalTitle) && <span className="mt-1 block truncate text-[10px] text-muted">{steps.length > 0 ? t('{done}/{total} steps', { done, total: steps.length }) : task.goalTitle}</span>}
+              <span className="block line-clamp-2 text-sm font-medium leading-5 [overflow-wrap:anywhere]"><bdi>{task.title}</bdi></span>
+              {(steps.length > 0 || task.goalTitle) && <span className="mt-1 block truncate text-[10px] leading-3 text-muted">{steps.length > 0 ? t('{done}/{total} steps', { done, total: steps.length }) : task.goalTitle}</span>}
             </button>
             {task.priority === 'high' && <span className="shrink-0 rounded-full bg-[var(--theme-accent-tint)] px-2 py-1 text-[9px] font-semibold text-[var(--theme-ink)]">{t('Important')}</span>}
           </li>
@@ -54,8 +56,8 @@ export default function DashboardToday({ data, onComplete, onEdit, onAdd }) {
         <button type="button" onClick={onAdd} className={subtleLink}>{t('Add task')}<Icon name="plus" size={13} /></button>
       </div>}
     </div>
-    <footer className="mt-3 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-soft pt-3">
-      <Link to={dayPath} className={subtleLink}>{t('Open my day')}<Icon name="chevron-right" size={13} className="rtl:rotate-180" /></Link>
+    <footer className="mt-auto flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-soft pt-3">
+      <Link to={dayPath} className={secondaryButton}>{t('Open my day')}<Icon name="chevron-right" size={13} className="rtl:rotate-180" /></Link>
       {data.overdueCount > 0 && <Link to="/day?review=overdue" className="rounded-lg px-2 py-1.5 text-[11px] font-medium text-muted no-underline hover:text-[var(--primary)]">{t('Review {count} overdue tasks', { count: data.overdueCount })}</Link>}
     </footer>
   </section>

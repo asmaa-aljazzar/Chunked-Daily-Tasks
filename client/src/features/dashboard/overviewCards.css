@@ -23,7 +23,14 @@
   background: var(--chunked-scroll-thumb, var(--primary));
 }
 @media (min-width: 64rem) {
-  .overview-primary-card { height: 21rem; }
   .overview-secondary-card { height: 21rem; }
   .overview-card-scroll { max-height: none; }
 }
+/* The primary row grows to fit three complete tasks, while longer lists scroll. */
+.overview-card-scroll.overview-tasks-scroll {
+  --overview-task-height: 4.75rem;
+  --overview-task-gap: 0.25rem;
+  flex: 0 0 auto;
+  max-height: calc(var(--overview-task-height) * 3 + var(--overview-task-gap) * 2);
+}
+.overview-tasks-scroll .overview-task-row { height: var(--overview-task-height); }

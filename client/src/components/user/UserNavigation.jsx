@@ -10,12 +10,14 @@ import { useI18n } from '../../features/locale/useI18n'
 import { userNavigation as navigation } from '../../config/userNavigation'
 
 export default function UserNavigation({ onNavigate, horizontal = false }) {
+  const {t:uiT} = useI18n()
+
   const { t } = useI18n()
   const premium = useSelector(state => isPremiumMember(state.auth.user))
   const { pathname } = useLocation()
   const focusPath = useContext(FocusDestinationContext)
   return (
-    <nav className={horizontal ? 'user-navigation-horizontal flex min-w-0 items-center gap-1 overflow-x-auto py-1' : 'flex flex-col gap-1.5'} aria-label="Main navigation">
+    <nav className={horizontal ? 'user-navigation-horizontal flex min-w-0 items-center gap-1 overflow-x-auto py-1' : 'flex flex-col gap-1.5'} aria-label={t("Main navigation")}>
       {navigation.map(({ href, label, detail, icon }) => {
         const disabled = sessionReviewMode && href !== '/focus-room'
         const active = Boolean(href && (pathname === href || pathname.startsWith(`${href}/`)))
@@ -32,13 +34,13 @@ export default function UserNavigation({ onNavigate, horizontal = false }) {
               <span className="flex items-center gap-1.5"><span className="truncate">{t(label)}</span>{href === "/insights" && !premium && <span aria-label={t("Premium")} className="shrink-0 text-[var(--primary)]"><Icon name="crown" size={14}/></span>}</span>
               {detail && <span className="mt-0.5 block truncate text-[10px] font-normal leading-4 text-muted">{t(detail)}</span>}
             </span>
-            {active && !horizontal && <span className="ml-auto size-1.5 shrink-0 rounded-full bg-[var(--primary)]" />}
+            {active && !horizontal && <span className="ms-auto size-1.5 shrink-0 rounded-full bg-[var(--primary)]" />}
           </>
         )
 
         return (
           <div key={label}>
-            {disabled ? <span className={`${className} cursor-not-allowed opacity-40`} aria-disabled="true" title="Paused while reviewing the session page">{content}</span> : href
+            {disabled ? <span className={`${className} cursor-not-allowed opacity-40`} aria-disabled="true" title={uiT("Paused while reviewing the session page")}>{content}</span> : href
               ? <Link to={href === '/focus-room' ? focusPath : href} onClick={onNavigate} className={`${className} ${active ? '' : 'hover:bg-[color-mix(in_srgb,var(--primary)_7%,var(--theme-surface))]'}`} aria-current={active ? 'page' : undefined}>{content}</Link>
               : <div className={`${className} cursor-default`} aria-disabled="true">{content}</div>}
           </div>

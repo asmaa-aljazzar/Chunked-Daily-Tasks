@@ -20,6 +20,8 @@ export default function CameraPreview(props) {
 }
 
 function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, preferences }) {
+  const {t:uiT} = useI18n()
+
   const { t } = useI18n()
   const [camera, setCamera] = useState(() => preferences?.camera || deviceChoice.get('camera'))
   const [microphone, setMicrophone] = useState(() => deviceChoice.get('microphone'))
@@ -206,41 +208,41 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
     if (alive.current) setBusy(false)
   }
 
-  return <Modal title={joining ? 'Joining room' : 'Camera preview'} titleClassName="m-0 text-lg font-semibold" mascot={null} className="max-w-2xl study-preview-dialog" contentClassName="study-preview-dialog__content" onClose={() => { if (!joining) onClose() }}
+  return <Modal title={joining ? uiT("Joining room") : uiT("Camera preview")} titleClassName="m-0 text-lg font-semibold" mascot={null} className="max-w-2xl study-preview-dialog" contentClassName="study-preview-dialog__content" onClose={() => { if (!joining) onClose() }}
     titleAside={<div className="flex shrink-0 items-center gap-2">
       <button type="button" className="focus-room__primary" disabled={busy || joining || (policy === 'required' && !track)} onClick={() => confirm(Boolean(track))}>{t("Continue")}</button>
-      <button type="button" className="focus-room__secondary focus-room__icon" aria-label="Close camera preview" disabled={joining} onClick={onClose}><Icon name="close" size={18} /></button>
+      <button type="button" className="focus-room__secondary focus-room__icon" aria-label={uiT("Close camera preview")} disabled={joining} onClick={onClose}><Icon name="close" size={18} /></button>
     </div>}>
-    <div className="study-preview" aria-label="Local camera preview">
-      {track ? <video ref={video} autoPlay muted playsInline className="h-full w-full object-cover" /> : <p>Camera is off</p>}
-      <div className="study-preview__devices" role="group" aria-label="Preview devices">
-        <button type="button" className="study-preview__device" aria-label={testLevel !== null ? 'Turn preview microphone off' : 'Turn preview microphone on'} title="Test microphone locally, without broadcasting" aria-pressed={testLevel !== null} disabled={busy || joining} onClick={testMicrophone}><Icon name={testLevel !== null ? 'microphone' : 'microphone-off'} size={18} /></button>
-        <button type="button" className="study-preview__device" aria-label={track ? 'Turn preview camera off' : 'Turn preview camera on'} title={track ? 'Turn preview camera off' : 'Turn preview camera on'} aria-pressed={Boolean(track)} disabled={busy || joining || policy === 'disabled'} onClick={togglePreviewCamera}><Icon name={track ? 'camera' : 'camera-off'} size={18} /></button>
+    <div className="study-preview" aria-label={uiT("Local camera preview")}>
+      {track ? <video ref={video} autoPlay muted playsInline className="h-full w-full object-cover" /> : <p>{uiT("Camera is off")}</p>}
+      <div className="study-preview__devices" role="group" aria-label={uiT("Preview devices")}>
+        <button type="button" className="study-preview__device" aria-label={testLevel !== null ? uiT("Turn preview microphone off") : uiT("Turn preview microphone on")} title={uiT("Test microphone locally, without broadcasting")} aria-pressed={testLevel !== null} disabled={busy || joining} onClick={testMicrophone}><Icon name={testLevel !== null ? 'microphone' : 'microphone-off'} size={18} /></button>
+        <button type="button" className="study-preview__device" aria-label={track ? uiT("Turn preview camera off") : uiT("Turn preview camera on")} title={track ? uiT("Turn preview camera off") : uiT("Turn preview camera on")} aria-pressed={Boolean(track)} disabled={busy || joining || policy === 'disabled'} onClick={togglePreviewCamera}><Icon name={track ? 'camera' : 'camera-off'} size={18} /></button>
       </div>
-      {track && <span className="study-preview__label">Only you can see this</span>}
+      {track && <span className="study-preview__label">{uiT("Only you can see this")}</span>}
     </div>
     <div className="study-preview-dialog__settings grid grid-cols-2 gap-3">
       <div className="grid min-w-0 content-start gap-3">
-      <label className="grid gap-1 text-xs">{t("Camera")}<Select className={field} disabled={busy || joining} value={camera} onChange={(event) => { setCamera(event.target.value); owned.current?.stop(); owned.current = null; processor.current = null; setTrack(null) }}><option value="">{t("System default")}</option>{devices.filter((item) => item.kind === 'videoinput').map((item, index) => <option key={item.deviceId || index} value={item.deviceId}>{item.label || `Camera ${index + 1}`}</option>)}</Select></label>
-      <label className="grid gap-1 text-xs">{t("Microphone")}<Select className={field} disabled={busy || joining || testLevel !== null} value={microphone} onChange={(event) => setMicrophone(event.target.value)}><option value="">{t("System default")}</option>{devices.filter((item) => item.kind === 'audioinput').map((item, index) => <option key={item.deviceId || index} value={item.deviceId}>{item.label || `Microphone ${index + 1}`}</option>)}</Select></label>
+      <label className="grid gap-1 text-xs">{t("Camera")}<Select className={field} disabled={busy || joining} value={camera} onChange={(event) => { setCamera(event.target.value); owned.current?.stop(); owned.current = null; processor.current = null; setTrack(null) }}><option value="">{t("System default")}</option>{devices.filter((item) => item.kind === 'videoinput').map((item, index) => <option key={item.deviceId || index} value={item.deviceId}>{item.label || uiT("Camera {value1}", {value1: index + 1})}</option>)}</Select></label>
+      <label className="grid gap-1 text-xs">{t("Microphone")}<Select className={field} disabled={busy || joining || testLevel !== null} value={microphone} onChange={(event) => setMicrophone(event.target.value)}><option value="">{t("System default")}</option>{devices.filter((item) => item.kind === 'audioinput').map((item, index) => <option key={item.deviceId || index} value={item.deviceId}>{item.label || uiT("Microphone {value1}", {value1: index + 1})}</option>)}</Select></label>
         <div className="h-9 overflow-hidden">
-          {testLevel !== null && <label className="grid gap-1 text-xs">Microphone level (no playback)<meter min="0" max="1" value={testLevel} className="w-full" /></label>}
+          {testLevel !== null && <label className="grid gap-1 text-xs">{uiT("Microphone level (no playback)")}<meter min="0" max="1" value={testLevel} className="w-full" /></label>}
         </div>
       </div>
       <div className="min-w-0">
     <label className="grid gap-1 text-xs">{t("Background")}<Select value={effect} disabled={!track || busy || joining || !effectsSupported} className={field} onChange={(event) => changeEffect(event.target.value)}>
-      <option value="none">Original background</option><option value="blur">Blur (free)</option>{backgroundScenes.map((item) => <option key={item.id} value={item.id}>{item.name} (free)</option>)}{customAllowed && custom.map((item, index) => <option key={item.id} value={`custom:${item.id}`}>My background {index + 1}</option>)}
+      <option value="none">{uiT("Original background")}</option><option value="blur">{uiT("Blur (free)")}</option>{backgroundScenes.map((item) => <option key={item.id} value={item.id}>{item.name}{" " + uiT("(free)")}</option>)}{customAllowed && custom.map((item, index) => <option key={item.id} value={`custom:${item.id}`}>{uiT("My background") + " "}{index + 1}</option>)}
     </Select></label>
     <div className="mt-3 min-h-20">
     {customAllowed ? <div>
       <input ref={uploadInput} type="file" accept="image/png,image/jpeg,image/webp" disabled={!track || busy || joining || !imageUploadsReady || !effectsSupported} onChange={upload} hidden />
       <button type="button" disabled={!track || busy || joining || !imageUploadsReady || !effectsSupported} onClick={() => uploadInput.current?.click()}
-        className="flex w-full items-center gap-3 rounded-xl border border-dashed border-[var(--theme-control-border)] bg-[var(--theme-tint)] px-3 py-3 text-left text-sm text-[var(--theme-text)] transition-colors hover:bg-[var(--theme-tint-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50">
-        <Icon name="image" size={21} className="shrink-0 text-[var(--primary)]" /><span className="min-w-0 flex-1 font-medium">Upload background</span><Icon name="plus" size={16} className="shrink-0" />
+        className="flex w-full items-center gap-3 rounded-xl border border-dashed border-[var(--theme-control-border)] bg-[var(--theme-tint)] px-3 py-3 text-start text-sm text-[var(--theme-text)] transition-colors hover:bg-[var(--theme-tint-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50">
+        <Icon name="image" size={21} className="shrink-0 text-[var(--primary)]" /><span className="min-w-0 flex-1 font-medium">{uiT("Upload background")}</span><Icon name="plus" size={16} className="shrink-0" />
       </button>
       <div className="mt-2 flex h-6 min-w-0 items-center gap-2">
-        <div role="status" className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted">{uploadedName && <><Icon name="check" size={14} className="shrink-0 text-[var(--primary)]" /><span className="truncate" title={uploadedName}>Uploaded: {uploadedName}</span></>}</div>
-        {effect.startsWith('custom:') && <button type="button" className="shrink-0 text-xs underline" disabled={busy || joining} onClick={removeCustom}>Delete background</button>}
+        <div role="status" className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted">{uploadedName && <><Icon name="check" size={14} className="shrink-0 text-[var(--primary)]" /><span className="truncate" title={uploadedName}>{uiT("Uploaded:") + " "}{uploadedName}</span></>}</div>
+        {effect.startsWith('custom:') && <button type="button" className="shrink-0 text-xs underline" disabled={busy || joining} onClick={removeCustom}>{uiT("Delete background")}</button>}
       </div>
     </div> : <UpgradeButton feature="Custom camera backgrounds" featureUnavailable />}
     </div>
@@ -249,9 +251,9 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
     <div className="study-preview-dialog__feedback text-xs">
       {error && <p role="alert" title={error} className="m-0 text-[var(--theme-danger)]">{error}</p>}
       <div role="status">
-        {!error && (busy ? <p className="m-0">Preparing devices.</p>
-          : effectsSupported === false ? <p className="m-0 text-muted">Background effects are unavailable in this browser.</p>
-          : customAllowed && !imageUploadsReady ? <p className="m-0 text-muted">Custom image uploads are temporarily unavailable.</p> : null)}
+        {!error && (busy ? <p className="m-0">{uiT("Preparing devices.")}</p>
+          : effectsSupported === false ? <p className="m-0 text-muted">{uiT("Background effects are unavailable in this browser.")}</p>
+          : customAllowed && !imageUploadsReady ? <p className="m-0 text-muted">{uiT("Custom image uploads are temporarily unavailable.")}</p> : null)}
       </div>
     </div>
   </Modal>

@@ -111,6 +111,7 @@ class FocusRoomTest extends TestCase
 
     public function test_focus_history_deduplicates_personal_sessions_and_counts_a_followed_room_timer(): void
     {
+        $this->freezeTime();
         $host = $this->paidHost();
         $guest = User::factory()->create(['role' => 'user']);
         $settings = ['focus' => 1, 'short' => 5, 'long' => 15, 'interval' => 4, 'goal' => 4, 'autoStart' => false];

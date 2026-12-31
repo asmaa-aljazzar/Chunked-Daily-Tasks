@@ -7,18 +7,19 @@ import Icon from '../../components/ui/Icon'
 import SproutMascot from '../../components/user/SproutMascot'
 import CollapsedSidebarStreak from '../../components/user/CollapsedSidebarStreak'
 import { clearModalDraft, modalDraftKey, useModalDraft } from '../../hooks/useModalDraft'
-import { fetchCurrentUser } from '../../features/auth/authSlice'
+import { fetchCurrentUser } from '../../store/slices/authSlice.js'
 import TaskDialog from '../../features/day/components/TaskDialog'
-import { clearDayMutationError, saveDayTask, setDayTaskCompletion } from '../../features/day/daySlice'
+import { clearDayMutationError, saveDayTask, setDayTaskCompletion } from '../../store/slices/daySlice.js'
 import OnboardingPanel from '../../features/onboarding/OnboardingPanel'
 import { useI18n } from '../../features/locale/useI18n'
 import useDashboardData from '../../features/dashboard/useDashboardData'
 import DashboardToday from '../../features/dashboard/DashboardToday'
 import DashboardFocusCard from '../../features/dashboard/DashboardFocusCard'
+import DashboardReflectionCard from '../../features/dashboard/DashboardReflectionCard'
 import DashboardHabits from '../../features/dashboard/DashboardHabits'
 import DashboardWeek from '../../features/dashboard/DashboardWeek'
 import DashboardGoals from '../../features/dashboard/DashboardGoals'
-import { card, primaryButton, subtleLink } from '../../features/dashboard/dashboardStyles'
+import { primaryButton, subtleLink } from '../../features/dashboard/dashboardStyles'
 import '../../features/dashboard/overviewCards.css'
 
 export default function Dashboard() {
@@ -80,16 +81,7 @@ export default function Dashboard() {
       <DashboardToday data={data} onAdd={() => openTask()} onEdit={(task) => openTask(task)} onComplete={completeTask} />
       <div className="overview-primary-card flex min-h-0 min-w-0 flex-col gap-4 lg:col-span-5">
         <DashboardFocusCard userId={data.user.id} />
-        <section className={card + ' flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto'}>
-          <div className="flex min-w-0 items-start gap-3">
-            <span className="inline-flex shrink-0 rounded-xl bg-[var(--theme-tint)] p-2 text-[var(--primary)]"><Icon name="book" size={18} /></span>
-            <div className="min-w-0">
-              <h2 className="m-0 text-sm font-semibold">{t('A moment to look back')}</h2>
-              <p className="mb-0 mt-2 text-xs leading-5 text-muted">{t('What helped you today? What would you like to change tomorrow?')}</p>
-            </div>
-          </div>
-          <Link to="/reflections" className={subtleLink + ' self-start'}>{t('Open reflections')}<Icon name="chevron-right" size={14} className="rtl:rotate-180" /></Link>
-        </section>
+        <DashboardReflectionCard userId={data.user.id} today={data.today} />
       </div>
       <DashboardHabits data={data} />
       <DashboardGoals data={data} onAddTask={(goal) => openTask(null, goal.id)} />

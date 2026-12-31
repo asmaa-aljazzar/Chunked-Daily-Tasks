@@ -1,14 +1,16 @@
 import { useSelector } from 'react-redux'
 import { modalDraftKey, useModalDraft } from '../../hooks/useModalDraft'
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import api from '../../api'
 import { useAppearanceTesting } from '../../features/theme/AppearanceTestingContext'
-import { themeFromResponse, useTheme } from '../../features/theme/ThemeContext'
+import { useTheme } from '../../features/theme/ThemeContext'
 import ThemePalettePreview from '../../components/user/ThemePalettePreview'
 import GalleryPanel from '../../components/user/GalleryPanel'
 import CardTransparencyControl from '../../features/decorations/CardTransparencyControl'
 import UpgradeButton from '../../features/billing/UpgradeButton'
 import useCosmeticCheckout from '../../features/billing/useCosmeticCheckout'
+import {dayPalettes} from '../../features/theme/specialCollections'
+import {ProfileCover} from '../../features/decorations/ProfileDecorationArt'
 import ThemeCatalogPreview, {ThemeAccessBadge,themeTier} from '../../features/theme/ThemeCatalogPreview'
 import { Link, useLocation, useNavigate, useOutletContext } from 'react-router'
 import SoundToggle from '../../components/user/SoundToggle'
@@ -23,12 +25,13 @@ import { useI18n } from '../../features/locale/useI18n'
 import Icon from '../../components/ui/Icon'
 import './settings.css'
 
-const sections=[['general','Preferences','sliders'],['location','Location & local times','globe'],['appearance','Appearance','sun'],['navigation','Navigation','sidebar'],['sounds','Sounds','sound'],['study','Study together','people']]
+const sections=[['general','Preferences','sliders'],['location','Location & local times','globe'],['appearance','Appearance','sun'],['special','Special collections','sparkle'],['navigation','Navigation','sidebar'],['sounds','Sounds','sound'],['study','Study together','people']]
 const defaultTheme={id:null,name:'Chunked default',tier:'free',unlocked:true}
 export default function Settings() {
   const {t,direction}=useI18n()
   const testing=useAppearanceTesting()
-  const {hash,search}=useLocation()
+  const {hash,search,pathname}=useLocation()
+  const specialPage=pathname==='/settings/special'
   const navigate=useNavigate()
   useEffect(()=>{if(hash==='#profile-appearance')navigate('/profile#decorations',{replace:true})},[hash,navigate])
   const userId=useSelector(state=>state.auth.user?.id)
@@ -36,7 +39,7 @@ export default function Settings() {
   const [setup,setSetup]=useModalDraft(modalDraftKey(userId,'settings-setup'),'open',false)
   const [study,setStudy]=useModalDraft(modalDraftKey(userId,'settings'),'study',false)
   const {muted,toggleSound,soundVolume,setSoundVolume,soundPreferences,setSoundPreference,navPosition,setNavPosition}=useOutletContext()
-  const {activeTheme:selectedTheme,mode:themeMode,setActiveTheme,saveThemePreference}=useTheme()
+  const {activeTheme:selectedTheme,mode:themeMode,autoMode,phase,saveThemePreference}=useTheme()
   const [themes,setThemes]=useState([])
   const [themeLoading,setThemeLoading]=useState(true)
   const [themeSaving,setThemeSaving]=useState(false)
@@ -48,20 +51,20 @@ export default function Settings() {
   const [checkoutTest,setCheckoutTest]=useState(false)
   const checkout=useCosmeticCheckout({kind:'theme',refresh:()=>setRetry(n=>n+1)})
   const catalogThemes=testing?.enabled?testing.catalog.themes:themes
-  const visibleThemes=[defaultTheme,...catalogThemes].filter(theme=>themeFilter==='all'||(themeFilter==='owned'?theme.owned:themeTier(theme)===themeFilter))
+  const ordinaryThemes=catalogThemes.filter(theme=>!theme.special_key)
+  const specialThemes=catalogThemes.filter(theme=>theme.special_key)
+  const visibleThemes=[defaultTheme,...ordinaryThemes].filter(theme=>themeFilter==='all'||(themeFilter==='owned'?theme.owned:themeTier(theme)===themeFilter))
   const previewTheme=catalogThemes.find(theme=>theme.id===previewId)
-  const [activeSection,setActiveSection]=useState('general')
-  const selectedThemeRef=useRef(selectedTheme);selectedThemeRef.current=selectedTheme
+  const [activeSection,setActiveSection]=useState(specialPage?'special':'general')
   useEffect(()=>{
     const controller=new AbortController()
     setThemeLoading(true);setThemeError('')
-    const previous=selectedThemeRef.current
     api.get('/api/user/themes',{signal:controller.signal}).then(({data})=>{
       if(controller.signal.aborted)return
-      setThemes(data.theme_catalog??data.themes);setCheckoutReady(Boolean(data.theme_checkout_ready));setCheckoutTest(Boolean(data.theme_checkout_test));setActiveTheme(theme=>theme===previous?themeFromResponse(data):theme)
+      setThemes(data.theme_catalog??data.themes);setCheckoutReady(Boolean(data.theme_checkout_ready));setCheckoutTest(Boolean(data.theme_checkout_test))
     }).catch(()=>{if(!controller.signal.aborted)setThemeError('Could not load themes.')}).finally(()=>{if(!controller.signal.aborted)setThemeLoading(false)})
     return()=>controller.abort()
-  },[userId,retry,setActiveTheme])
+  },[userId,retry])
   useEffect(()=>{
     let stopped=false,controller
     async function refreshVisibleCatalog(){
@@ -80,11 +83,15 @@ export default function Settings() {
     return()=>{stopped=true;controller?.abort();clearInterval(timer);window.removeEventListener('focus',refreshVisibleCatalog);document.removeEventListener('visibilitychange',refreshVisibleCatalog)}
   },[userId])
   function jump(id){
+    if(id==='special'){if(!specialPage)navigate('/settings/special');else setActiveSection('special');return}
+    if(specialPage){navigate('/settings#'+id);return}
     setActiveSection(id)
     document.getElementById('settings-'+id)?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
   }
-  useEffect(()=>{if(new URLSearchParams(search).has('cosmetic_checkout'))jump('appearance')},[search])
+  useEffect(()=>{if(new URLSearchParams(search).has('cosmetic_checkout')&&!specialPage)jump('appearance')},[search,hash,specialPage])
   useEffect(()=>{
+    if(specialPage){setActiveSection('special');return}
+    setActiveSection('general')
     const id=hash.slice(1)
     if(sections.some(([key])=>key===id))jump(id)
     const observer=new IntersectionObserver(entries=>{
@@ -93,7 +100,7 @@ export default function Settings() {
     },{rootMargin:'-12% 0px -64% 0px'})
     sections.forEach(([key])=>{const el=document.getElementById('settings-'+key);if(el)observer.observe(el)})
     return()=>observer.disconnect()
-  },[hash])
+  },[hash,specialPage])
   async function choose(changes) {
     if(themeLoading||themeSaving)return
     setThemeSaving(true);setThemeError('')
@@ -110,32 +117,39 @@ export default function Settings() {
         <Link className="settings-profile-link" to="/profile"><Icon name="image" size={17}/>{t('My profile')}<Icon name="right" size={14}/></Link>
       </aside>
       <div className="settings-content" dir={direction}>
-        <section id="settings-general" className="settings-section surface rounded-xl border border-soft">
+        {!specialPage&&<><section id="settings-general" className="settings-section surface rounded-xl border border-soft">
           <h2>{t('Preferences')}</h2><p className="settings-section-description">{t('Manage your language, timezone and personal planning preferences.')}</p>
           <button type="button" className="focus-room__secondary mt-3" onClick={()=>setSetup(true)}>{t('Edit my preferences')}</button>
         </section>
         <div id="settings-location" className="settings-section settings-location surface rounded-xl border border-soft"><LocationSettingsSection/></div>
         <section id="settings-appearance" className="settings-section surface rounded-xl border border-soft">
           <div className="flex flex-wrap items-start justify-between gap-3"><div><h2>{t('Appearance')}</h2><p className="settings-section-description">{t('Choose your theme and light or dark mode.')}</p></div><div aria-label={'Current theme: '+(selectedTheme?.name??'Chunked default')} className="w-full max-w-[15rem] rounded-lg border border-soft bg-[var(--theme-surface)] px-3 py-2 sm:w-auto"><ThemePalettePreview theme={selectedTheme} mode={themeMode}/></div></div>
-          <div className="mt-3 flex gap-2" role="group" aria-label={t('Theme mode')}>{['light','dark'].map(mode=><button key={mode} type="button" aria-pressed={themeMode===mode} disabled={themeSaving||themeLoading} className="settings-mode-button" onClick={()=>choose({theme_mode:mode})}><Icon name={mode==='light'?'sun':'moon'}/>{t(mode==='light'?'Light':'Dark')}</button>)}</div>
+          {autoMode?<p className="mt-3 text-sm font-medium text-[var(--theme-primary)]">{t('Automatic daytime appearance')}: {t(phase.label)}</p>:<div className="mt-3 flex gap-2" role="group" aria-label={t('Theme mode')}>{['light','dark'].map(mode=><button key={mode} type="button" aria-pressed={themeMode===mode} disabled={themeSaving||themeLoading} className="settings-mode-button" onClick={()=>choose({theme_mode:mode})}><Icon name={mode==='light'?'sun':'moon'}/>{t(mode==='light'?'Light':'Dark')}</button>)}</div>}
           <CardTransparencyControl />
-          <div className="mt-4"><GalleryPanel title={t('Themes')} count={themeLoading?undefined:catalogThemes.length+1}>
+          <div className="mt-4"><GalleryPanel title={t('Themes')} count={themeLoading?undefined:ordinaryThemes.length+1}>
             {themeError&&<p role="alert" className="text-xs text-[var(--theme-danger)]">{themeError} <button type="button" className="underline" onClick={()=>setRetry(n=>n+1)}>{t('Retry')}</button></p>}
             {checkout.message&&<p role="status" className="mb-2 text-xs font-medium text-[var(--primary)]">{t(checkout.message)}</p>}
             {checkout.error&&!previewTheme&&<p role="alert" className="mb-2 text-xs text-[var(--theme-danger)]">{t(checkout.error)}</p>}
             {!themeLoading&&<div className="theme-filter-bar" role="group" aria-label={t('Filter themes')}>{[['all','All'],['free','Free'],['premium','Premium'],['individual','Individual purchase'],['owned','Owned']].map(([key,label])=><button key={key} type="button" aria-pressed={themeFilter===key} onClick={()=>setThemeFilter(key)}>{t(label)}</button>)}</div>}
-            {themeLoading?<div role="status" aria-label={t('Loading')} className="grid grid-cols-2 gap-2 sm:grid-cols-3">{Array.from({length:6},(_,i)=><div key={i} className="h-16 rounded-lg bg-[var(--theme-track)] motion-safe:animate-pulse"/>)}</div>:visibleThemes.length?<div className="theme-gallery-grid" aria-busy={themeSaving}>{visibleThemes.map(theme=><button key={theme.id??'default'} type="button" aria-pressed={(selectedTheme?.id??null)===theme.id} disabled={themeSaving} onClick={()=>{checkout.clearError();if(theme.unlocked===false)setPreviewId(theme.id);else choose({theme_id:theme.id})}}><ThemePalettePreview theme={theme} mode={themeMode}/><ThemeAccessBadge theme={theme}/>{(selectedTheme?.id??null)===theme.id&&<span className="theme-gallery-selected"><Icon name="check" size={12}/>{t('Selected')}</span>}</button>)}</div>:<p className="text-xs text-muted">{t('No themes in this category yet.')}</p>}
+            {themeLoading?<div role="status" aria-label={t('Loading')} className="grid grid-cols-2 gap-2 sm:grid-cols-3">{Array.from({length:6},(_,i)=><div key={i} className="h-16 rounded-lg bg-[var(--theme-track)] motion-safe:animate-pulse"/>)}</div>:visibleThemes.length?<div className="theme-gallery-grid" aria-busy={themeSaving}>{visibleThemes.map(theme=><button key={theme.id??'default'} type="button" aria-pressed={(selectedTheme?.id??null)===theme.id} disabled={themeSaving} onClick={()=>{checkout.clearError();if(theme.unlocked===false||theme.special_key)setPreviewId(theme.id);else choose({theme_id:theme.id})}}><ThemePalettePreview theme={theme} mode={themeMode}/><ThemeAccessBadge theme={theme}/>{(selectedTheme?.id??null)===theme.id&&<span className="theme-gallery-selected"><Icon name="check" size={12}/>{t('Selected')}</span>}</button>)}</div>:<p className="text-xs text-muted">{t('No themes in this category yet.')}</p>}
           </GalleryPanel></div>
           <div className="mt-3 flex flex-wrap gap-2"><UpgradeButton feature="More themes and personalization"/><Link className="focus-room__secondary" to="/profile#decorations">{t('Customize profile and decorations')}</Link></div>
         </section>
-        <section id="settings-navigation" className="settings-section surface rounded-xl border border-soft">
+        </>}
+        {specialPage&&<section id="settings-special" className="settings-section surface rounded-xl border border-soft">
+          <div className="flex flex-wrap items-start justify-between gap-2"><div><h2>{t('Special collections')}</h2><p className="settings-section-description">{t('Exclusive themes with matching decorations. Buy once and keep them forever, with or without Premium.')}</p></div><span className="theme-access-badge theme-access--special">{t('One-time purchases')}</span></div>
+          {checkout.message&&<p role="status" className="mt-2 text-sm font-medium text-[var(--primary)]">{t(checkout.message)}</p>}
+          {themeLoading?<div className="special-collection-grid mt-4" aria-busy="true">{[1,2,3].map(i=><div key={i} className="h-40 rounded-xl bg-[var(--theme-track)] motion-safe:animate-pulse"/>)}</div>:<div className="special-collection-grid mt-4">{specialThemes.map(theme=>{const selected=selectedTheme?.id===theme.id;const palette=theme[themeMode+'_colors']??theme.light_colors;const motif=theme.special_key==='ocean-tides'?'water':theme.special_key==='aurora-dream'?'stars':'summer';return <button type="button" className="special-collection-card" key={theme.id} aria-pressed={selected} onClick={()=>{checkout.clearError();setPreviewId(theme.id)}}><div className="special-collection-art" style={{background:palette?.background}}><ProfileCover decoration={{motif,primary_color:palette?.primary,secondary_color:palette?.accent}} motion="off"/><div className="special-collection-swatches">{(theme.special_key==='daytime'?dayPalettes.map(p=>p.colors.primary):[palette?.primary,palette?.background,palette?.accent]).map((color,i)=><span key={i} style={{background:color}}/>)}</div></div><div className="special-collection-info"><div className="flex flex-wrap items-center justify-between gap-2"><strong>{t(theme.name)}</strong>{selected&&<span className="theme-access-badge">{t('Selected')}</span>}</div><p>{t(theme.special_key==='daytime'?'Six local-time palettes and animated decorations':theme.special_key==='ocean-tides'?'Ocean colors and a flowing water decoration':'Dreamy purple and teal with a starry decoration')}</p><ThemeAccessBadge theme={theme}/><span className="special-collection-preview">{t('Preview collection')} <span aria-hidden="true">›</span></span></div></button>})}</div>}
+          {!themeLoading&&!specialThemes.length&&<p className="mt-3 text-sm text-muted">{t('No special collections available yet.')}</p>}
+        </section>}
+        {!specialPage&&<><section id="settings-navigation" className="settings-section surface rounded-xl border border-soft">
           <h2>{t('Navigation')}</h2><p className="settings-section-description">{t('Choose where your main navigation appears.')}</p>
           <div className="mt-3 flex flex-wrap gap-1 rounded-lg border border-soft p-1">{Object.entries({sidebar:'Left',top:'Top',right:'Right',bottom:'Bottom'}).map(([position,label])=><button key={position} type="button" aria-pressed={navPosition===position} onClick={()=>setNavPosition(position)} className={'rounded-md px-3 py-2 text-xs '+(navPosition===position?'bg-[var(--theme-tint)] font-semibold text-[var(--theme-ink)]':'hover:bg-current/5')}>{t(label)}</button>)}</div>
         </section>
         <section id="settings-sounds" className="settings-section surface rounded-xl border border-soft"><div className="flex flex-wrap items-center justify-between gap-3"><h2>{t('Sounds')}</h2><SoundToggle muted={muted} onToggle={toggleSound}/></div>
-          <p className="settings-section-description">{t('Interface and timer sounds follow these preferences. Focus media has separate playback controls.')}</p><label className="mt-2 flex max-w-xs items-center gap-3 text-xs"><span>{t('Volume')}</span><input type="range" min="0" max="100" value={soundVolume} aria-valuetext={soundVolume+'%'} onChange={event=>setSoundVolume(Number(event.target.value))} className="min-w-0 flex-1 accent-[var(--primary)]"/><span aria-hidden="true" className="w-9 text-right tabular-nums text-muted">{soundVolume}%</span></label><SoundControls preferences={soundPreferences} onChange={setSoundPreference}/>
+          <p className="settings-section-description">{t('Interface and timer sounds follow these preferences. Focus media has separate playback controls.')}</p><label className="mt-2 flex max-w-xs items-center gap-3 text-xs"><span>{t('Volume')}</span><input type="range" min="0" max="100" value={soundVolume} aria-valuetext={soundVolume+'%'} onChange={event=>setSoundVolume(Number(event.target.value))} className="min-w-0 flex-1 accent-[var(--primary)]"/><span aria-hidden="true" className="w-9 text-end tabular-nums text-muted">{soundVolume}%</span></label><SoundControls preferences={soundPreferences} onChange={setSoundPreference}/>
         </section>
-        <section id="settings-study" className="settings-section surface rounded-xl border border-soft"><h2>{t('Study together')}</h2><p className="settings-section-description">{t('Manage your study-room preferences.')}</p><button type="button" className="focus-room__secondary mt-3" onClick={()=>setStudy(true)}>{t('Study together')}</button></section>
+        <section id="settings-study" className="settings-section surface rounded-xl border border-soft"><h2>{t('Study together')}</h2><p className="settings-section-description">{t('Manage your study-room preferences.')}</p><button type="button" className="focus-room__secondary mt-3" onClick={()=>setStudy(true)}>{t('Study together')}</button></section></>}
       </div>
     </div>
     {previewTheme&&<ThemeCatalogPreview key={previewTheme.id} theme={previewTheme} mode={themeMode} ready={checkoutReady} testMode={checkoutTest} checkout={checkout} onClose={()=>{checkout.clearError();setPreviewId(null)}} onUse={id=>{choose({theme_id:id});setPreviewId(null)}}/>}

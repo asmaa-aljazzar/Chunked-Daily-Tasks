@@ -1,3 +1,4 @@
+import { useI18n as useUiI18n } from '../locale/useI18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import UserAvatar from '../../components/user/UserAvatar'
@@ -34,6 +35,8 @@ function Tool({ label, icon, active, speaking, badge, danger, ...props }) {
 }
 
 export default function RoomCommunication({ room, busy, url, action, media, userId, onCopyInvite, onCameraToggle, cameraBusy, speakerTarget }) {
+  const {t:uiT} = useUiI18n()
+
   const sfu = Boolean(room.media?.enabled || room.camera_policy !== 'disabled')
   const voice = useRoomVoice(url, room.voice_open && !sfu)
   const [panel, setPanel] = useState(null)
@@ -99,31 +102,31 @@ export default function RoomCommunication({ room, busy, url, action, media, user
   const remoteTracks = joined && sfu ? media.remote.flatMap((participant) => participant.audio) : []
   return <div className="room-tools">
     {speakerTarget && createPortal(<div className="room-tools__speakers" aria-live="polite" aria-atomic="true">
-      {speakers.map((member) => <span key={member.id} className="room-tools__speaker"><Icon name="microphone" size={14} /><span>{member.id === userId ? 'You' : member.name}</span><span className="sr-only"> speaking</span></span>)}
+      {speakers.map((member) => <span key={member.id} className="room-tools__speaker"><Icon name="microphone" size={14} /><span>{member.id === userId ? uiT("You") : member.name}</span><span className="sr-only">{" " + uiT("speaking")}</span></span>)}
     </div>, speakerTarget)}
-    <div className="room-tools__bar" role="group" aria-label="Study room controls">
-      <Tool label={`People (${room.members.length}/${room.member_limit})`} icon="people" badge={room.members.length} active={panel === 'people'} aria-expanded={panel === 'people'} onClick={() => togglePanel('people')} />
+    <div className="room-tools__bar" role="group" aria-label={uiT("Study room controls")}>
+      <Tool label={uiT("People ({value1}/{value2})", {value1: room.members.length, value2: room.member_limit})} icon="people" badge={room.members.length} active={panel === 'people'} aria-expanded={panel === 'people'} onClick={() => togglePanel('people')} />
       <span className="room-tools__separator" />
-      <Tool label={lastMessage && lastMessage !== lastRead && panel !== 'chat' ? 'Open chat, new messages' : 'Open chat'} icon="chat" badge={lastMessage && lastMessage !== lastRead && panel !== 'chat' ? '•' : undefined} active={panel === 'chat'} aria-expanded={panel === 'chat'} onClick={() => togglePanel('chat')} />
-      <Tool label={blocked ? `${micLabel}; enable room audio` : micLabel} icon={joined && !muted ? 'microphone' : 'microphone-off'} active={joined && !muted} speaking={speakingIds.has(userId)} aria-pressed={joined && !muted} disabled={!room.voice_open || voice.connecting || (sfu && (media.working || ['connecting', 'reconnecting'].includes(media.connection)))} onClick={microphone} />
-      {sfu && room.camera_policy !== 'disabled' && <Tool label={media.localVideo ? 'Turn camera off' : 'Turn camera on'} icon={media.localVideo ? 'camera' : 'camera-off'} active={Boolean(media.localVideo)} aria-pressed={Boolean(media.localVideo)} disabled={cameraBusy || media.connection !== 'connected'} onClick={onCameraToggle} />}
+      <Tool label={lastMessage && lastMessage !== lastRead && panel !== 'chat' ? uiT("Open chat, new messages") : uiT("Open chat")} icon="chat" badge={lastMessage && lastMessage !== lastRead && panel !== 'chat' ? '•' : undefined} active={panel === 'chat'} aria-expanded={panel === 'chat'} onClick={() => togglePanel('chat')} />
+      <Tool label={blocked ? uiT("{value1}; enable room audio", {value1: micLabel}) : micLabel} icon={joined && !muted ? 'microphone' : 'microphone-off'} active={joined && !muted} speaking={speakingIds.has(userId)} aria-pressed={joined && !muted} disabled={!room.voice_open || voice.connecting || (sfu && (media.working || ['connecting', 'reconnecting'].includes(media.connection)))} onClick={microphone} />
+      {sfu && room.camera_policy !== 'disabled' && <Tool label={media.localVideo ? uiT("Turn camera off") : uiT("Turn camera on")} icon={media.localVideo ? 'camera' : 'camera-off'} active={Boolean(media.localVideo)} aria-pressed={Boolean(media.localVideo)} disabled={cameraBusy || media.connection !== 'connected'} onClick={onCameraToggle} />}
     </div>
-    {failure && <div className="room-tools__feedback"><p role="alert">{failure}</p>{sfu && room.media?.enabled && media.connection === 'disconnected' && <button type="button" className="room-tools__retry" onClick={media.reconnect}><Icon name="repeat" size={15} /> Retry connection</button>}</div>}
-    {sfu && ['connecting', 'reconnecting'].includes(media.connection) && <p role="status" className="room-tools__feedback">Connecting camera and voice… Your timer continues.</p>}
-    {!room.voice_open && <p className="room-tools__feedback">Microphones are disabled by the owner.</p>}
-    {joined && <span className="sr-only" role="status">{status}. Microphone {muted ? 'muted' : 'on'}.</span>}
-    {panel === 'people' && <SidePanel title={`People (${room.members.length}/${room.member_limit})`} onClose={closePanel}>
-      <button type="button" className="focus-room__secondary mt-4 inline-flex items-center gap-2" onClick={onCopyInvite}><Icon name="link" size={18} />Copy invite link</button>
-      <ul className="room-people" aria-label="Room participants">{room.members.map((member) => <li key={member.id} className={speakingIds.has(member.id) ? 'is-speaking' : ''}>
+    {failure && <div className="room-tools__feedback"><p role="alert">{failure}</p>{sfu && room.media?.enabled && media.connection === 'disconnected' && <button type="button" className="room-tools__retry" onClick={media.reconnect}><Icon name="repeat" size={15} />{" " + uiT("Retry connection")}</button>}</div>}
+    {sfu && ['connecting', 'reconnecting'].includes(media.connection) && <p role="status" className="room-tools__feedback">{uiT("Connecting camera and voice… Your timer continues.")}</p>}
+    {!room.voice_open && <p className="room-tools__feedback">{uiT("Microphones are disabled by the owner.")}</p>}
+    {joined && <span className="sr-only" role="status">{status}{uiT(". Microphone") + " "}{muted ? uiT("muted") : uiT("on")}.</span>}
+    {panel === 'people' && <SidePanel title={uiT("People ({value1}/{value2})", {value1: room.members.length, value2: room.member_limit})} onClose={closePanel}>
+      <button type="button" className="focus-room__secondary mt-4 inline-flex items-center gap-2" onClick={onCopyInvite}><Icon name="link" size={18} />{uiT("Copy invite link")}</button>
+      <ul className="room-people" aria-label={uiT("Room participants")}>{room.members.map((member) => <li key={member.id} className={speakingIds.has(member.id) ? 'is-speaking' : ''}>
         <UserAvatar user={member} className="room-people__avatar"/>
-        <span className="room-people__name">{member.name}{member.id === userId && <small> You</small>}{member.id === room.host_id && <small> · Host</small>}</span>
-        <span className="room-people__mic" aria-label={speakingIds.has(member.id) ? 'Speaking' : memberMicrophone(member) ? 'Microphone on' : 'Microphone muted'}><Icon name={memberMicrophone(member) ? 'microphone' : 'microphone-off'} size={18} /></span>
+        <span className="room-people__name">{member.name}{member.id === userId && <small>{" " + uiT("You")}</small>}{member.id === room.host_id && <small>{" " + uiT("· Host")}</small>}</span>
+        <span className="room-people__mic" aria-label={speakingIds.has(member.id) ? uiT("Speaking") : memberMicrophone(member) ? uiT("Microphone on") : uiT("Microphone muted")}><Icon name={memberMicrophone(member) ? 'microphone' : 'microphone-off'} size={18} /></span>
       </li>)}</ul>
     </SidePanel>}
-    {panel === 'chat' && <SidePanel title="Room chat" onClose={closePanel}>
+    {panel === 'chat' && <SidePanel title={uiT("Room chat")} onClose={closePanel}>
       <div className="room-chat">
-        <div ref={messageList} className="room-chat__messages" role="log" aria-label="Room messages" tabIndex={0}>
-          {!room.messages.length && <p className="text-sm text-muted">No messages yet.</p>}
+        <div ref={messageList} className="room-chat__messages" role="log" aria-label={uiT("Room messages")} tabIndex={0}>
+          {!room.messages.length && <p className="text-sm text-muted">{uiT("No messages yet.")}</p>}
           {room.messages.map((message) => <div className="room-chat__message" key={message.id}><strong>{message.name}</strong><p>{message.text}</p></div>)}
         </div>
         {room.chat_open ? <form className="room-chat__form" onSubmit={async (event) => {
@@ -131,7 +134,7 @@ export default function RoomCommunication({ room, busy, url, action, media, user
           if (!draft.trim() || busy) return
           const text = draft.trim()
           if (await action('messages', { text })) setDraft((current) => current.trim() === text ? '' : current)
-        }}><input aria-label="Room message" placeholder="Write a message" value={draft} maxLength={500} onChange={(event) => setDraft(event.target.value)} /><button type="submit" className="focus-room__primary" disabled={!draft.trim() || busy}>Send</button></form> : <p className="text-sm text-muted">The owner closed chat.</p>}
+        }}><input aria-label={uiT("Room message")} placeholder={uiT("Write a message")} value={draft} maxLength={500} onChange={(event) => setDraft(event.target.value)} /><button type="submit" className="focus-room__primary" disabled={!draft.trim() || busy}>{uiT("Send")}</button></form> : <p className="text-sm text-muted">{uiT("The owner closed chat.")}</p>}
       </div>
     </SidePanel>}
     {!sfu && voice.joined && <SpeakingMonitor stream={voice.stream} userId={userId} active={!voice.muted} meters={meters} onActivity={onActivity} />}

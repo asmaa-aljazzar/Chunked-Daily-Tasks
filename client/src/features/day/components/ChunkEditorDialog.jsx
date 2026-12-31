@@ -28,6 +28,8 @@ function ChunkCardTitle({ chunk, index }) {
 }
 
 export default function ChunkEditorDialog({ draftKey, structure, template, onClose, onCloseAll, onSave, isSaving, error }) {
+  const {t:uiT} = useI18n()
+
   const { t } = useI18n()
   const themeVariables=useThemeVariables()
   const creating = structure.id == null
@@ -125,16 +127,16 @@ export default function ChunkEditorDialog({ draftKey, structure, template, onClo
   if (editing) return <ChunkFormDialog draftKey={draftKey && draftKey + ':chunk:' + editing.key} key={editing.key} chunk={editing} chunks={chunks} onClose={() => setEditing(null)} onCommit={commit} onCloseAll={onCloseAll} />
   if (showSuggestions) return <ChunkSuggestionDialog structureId={structure.id} chunks={chunks} onApply={applySuggestions} onCloseAll={onCloseAll} onClose={() => setShowSuggestions(false)} />
   if (confirmReset) return <Modal dismissOnBackdrop={false} dismissOnEscape={false} title={t("Reset chunks?")} titleClassName="m-0 text-xl font-semibold" onBack={() => setConfirmReset(false)} onCloseAll={onCloseAll} onClose={() => setConfirmReset(false)} className="max-w-md">
-    <p className="mt-3 text-sm text-muted">Restore the default chunks and times for {template.name}. When you save, tasks in removed chunks will become unassigned.</p>
+    <p className="mt-3 text-sm text-muted">{uiT("Restore the default chunks and times for") + " "}{template.name}{uiT(". When you save, tasks in removed chunks will become unassigned.")}</p>
     <div className="mt-4 flex flex-wrap justify-end gap-2">
       <button type="button" onClick={() => setConfirmReset(false)} className="min-h-10 rounded-lg border border-soft px-3 text-xs">{t("Cancel")}</button>
       <button type="button" onClick={resetDraft} className="min-h-10 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-[var(--theme-on-primary)]">{t("Reset draft")}</button>
     </div>
   </Modal>
 
-  return <Modal dismissOnBackdrop={false} dismissOnEscape={false} title={creating ? 'New day rhythm' : 'Day chunks'} titleClassName="m-0 text-xl font-semibold" onBack={onClose} onCloseAll={onCloseAll} onClose={() => { if (!isSaving) onClose() }} className="max-w-xl">
+  return <Modal dismissOnBackdrop={false} dismissOnEscape={false} title={creating ? uiT("New day rhythm") : uiT("Day chunks")} titleClassName="m-0 text-xl font-semibold" onBack={onClose} onCloseAll={onCloseAll} onClose={() => { if (!isSaving) onClose() }} className="max-w-xl">
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-      <span className="min-w-0 text-xs text-muted">{!creating && `${structure.name} / `}{chunks.length} chunks</span>
+      <span className="min-w-0 text-xs text-muted">{!creating && `${structure.name} / `}{chunks.length}{" " + uiT("chunks")}</span>
       <div className="flex flex-wrap gap-2">{<button type="button" onClick={() => setShowSuggestions(true)} disabled={isSaving} className="min-h-10 rounded-lg border border-soft px-3 py-2 text-xs font-medium text-[var(--primary)] hover:bg-[var(--theme-tint)] disabled:opacity-50">{t("Suggest chunks")}</button>}<button type="button" onClick={addChunk} disabled={isSaving || chunks.length >= 30} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-[var(--theme-on-primary)] hover:bg-[var(--theme-ink)] disabled:opacity-50"><Icon name="plus" size={14} />{t("Add chunk")}</button></div>
     </div>
     {!creating && <p className="mt-3 text-[11px] text-muted">{t("Applies to every date. Removed chunks leave their tasks unassigned.")}</p>}
@@ -151,7 +153,7 @@ export default function ChunkEditorDialog({ draftKey, structure, template, onClo
             aria-pressed={colorDegree === degree} onClick={() => setColorDegree(degree)}
             className="rounded-full border border-soft px-3 py-1.5 text-xs aria-pressed:border-current aria-pressed:font-semibold"
             style={rhythmColor({ colorDegree: degree })}>
-            {degree === null ? 'Automatic' : degreeNames[degree]}
+            {degree === null ? uiT("Automatic") : degreeNames[degree]}
           </button>)}
         </div>
       </fieldset>}
@@ -161,12 +163,12 @@ export default function ChunkEditorDialog({ draftKey, structure, template, onClo
         {visibleChunks.map((chunk, localIndex) => {
           const index = offset + localIndex
           return <article key={chunk.key} data-chunk-drop={index} className={`min-w-0 rounded-xl border bg-[var(--theme-surface)] p-3 ${errors[index] ? 'border-[var(--theme-danger)]' : 'border-soft'} ${drag?.from === index ? 'opacity-40' : ''} ${drag?.over === index && drag.from !== index ? 'ring-2 ring-current' : ''}`}>
-            <button type="button" onClick={() => setEditing(chunk)} disabled={isSaving} aria-label={`Edit ${chunk.displayName ?? chunk.name}`} className="group flex w-full min-w-0 items-start gap-2 rounded-lg text-start disabled:opacity-50">
+            <button type="button" onClick={() => setEditing(chunk)} disabled={isSaving} aria-label={uiT("Edit {value1}", {value1: chunk.displayName ?? chunk.name})} className="group flex w-full min-w-0 items-start gap-2 rounded-lg text-start disabled:opacity-50">
               <ChunkCardTitle chunk={chunk} index={index} />
             </button>
             {errors[index] && <p role="alert" className="mt-2 text-[11px] text-[var(--theme-danger)]">{errors[index]}</p>}
             <div className="mt-3 flex items-center gap-1 border-t border-soft pt-2">
-              <button type="button" disabled={isSaving || chunks.length < 2} data-chunk-handle={chunk.key} aria-label={`Reorder ${chunk.displayName ?? chunk.name}`} aria-describedby="chunk-reorder-help"
+              <button type="button" disabled={isSaving || chunks.length < 2} data-chunk-handle={chunk.key} aria-label={uiT("Reorder {value1}", {value1: chunk.displayName ?? chunk.name})} aria-describedby="chunk-reorder-help"
                 className={`grid size-9 touch-none place-items-center rounded-lg text-base text-muted hover:bg-current/5 disabled:opacity-30 ${drag?.from === index ? 'cursor-grabbing!' : 'cursor-grab!'}`}
                 onPointerDown={(event) => {
                   if (!event.isPrimary || event.button !== 0) return
@@ -200,7 +202,7 @@ export default function ChunkEditorDialog({ draftKey, structure, template, onClo
                   event.preventDefault()
                   reorder(index, positions[event.key])
                 }}><span aria-hidden="true">⋮⋮</span></button>
-              <button type="button" onClick={() => remove(chunk.key)} disabled={isSaving || chunks.length === 1} className="ml-auto min-h-8 rounded-lg px-2 text-[11px] text-[var(--theme-danger)] hover:bg-[var(--theme-danger-tint)] disabled:opacity-30">{t("Remove")}</button>
+              <button type="button" onClick={() => remove(chunk.key)} disabled={isSaving || chunks.length === 1} className="ms-auto min-h-8 rounded-lg px-2 text-[11px] text-[var(--theme-danger)] hover:bg-[var(--theme-danger-tint)] disabled:opacity-30">{t("Remove")}</button>
             </div>
           </article>
         })}

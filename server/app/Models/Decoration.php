@@ -8,12 +8,13 @@ class Decoration extends Model
 {
     public const MOTIFS = ['stars','balloons','petals','snow','lanterns','sparkles','leaves','bats','fireworks','fire','water','summer','eid'];
     public const FRAMES = ['glow','garland','orbit','confetti'];
+    public const LANDING_SEASONS = ['winter','spring','summer','autumn','newyear','custom'];
 
-    protected $fillable = ['user_id', 'theme_id', 'name', 'motif', 'frame', 'primary_color', 'secondary_color', 'season', 'starts_on', 'ends_on', 'is_active','access_tier','price_minor'];
+    protected $fillable = ['user_id', 'theme_id', 'name', 'motif', 'frame', 'primary_color', 'secondary_color', 'season', 'starts_on', 'ends_on', 'is_active','access_tier','price_minor','show_on_landing'];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean','price_minor'=>'integer'];
+        return ['is_active' => 'boolean','price_minor'=>'integer','show_on_landing'=>'boolean'];
     }
 
     public static function canCustomize(User $user): bool

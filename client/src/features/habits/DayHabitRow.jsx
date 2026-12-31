@@ -6,7 +6,7 @@ import Icon from '../../components/ui/Icon'
 import HabitProgressDialog from './HabitProgressDialog'
 import HabitSymbol from './HabitSymbol'
 import { habitColors, habitProgress } from './habitTracking'
-import { saveHabit } from './habitsSlice'
+import { saveHabit } from '../../store/slices/habitsSlice.js'
 
 export default function DayHabitRow({ habit, date, editable, compact = false }) {
   const { t, language } = useI18n()

@@ -59,15 +59,50 @@ function paintTear(ctx,pose,n,elapsed,reduced) {
   })
 }
 
+// A small original, illustrated senko-hanabi accessory. Its grip is
+// mounted to the same body transform as the garments and never lags a frame.
+// Only the decorative glowing tip and wispy sparks animate.
+export function paintNewYearSparkler(ctx,body,n,elapsed,reduced,color) {
+  withPose(ctx,body,()=>{
+    ctx.scale(n/100,n/100)
+    const grip={x:36.5,y:22},tip={x:42.2,y:35}
+    ctx.lineCap='round';ctx.lineJoin='round'
+    ctx.beginPath();ctx.moveTo(grip.x-2.5,grip.y-8);ctx.quadraticCurveTo(grip.x+5,grip.y+8,tip.x,tip.y)
+    ctx.strokeStyle='#965439';ctx.lineWidth=1.7;ctx.stroke()
+    ctx.beginPath();ctx.moveTo(grip.x-1.8,grip.y-7.2);ctx.quadraticCurveTo(grip.x+5,grip.y+7,tip.x-0.4,tip.y-1)
+    ctx.strokeStyle='#e9c08a';ctx.lineWidth=.65;ctx.stroke()
+    // Sprout's tiny colored paw wraps across the handle.
+    ctx.beginPath();ctx.ellipse(grip.x-1,grip.y,3.2,2.8,-.38,0,Math.PI*2)
+    ctx.fillStyle=color;ctx.strokeStyle='#65543a';ctx.lineWidth=.8;ctx.fill();ctx.stroke()
+    ctx.beginPath();ctx.moveTo(grip.x-2.6,grip.y+.6);ctx.quadraticCurveTo(grip.x-1,grip.y+1.3,grip.x+.4,grip.y-.2);ctx.strokeStyle='#fff4cd';ctx.globalAlpha=.5;ctx.lineWidth=.65;ctx.stroke();ctx.globalAlpha=1
+    const glow=ctx.createRadialGradient(tip.x,tip.y,0,tip.x,tip.y,6.4)
+    glow.addColorStop(0,'#ffe8b480');glow.addColorStop(.36,'#ffbf6030');glow.addColorStop(1,'#ffb45d00')
+    ctx.fillStyle=glow;ctx.beginPath();ctx.arc(tip.x,tip.y,6.4,0,Math.PI*2);ctx.fill()
+    ctx.fillStyle='#ffe4a5';ctx.beginPath();ctx.ellipse(tip.x,tip.y,1.45,1.3,0,0,Math.PI*2);ctx.fill()
+    for(let i=0;i<10;i++){
+      const phase=reduced?.36:((elapsed*.45+i*.173)%1)
+      const angle=-Math.PI*.95+i*Math.PI*1.87/9
+      const length=2.8+phase*(4.5+(i%3)*1.15)
+      const sx=tip.x+Math.cos(angle)*length,sy=tip.y+Math.sin(angle)*length+phase*phase*5
+      // Spark paths fade out before looping; a static pose honors reduced motion.
+      ctx.globalAlpha=reduced?.78:Math.sin(Math.PI*phase)*.9
+      ctx.strokeStyle=i%3===0?'#fff7d8':'#ffca75';ctx.lineWidth=i%3===0?.9:.65
+      ctx.beginPath();ctx.moveTo(sx-Math.cos(angle)*3.4,sy-Math.sin(angle)*3.4);ctx.lineTo(sx,sy);ctx.stroke()
+      if(i%3===0){ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+Math.cos(angle+.76)*1.8,sy+Math.sin(angle+.76)*1.8);ctx.stroke()}
+    }
+    ctx.globalAlpha=1
+  })
+}
+
 export function createSproutScenePainter(display,raw,getAssets,getMood) {
   const n=raw.width
   const tinted=document.createElement('canvas');tinted.width=tinted.height=n
   const tint=tinted.getContext('2d'),target=display.getContext('2d')
-  let color='#3f6e5d',frames=0,lastMood=null,moodElapsed=0
+  let color='#3f6e5d',frames=0,lastMood=null,moodElapsed=0,sparkElapsed=0
   return function paint(step,reduced=false,nativePose) {
     const mood=getMood()
     if(mood!==lastMood){lastMood=mood;moodElapsed=0}
-    if(!reduced)moodElapsed+=step
+    if(!reduced){moodElapsed+=step;sparkElapsed+=step}
     if(frames++%12===0)color=getComputedStyle(display).getPropertyValue('--primary').trim()||'#3f6e5d'
     const pose=resolveSproutPose(nativePose,n)
     // Luminance-preserving tint, then draw complete synchronized scene.
@@ -100,6 +135,7 @@ export function createSproutScenePainter(display,raw,getAssets,getMood) {
       const anchor=garmentAnchors[slot]
       withPose(target,anchor.pose,()=>target.drawImage(asset,-n*anchor.x,-n*anchor.y,n,n))
     }
+    if(getAssets()?.handheld==='sparkler')paintNewYearSparkler(target,pose.body,n,sparkElapsed,reduced,color)
     if(mood==='sad')paintTear(target,pose,n,moodElapsed,reduced)
     target.restore()
   }

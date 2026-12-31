@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useI18n } from '../locale/useI18n'
-import { fetchDay } from '../day/daySlice'
+import { fetchDay } from '../../store/slices/daySlice.js'
 import { chunkLabel } from '../day/dayLabels'
 import useCurrentChunk from '../day/hooks/useCurrentChunk'
 import { remainingChunkSeconds, upcomingRoomChunk } from './roomChunk'

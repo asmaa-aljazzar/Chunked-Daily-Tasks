@@ -19,7 +19,6 @@
 .motion-scene[data-quiet=true]{opacity:.84}
 @media(prefers-reduced-motion:reduce){.motion-scene__confetti{display:none}}
 
-.profile-cover--nature video{display:block;width:100%;height:100%;object-fit:cover}.profile-cover--nature{background:#172a26}.profile-cover--nature[data-motif=fire]{background:#221b19}.profile-cover--nature[data-motif=water]{background:#1a6265}
 
 .motion-scene__fireworks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.92}.motion-scene[data-quiet=true] .motion-scene__fireworks{opacity:.6}
 
@@ -27,3 +26,35 @@
 .motion-scene__flame{opacity:.7;mask-image:linear-gradient(to top,#000c 0%,#000 24%,#0008 58%,transparent 100%)}
 .motion-scene[data-motion=subtle] .motion-scene__flame,.motion-scene[data-motion=subtle] .motion-scene__water{opacity:.33}
 .motion-scene[data-quiet=true] .motion-scene__water,.motion-scene[data-quiet=true] .motion-scene__flame{opacity:.29}
+/* Nature effects stay at the floor of the workspace; the cover uses the same
+   softly layered art at a larger scale. Colors remain muted by design. */
+.motion-scene[data-effect=water]{--nature-tone:color-mix(in srgb, #73afb9 75%,var(--nature-selected,var(--theme-accent,#c5e0db)))}
+.motion-scene[data-effect=fire]{--nature-tone:color-mix(in srgb,#dc946c 82%,var(--nature-selected,var(--theme-accent,#f6c797)))}
+.motion-scene .nature-accent{position:absolute;inset:auto 0 0;width:100%;height:clamp(75px,17vh,190px);display:block;pointer-events:none;opacity:.62;mask-image:linear-gradient(to top,#000 0%,#000 28%,#0008 70%,transparent 100%)}
+.motion-scene[data-effect=fire] .nature-accent{height:clamp(115px,23vh,230px);opacity:.66}
+.motion-scene .motion-scene__flame{height:clamp(70px,14vh,155px);opacity:.50;object-fit:fill;mask-image:linear-gradient(to top,#0009,#000 20%,#0009 65%,transparent 100%);filter:saturate(.73)}
+.motion-scene .motion-scene__water{height:clamp(70px,15vh,170px);opacity:.26;object-fit:cover;mix-blend-mode:soft-light;mask-image:linear-gradient(to top,#000 0%,#000a 45%,transparent 100%);filter:saturate(.72)}
+.motion-scene[data-motion=subtle] .nature-accent{opacity:.42}
+.motion-scene[data-motion=subtle] .motion-scene__water,.motion-scene[data-motion=subtle] .motion-scene__flame{opacity:.26}
+.motion-scene[data-quiet=true] .nature-accent{height:clamp(52px,12vh,120px);opacity:.36}
+.motion-scene[data-quiet=true] .motion-scene__water,.motion-scene[data-quiet=true] .motion-scene__flame{height:clamp(50px,10vh,105px);opacity:.23}
+.nature-accent__wave{animation:nature-current 22s ease-in-out infinite;transform-box:fill-box}
+.nature-accent__wave--near{animation-duration:29s;animation-direction:reverse;animation-delay:-8s}
+.nature-accent__glints{animation:nature-glints 16s ease-in-out infinite}
+.nature-accent__flame{animation:nature-flame-sway 8s ease-in-out infinite;transform-origin:center bottom;transform-box:fill-box}
+.nature-accent__ember{animation:nature-ember-rise 13s ease-in-out infinite}
+@keyframes nature-current{0%,100%{transform:translateX(-14px)}50%{transform:translateX(24px)}}
+@keyframes nature-glints{0%,100%{opacity:.23;transform:translateX(-10px)}50%{opacity:.48;transform:translateX(15px)}}
+@keyframes nature-flame-sway{0%,100%{transform:skewX(-4deg)}50%{transform:skewX(6deg)}}
+@keyframes nature-ember-rise{0%{transform:translate(0,14px);opacity:0}24%{opacity:.6}76%{opacity:.4}100%{transform:translate(8px,-34px);opacity:0}}
+.profile-cover--nature[data-motif=water]{background:linear-gradient(158deg,#c2e3df,#5f9eac 55%,#397486)}
+.profile-cover--nature[data-motif=fire]{background:radial-gradient(ellipse at 30% 90%,#b26c4e,#704b42 45%,#3c333c 82%)}
+.motion-scene[data-cover=true] .nature-accent{height:100%;opacity:.86;mask-image:none}
+.motion-scene[data-cover=true] .motion-scene__water{height:70%;opacity:.4;mask-image:linear-gradient(to top,#000 0%,#000c 50%,transparent 100%)}
+.motion-scene[data-cover=true] .motion-scene__flame{height:72%;opacity:.68;object-fit:fill}
+.motion-scene[data-cover=true] .nature-accent--fire{opacity:.82}
+.motion-scene[data-motion=off] .nature-accent :is(g,path,circle){animation:none!important}
+@media(prefers-reduced-motion:reduce){.nature-accent :is(g,path,circle){animation:none!important}}
+@media(max-width:640px){.motion-scene:not([data-cover=true]) .nature-accent{height:clamp(55px,12vh,107px)}}
+
+.motion-scene .motion-scene__flame[data-ready=false]{opacity:0}

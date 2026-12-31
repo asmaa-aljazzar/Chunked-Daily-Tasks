@@ -56,6 +56,8 @@ function ReviewDates({ groups, onOpen, busy, overdueReview, asPage }) {
 }
 
 function ReviewList({ tasks, selecting, selectedIds, onSelect, onOpen, busy }) {
+  const {t:uiT} = useI18n()
+
   const { t } = useI18n()
 
   const { items, controls } = usePagination(tasks, 6)
@@ -89,7 +91,7 @@ function ReviewList({ tasks, selecting, selectedIds, onSelect, onOpen, busy }) {
           </div>
           {hasDetails && <div id={detailsId} hidden={!expanded} className="mx-3 border-t border-soft py-2.5 text-xs text-muted">
             {task.description && <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{task.description}</p>}
-            {task.goalTitle && <p className="m-0 mt-1">Goal: {task.goalTitle}</p>}
+            {task.goalTitle && <p className="m-0 mt-1">{uiT("Goal:") + " "}{task.goalTitle}</p>}
             {task.priority === 'high' && <p className="m-0 mt-1">{t("Important")}</p>}
           </div>}
         </li>
@@ -143,6 +145,8 @@ export default function DayTaskReviewDialog({
   title, tasks, chunks, currentChunk, today, onClose, onApply, saving, error, placementProvider = suggestPlacement,
   overdueReview = false, asPage = false, initialDate, onDateChange,
 }) {
+  const {t:uiT} = useI18n()
+
   const { t, language } = useI18n()
   const shortDate = new Intl.DateTimeFormat(language === 'ar' ? 'ar-JO-u-ca-gregory' : undefined, { dateStyle: 'medium' })
   const [selecting, setSelecting] = useState(false)
@@ -179,8 +183,8 @@ export default function DayTaskReviewDialog({
   const heading = t(preview ? 'Placement preview' : choosingDestination ? 'Move to today' : actionTasks ? (activeTask ? 'Task actions' : 'Actions for {count} selected') : showingDate ? 'Tasks' : title, { count: selected.length })
   const actionDate = activeTask?.plannedDate ?? (showingDate && actionTasks?.every((task) => task.plannedDate === openDate) ? openDate : null)
   const dateAside = showingDate && !preview && !actionTasks && (
-    openDate ? <time dateTime={openDate} className="ml-auto text-end text-xs text-muted">{shortDate.format(new Date(`${openDate}T12:00:00`))}</time>
-      : <span className="ml-auto text-end text-xs text-muted">{t("Unscheduled")}</span>
+    openDate ? <time dateTime={openDate} className="ms-auto text-end text-xs text-muted">{shortDate.format(new Date(`${openDate}T12:00:00`))}</time>
+      : <span className="ms-auto text-end text-xs text-muted">{t("Unscheduled")}</span>
   )
 
   useEffect(() => {
@@ -210,7 +214,7 @@ export default function DayTaskReviewDialog({
       }
     }))
     if (saved) {
-      if (action === 'done') toast.success(actionTasks.length === 1 ? 'Task marked as done.' : `${actionTasks.length} tasks marked as done.`)
+      if (action === 'done') toast.success(actionTasks.length === 1 ? t('Task marked as done.') : t('{count} tasks marked as done.',{count:actionTasks.length}))
       setTaskId(null)
       setShowBulkActions(false)
       setSelectedIds([])
@@ -250,7 +254,7 @@ export default function DayTaskReviewDialog({
   const suggestButton = <button type="button" className={primaryButton}
     disabled={busy || (!actionTasks && selecting && !selected.length)}
     onClick={() => getSuggestions(actionTasks ?? (selected.length ? selected : visibleTasks))}>
-    {suggestionStatus === 'failed' ? 'Retry suggestions' : 'Suggest placement'}
+    {suggestionStatus === 'failed' ? uiT("Retry suggestions") : uiT("Suggest placement")}
   </button>
   const suggestionFeedback = <>
     {suggestionStatus === 'loading' && <p role="status" className="mt-3 text-sm">{t("Getting AI placement suggestions…")}</p>}
@@ -272,13 +276,13 @@ export default function DayTaskReviewDialog({
       </> : choosingDestination ? <>
         <label className="mt-4 block text-xs font-semibold">{t("Today's chunk")}<Select className="mt-2" value={destinationChunk} disabled={saving} onChange={(event) => setDestinationChunk(event.target.value)}>
             <option value="">{t("Unassigned")}</option>
-            {chunks.map((chunk) => <option key={chunk.id} value={String(chunk.id)}>{chunk.displayName ?? chunk.name}{chunk.id === currentChunk?.id ? ' (current)' : ''}</option>)}
+            {chunks.map((chunk) => <option key={chunk.id} value={String(chunk.id)}>{chunk.displayName ?? chunk.name}{chunk.id === currentChunk?.id ? " " + uiT("(current)") : ''}</option>)}
           </Select>
         </label>
         <div className="mt-4 flex flex-wrap justify-between gap-2">
           <button type="button" className={button} disabled={saving} onClick={() => setDestinationChunk(null)}>{t("Back to actions")}</button>
           <button type="button" className={primaryButton} disabled={saving} onClick={() => applyAction('today', true)}>
-            {actionTasks.length === 1 ? 'Move task' : `Move ${actionTasks.length} tasks`}
+            {actionTasks.length === 1 ? uiT("Move task") : uiT("Move {value1} tasks", {value1: actionTasks.length})}
           </button>
         </div>
       </> : actionTasks ? <>
@@ -288,7 +292,7 @@ export default function DayTaskReviewDialog({
         </div>
         {suggestionFeedback}
         {confirmingDelete && <div role="alertdialog" aria-label={t("Confirm task deletion")} className="mt-3 rounded-xl border border-[var(--theme-danger-border)] bg-[var(--theme-danger-tint)] p-4">
-          <p className="m-0 text-sm text-[var(--theme-danger)]">Delete {actionTasks.length === 1 ? 'this task' : `these ${actionTasks.length} tasks`}? You can undo this for 30 seconds.</p>
+          <p className="m-0 text-sm text-[var(--theme-danger)]">{uiT("Delete") + " "}{actionTasks.length === 1 ? uiT("this task") : uiT("these {value1} tasks", {value1: actionTasks.length})}{uiT("? You can undo this for 30 seconds.")}</p>
           <div className="mt-3 flex justify-end gap-2">
             <button type="button" className={button} disabled={busy} onClick={() => setConfirmingDelete(false)}>{t("Cancel")}</button>
             <button type="button" className={`${buttonBase} border-[var(--theme-danger)] bg-[var(--theme-danger)] text-[var(--theme-surface)]`} disabled={busy} onClick={() => applyAction('delete', true)}>{t("Delete")}</button>
@@ -316,7 +320,7 @@ export default function DayTaskReviewDialog({
                   const checked = event.target.checked
                   setSelectedIds((ids) => checked ? [...new Set([...ids, ...visibleIds])] : ids.filter((id) => !visibleIds.has(id)))
                 }} />
-                {showingDate ? 'Select this date' : 'Select all'}
+                {showingDate ? uiT("Select this date") : uiT("Select all")}
               </label>
               <button type="button" className={button} disabled={busy || !selected.length} onClick={() => setShowBulkActions(true)}>{t('Actions')}{selected.length > 0 ? t(' ({count})', { count: selected.length }) : ''}</button>
               <button type="button" className={button} disabled={busy} onClick={() => { setSelecting(false); setSelectedIds([]) }}>{t("Cancel selection")}</button>

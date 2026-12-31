@@ -15,6 +15,8 @@ import GoalSelect from '../../goals/GoalSelect'
 import TaskStepCheckbox from './TaskStepCheckbox'
 
 export default function TaskDialog({ draftKey, chunks, date, task, initialChunkId, initialGoalId, onClose, onKeepDraft, onSave, isSaving = false, error }) {
+  const {t:uiT} = useI18n()
+
   const { t, direction } = useI18n()
   const formId = useId()
   const suggestionId = useId()
@@ -86,7 +88,7 @@ export default function TaskDialog({ draftKey, chunks, date, task, initialChunkI
   }
 
   return (
-    <><Modal eyebrow={t("A small step")} title={task ? 'Edit task' : 'Add a task'} mascot={<SproutMascot gaze={watching ? -1 : 0} />} onClose={requestClose}
+    <><Modal eyebrow={t("A small step")} title={task ? uiT("Edit task") : uiT("Add a task")} mascot={<SproutMascot gaze={watching ? -1 : 0} />} onClose={requestClose}
       className={showAi ? 'h-[min(780px,calc(100dvh-2rem))] max-w-6xl' : 'max-w-3xl'}
       contentClassName={showAi ? 'flex flex-col overflow-hidden!' : ''}
       titleAside={<div className="flex flex-wrap items-center justify-end gap-2">
@@ -122,7 +124,7 @@ export default function TaskDialog({ draftKey, chunks, date, task, initialChunkI
           <TextField
           label={t("Task")}
           name="title"
-          autoFocus
+          data-modal-autofocus
           required
           maxLength={TASK_TITLE_MAX_LENGTH}
           value={title}
@@ -152,11 +154,11 @@ export default function TaskDialog({ draftKey, chunks, date, task, initialChunkI
             <h3 className="m-0 text-xs font-semibold text-[var(--theme-text)]">{t("Break this into steps")}<span className="font-normal text-muted">{t("(optional)")}</span></h3>
             <div className="max-h-52 space-y-2 overflow-y-auto pe-1 empty:hidden [&:not(:empty)]:mt-3">
               {checklistItems.map((item, index) => <div key={item.id ?? `new-${index}`} data-reorder-row="" className="flex items-center gap-2" onDragOver={(event) => { if (draggedStep.current !== null) event.preventDefault() }} onDrop={(event) => { event.preventDefault(); moveStep(draggedStep.current, index); draggedStep.current = null }}>
-                <button type="button" draggable disabled={isSaving} aria-label={`Move step ${index + 1}; use arrow keys or drag`} className="shrink-0 cursor-grab text-muted" onDragStart={(event) => { draggedStep.current = index; event.dataTransfer.setData('text/plain', `step:${index}`); event.dataTransfer.setDragImage(event.currentTarget.parentElement, 12, 12) }} onDragEnd={() => { draggedStep.current = null }} onKeyDown={(event) => { if (['ArrowUp', 'ArrowDown'].includes(event.key)) { event.preventDefault(); moveStep(index, index + (event.key === 'ArrowUp' ? -1 : 1)) } }}><Icon name="move" size={14} /></button>
-                <TaskStepCheckbox checked={Boolean(item.completedAt ?? item.completed)} onChange={(event) => setChecklistItems((items) => items.map((current, currentIndex) => currentIndex === index ? { ...current, completedAt: event.target.checked ? new Date().toISOString() : null, completed: event.target.checked } : current))} aria-label={`Mark ${item.title} complete`} />
+                <button type="button" draggable disabled={isSaving} aria-label={uiT("Move step {value1}; use arrow keys or drag", {value1: index + 1})} className="shrink-0 cursor-grab text-muted" onDragStart={(event) => { draggedStep.current = index; event.dataTransfer.setData('text/plain', `step:${index}`); event.dataTransfer.setDragImage(event.currentTarget.parentElement, 12, 12) }} onDragEnd={() => { draggedStep.current = null }} onKeyDown={(event) => { if (['ArrowUp', 'ArrowDown'].includes(event.key)) { event.preventDefault(); moveStep(index, index + (event.key === 'ArrowUp' ? -1 : 1)) } }}><Icon name="move" size={14} /></button>
+                <TaskStepCheckbox checked={Boolean(item.completedAt ?? item.completed)} onChange={(event) => setChecklistItems((items) => items.map((current, currentIndex) => currentIndex === index ? { ...current, completedAt: event.target.checked ? new Date().toISOString() : null, completed: event.target.checked } : current))} aria-label={uiT("Mark {value1} complete", {value1: item.title})} />
                 <input value={item.title} maxLength={120} onChange={(event) => setChecklistItems((items) => items.map((current, currentIndex) => currentIndex === index ? { ...current, title: event.target.value } : current))}
-                  className="min-w-0 flex-1 rounded-lg border border-soft bg-[var(--theme-surface)] px-2.5 py-2 text-xs outline-none focus:border-[var(--theme-control-border)]" aria-label={`Step ${index + 1}`} />
-                <button type="button" onClick={() => setChecklistItems((items) => items.filter((_, currentIndex) => currentIndex !== index))} aria-label={`Remove step ${item.title}`} className="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-[var(--theme-tint)]"><Icon name="trash" size={14} /></button>
+                  className="min-w-0 flex-1 rounded-lg border border-soft bg-[var(--theme-surface)] px-2.5 py-2 text-xs outline-none focus:border-[var(--theme-control-border)]" aria-label={uiT("Step {value1}", {value1: index + 1})} />
+                <button type="button" onClick={() => setChecklistItems((items) => items.filter((_, currentIndex) => currentIndex !== index))} aria-label={uiT("Remove step {value1}", {value1: item.title})} className="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-[var(--theme-tint)]"><Icon name="trash" size={14} /></button>
               </div>)}
             </div>
             <div className="mt-3 flex gap-2">

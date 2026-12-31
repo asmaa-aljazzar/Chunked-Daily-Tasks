@@ -1,3 +1,4 @@
+import { useI18n as useUiI18n } from '../locale/useI18n'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useSelector } from 'react-redux'
@@ -22,6 +23,8 @@ function rememberEnergy(key, { date, energy, timezone }) {
 }
 
 export default function HabitCoachingDialog({ onClose, onSave, onEnergyChange, onFreeze, embedded = false, energyAction }) {
+  const {t:uiT} = useUiI18n()
+
   const userId = useSelector((state) => state.auth.user?.id)
   const cacheKey = `chunked:energy:${userId}`
   const [checkIn, setCheckIn] = useState(null)
@@ -101,15 +104,15 @@ export default function HabitCoachingDialog({ onClose, onSave, onEnergyChange, o
 
   const feedback = <>
     {tip && <p role="status" className="rounded-lg bg-[var(--theme-tint)] p-3 text-sm">{tip}</p>}
-    {energyPending ? <p role="status" className="text-xs text-muted">Saving energy…</p>
-      : saved && <p role="status" className="text-sm text-muted">Check-in saved.</p>}
-    {error && <p role="alert" className="text-xs text-[var(--theme-danger)]">{error}{(energyFailed || !checkIn) && <button type="button" className="ml-2 underline"
-      onClick={() => { if (energyFailed) chooseEnergy(energy); else { setError(null); retry((value) => value + 1) } }}>Retry</button>}</p>}
+    {energyPending ? <p role="status" className="text-xs text-muted">{uiT("Saving energy…")}</p>
+      : saved && <p role="status" className="text-sm text-muted">{uiT("Check-in saved.")}</p>}
+    {error && <p role="alert" className="text-xs text-[var(--theme-danger)]">{error}{(energyFailed || !checkIn) && <button type="button" className="ms-2 underline"
+      onClick={() => { if (energyFailed) chooseEnergy(energy); else { setError(null); retry((value) => value + 1) } }}>{uiT("Retry")}</button>}</p>}
   </>
 
   if (embedded) return <section aria-labelledby="reflection-energy" className="reflection-energy">
-      <h2 id="reflection-energy" className="m-0 text-sm font-semibold">Energy today</h2>
-      <div role="group" aria-label="Energy today" className="reflection-energy-options">
+      <h2 id="reflection-energy" className="m-0 text-sm font-semibold">{uiT("Energy today")}</h2>
+      <div role="group" aria-label={uiT("Energy today")} className="reflection-energy-options">
         {[['low', 'Low'], ['steady', 'Steady'], ['high', 'High']].map(([value, label]) => <button
           key={value} type="button" aria-pressed={energy === value} disabled={Boolean(busy)}
           onClick={() => chooseEnergy(energy === value ? '' : value)}
@@ -121,28 +124,25 @@ export default function HabitCoachingDialog({ onClose, onSave, onEnergyChange, o
       <div className="reflection-energy-feedback">{feedback}</div>
     </section>
 
-  return <Modal title="Habit check-in" titleClassName="m-0 text-xl font-semibold" className="max-w-md" onClose={() => { if (!busy) onClose() }}>
+  return <Modal title={uiT("Habit check-in")} titleClassName="m-0 text-xl font-semibold" className="max-w-md" onClose={() => { if (!busy) onClose() }}>
     <form onSubmit={submit} className="mt-4 space-y-3">
-      <label className="block text-xs font-semibold">Energy today
-        <Select aria-label="Energy today" value={energy} onChange={(event) => chooseEnergy(event.target.value)}
+      <label className="block text-xs font-semibold">{uiT("Energy today")}<Select aria-label={uiT("Energy today")} value={energy} onChange={(event) => chooseEnergy(event.target.value)}
           className="mt-2 min-h-10 w-full text-sm" disabled={Boolean(busy)}>
-          <option value="">Choose energy (optional)</option><option value="low">Low</option>
-          <option value="steady">Steady</option><option value="high">High</option>
+          <option value="">{uiT("Choose energy (optional)")}</option><option value="low">{uiT("Low")}</option>
+          <option value="steady">{uiT("Steady")}</option><option value="high">{uiT("High")}</option>
         </Select>
       </label>
-      <Link to="/reflections" className="text-sm font-semibold text-[var(--theme-ink)] underline">Open Reflections</Link>
+      <Link to="/reflections" className="text-sm font-semibold text-[var(--theme-ink)] underline">{uiT("Open Reflections")}</Link>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="m-0 text-xs text-muted">Low energy lets you use an available freeze.</p>
-        {energy === 'low' && onFreeze && <button type="button" onClick={onFreeze} className="rounded-lg border border-soft bg-[var(--theme-tint)] px-2 py-1 text-xs font-semibold">
-          ❄ Freeze today
-        </button>}
+        <p className="m-0 text-xs text-muted">{uiT("Low energy lets you use an available freeze.")}</p>
+        {energy === 'low' && onFreeze && <button type="button" onClick={onFreeze} className="rounded-lg border border-soft bg-[var(--theme-tint)] px-2 py-1 text-xs font-semibold">{uiT("❄ Freeze today")}</button>}
       </div>
       {feedback}
       <div className="flex flex-wrap justify-end gap-2">
 
         <button type="submit" value="ask" disabled={Boolean(busy)}
           className="min-h-9 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-[var(--theme-on-primary)] disabled:opacity-50">
-          {busy === 'asking' ? 'Getting advice…' : 'Ask AI'}
+          {busy === 'asking' ? uiT("Getting advice…") : uiT("Ask AI")}
         </button>
       </div>
     </form>

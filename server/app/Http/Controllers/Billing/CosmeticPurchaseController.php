@@ -38,7 +38,7 @@ final class CosmeticPurchaseController extends Controller
             if ($existing) abort(409,'Start a fresh checkout.');
             $front=rtrim(config('app.frontend_url'),'/');
             $key=$input['item_key'];
-            $returnPath=match($kind){'decoration'=>'/profile?cosmetic_checkout=','theme'=>'/settings?cosmetic_checkout=',default=>'/pet-settings?sprout_checkout='};
+            $returnPath=match($kind){'decoration'=>'/profile?cosmetic_checkout=','theme'=>!empty($item['special'])?'/settings/special?cosmetic_checkout=':'/settings?cosmetic_checkout=',default=>'/pet-settings?sprout_checkout='};
             $hash=$kind==='decoration'?'#decorations':'';
             try { $session=$stripe->checkout([
                 'mode'=>'payment',

@@ -4,6 +4,9 @@ import Logo from '../../components/ui/Logo'
 import SproutMascot from '../../components/user/SproutMascot'
 import { phaseDuration, dayDuration, skyPoseAt, blendSky } from './landingSky.js'
 import './landingDesk.css'
+import api from '../../api'
+import { normalizeLandingDecoration, landingScreenPaletteVariables, landingScreenMode } from './landingDecoration.js'
+import LandingSeasonalArt from './LandingSeasonalArt'
 
 const phases = [
   { name: 'Morning', time: '08:00', icon: 'coffee', message: 'A quiet beginning' },
@@ -21,8 +24,11 @@ const phaseTasks = [
 export default function LandingDesk({ t, language }) {
   const id = useId()
   const [phaseIndex, setPhaseIndex] = useState(0)
+  const [lampMuted, setLampMuted] = useState(false)
   const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [visible, setVisible] = useState(true)
+  const [landingDecoration,setLandingDecoration]=useState(null)
+  const [landingPalette,setLandingPalette]=useState({})
   const [checkedByPhase, setCheckedByPhase] = useState(() => phases.map(() => [false, false, false]))
   const stage = useRef(null)
   const sun = useRef(null)
@@ -31,9 +37,10 @@ export default function LandingDesk({ t, language }) {
   const lidScreen = useRef(null)
   const lidCover = useRef(null)
   const phaseProgress = useRef(null)
-  const time = useRef(playing ? 0 : phaseDuration / 2)
+  const [initialTime] = useState(() => playing ? 0 : phaseDuration / 2)
+  const time = useRef(initialTime)
   const phaseRef = useRef(0)
-  const displayedSky = useRef(skyPoseAt(time.current))
+  const displayedSky = useRef(skyPoseAt(initialTime))
   const manual = useRef(null)
   const [selection, setSelection] = useState(0)
   const phase = phases[phaseIndex]
@@ -41,6 +48,29 @@ export default function LandingDesk({ t, language }) {
   const checked = checkedByPhase[phaseIndex]
   const completed = checked.filter(Boolean).length
   const paint = name => 'url(#' + id + name + ')'
+  useEffect(() => {
+    let request
+    let disposed=false
+    async function refresh() {
+      if(disposed||document.hidden)return
+      request?.abort()
+      request=new AbortController()
+      const signal=request.signal
+      try {
+        const {data}=await api.get('/api/public/landing-decoration',{signal})
+        if(!disposed&&!signal.aborted){
+          const effect=normalizeLandingDecoration(data.decoration)
+          setLandingDecoration(effect)
+          setLandingPalette(effect?landingScreenPaletteVariables(data.palette):{})
+        }
+      } catch { if(!disposed&&!signal.aborted){setLandingDecoration(null);setLandingPalette({})} }
+    }
+    refresh()
+    const timer=window.setInterval(refresh,300000)
+    window.addEventListener('focus',refresh)
+    document.addEventListener('visibilitychange',refresh)
+    return()=>{disposed=true;request?.abort();window.clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)}
+  },[])
   useEffect(() => {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const change = event => { if (event.matches) setPlaying(false) }
@@ -91,6 +121,7 @@ export default function LandingDesk({ t, language }) {
         if (next !== phaseRef.current) {
           phaseRef.current = next
           setPhaseIndex(next)
+          if (next < 2) setLampMuted(false)
         }
       }
       const target = skyPoseAt(time.current)
@@ -113,11 +144,14 @@ export default function LandingDesk({ t, language }) {
     time.current = index * phaseDuration + (playing ? 0 : phaseDuration * .5)
     phaseRef.current = index
     setPhaseIndex(index)
+    if (index < 2) setLampMuted(false)
     setSelection(value => value + 1)
   }
+  const lampAvailable = phaseIndex >= 2
+  const toggleLamp = () => { if (lampAvailable) setLampMuted(value => !value) }
   const toggleTask = index => setCheckedByPhase(values => values.map((group,p) => p === phaseIndex ? group.map((value,i) => i === index ? !value : value) : group))
 
-  return <figure ref={stage} className="landing-desk" data-phase={phase.name.toLowerCase()} data-playing={playing && visible} style={{ "--desk-phase-duration": phaseDuration + "ms", "--desk-tab-index": phaseIndex }}>
+  return <figure ref={stage} className="landing-desk" data-phase={phase.name.toLowerCase()} data-lamp-muted={lampMuted || undefined} data-playing={playing && visible} style={{ "--desk-phase-duration": phaseDuration + "ms", "--desk-tab-index": phaseIndex }}>
     <div className="desk-picture">
       <div className="desk-caption"><span className="desk-caption-dot"/><span>{t(phase.message)}</span><bdi className="desk-time">{phase.time}</bdi></div>
       <svg className="desk-art" viewBox="0 0 760 510" xmlns="http://www.w3.org/2000/svg" aria-label={t('A day in Chunked')}>
@@ -148,6 +182,7 @@ export default function LandingDesk({ t, language }) {
             <path className="desk-hills-near" d="M90 269Q172 209 248 251T408 235Q462 218 530 256V310H90Z"/>
             <path className="desk-ground" d="M90 280Q175 250 276 278T534 267V310H90Z"/>
             <g className="desk-trees" strokeLinecap="round" strokeWidth="3" fill="none"><path d="M144 275v-38m-13 20 13-18 13 18m-17 3 4-8 6 8M467 280v-38m-15 22 15-20 15 20M421 281v-23m-8 12 8-12 8 12"/></g>
+            <LandingSeasonalArt decoration={landingDecoration}/>
           </g>
           <rect x="104" y="55" width="410" height="240" rx="68" fill="none" stroke="#8f6b55" strokeWidth="4"/>
           <path d="M309 56v237M104 204h410" stroke="#f0d8b7" strokeWidth="9"/>
@@ -163,7 +198,7 @@ export default function LandingDesk({ t, language }) {
           {/* Plant */}
           <g className="desk-plant"><path d="M104 400V321" stroke="#3d6550" strokeWidth="5" strokeLinecap="round"/><path d="M104 360Q45 352 54 307Q98 314 104 360M105 345Q111 290 149 290Q165 326 105 345M102 328Q73 298 89 263Q119 279 102 328M106 378Q151 327 173 348Q157 383 106 378" fill="#739a70" stroke="#416a50" strokeWidth="2"/><path d="M104 360 63 318m42 25 40-43m-42 28-11-49m14 99 55-27" stroke="#416a50" strokeWidth="1.35" fill="none"/><ellipse cx="105" cy="387" rx="35" ry="9" fill="#674835"/><path d="m72 387 8 55q25 11 50 0l8-55q-33 11-66 0" fill="#b97658"/><path d="M80 417q25 8 50 0" fill="none" stroke="#efb990" strokeWidth="3"/></g>
           {/* Brass and sage lamp */}
-          <g className="desk-lamp"><ellipse cx="639" cy="442" rx="57" ry="11" fill="#684632" opacity=".24"/><path d="M603 432q38-13 75 0v9q-36 13-75 0Z" fill="#4e675d"/><ellipse cx="640" cy="432" rx="37" ry="8" fill="#738d77"/><path d="M641 428v-40l-39-104" stroke="#a67b52" strokeWidth="10" strokeLinecap="round" fill="none"/><path d="M639 390 601 281" stroke="#e7c297" strokeWidth="3" strokeLinecap="round" fill="none"/><circle cx="641" cy="389" r="9" fill="#c69a70"/><circle cx="601" cy="280" r="8" fill="#e6bf8d"/><path d="M586 190q23-14 46 1l28 66H549Z" fill="#537d6f"/><path d="M586 190q-19 47-26 65" stroke="#86aa91" strokeWidth="4" strokeLinecap="round" opacity=".7"/><ellipse cx="604" cy="257" rx="56" ry="11" fill="#243832"/><ellipse className="desk-bulb" cx="604" cy="258" rx="48" ry="7" fill="#ffe4a6"/><path d="M596 190v-9h17v9" fill="#d7b78d"/></g>
+          <g className="desk-lamp" onClick={lampAvailable ? toggleLamp : undefined}><ellipse cx="639" cy="442" rx="57" ry="11" fill="#684632" opacity=".24"/><path d="M603 432q38-13 75 0v9q-36 13-75 0Z" fill="#4e675d"/><ellipse cx="640" cy="432" rx="37" ry="8" fill="#738d77"/><path d="M641 428v-40l-39-104" stroke="#a67b52" strokeWidth="10" strokeLinecap="round" fill="none"/><path d="M639 390 601 281" stroke="#e7c297" strokeWidth="3" strokeLinecap="round" fill="none"/><circle cx="641" cy="389" r="9" fill="#c69a70"/><circle cx="601" cy="280" r="8" fill="#e6bf8d"/><path d="M586 190q23-14 46 1l28 66H549Z" fill="#537d6f"/><path d="M586 190q-19 47-26 65" stroke="#86aa91" strokeWidth="4" strokeLinecap="round" opacity=".7"/><ellipse cx="604" cy="257" rx="56" ry="11" fill="#243832"/><ellipse className="desk-bulb" cx="604" cy="258" rx="48" ry="7" fill="#ffe4a6"/><path d="M596 190v-9h17v9" fill="#d7b78d"/></g>
           {/* Mug */}
           <g className="desk-prop desk-reading" transform="translate(539 391)"><ellipse cx="24" cy="50" rx="35" ry="8" fill="#694c3b" opacity=".2"/><ellipse cx="25" cy="47" rx="35" ry="8" fill="#e7d5ae"/><path d="M45 13c27-9 27 32 0 25" stroke="#c89367" strokeWidth="6" fill="none"/><path d="M0 10h49l-5 32q-19 13-38 0Z" fill="#dca97d"/><ellipse cx="24.5" cy="10" rx="24.5" ry="7.5" fill="#f4d3a5"/><ellipse cx="24.5" cy="10" rx="20" ry="5" fill="#77533d"/><path d="M13 18v18" stroke="#efc49c" strokeWidth="3" strokeLinecap="round"/><g className="desk-steam" stroke="#fff5de" strokeWidth="2" fill="none" strokeLinecap="round"><path d="M14 0q-9-12 3-23t-1-17"/><path d="M28 0q9-13-3-23t2-19"/></g></g>
         </g>
@@ -173,12 +208,13 @@ export default function LandingDesk({ t, language }) {
           <rect x="207" y="204" width="309" height="218" rx="15" fill={paint('body')} stroke="#85918b" strokeWidth="1.5"/>
           <rect x="216" y="213" width="291" height="199" rx="8" fill="#1c292b"/><circle cx="361" cy="208.5" r="1.8" fill="#98a5a1"/>
           <foreignObject x="222" y="219" width="279" height="187" ref={lidScreen} className="desk-screen-content">
-            <div xmlns="http://www.w3.org/1999/xhtml" className="desk-screen" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+            <div xmlns="http://www.w3.org/1999/xhtml" className="desk-screen" data-screen-mode={landingScreenMode(phase.name.toLowerCase())} style={landingPalette} dir={language === 'ar' ? 'rtl' : 'ltr'}>
+              {landingDecoration && <svg className="desk-screen-decoration" viewBox="100 50 410 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><LandingSeasonalArt decoration={landingDecoration}/></svg>}
               <div className="desk-app-heading"><Logo size={16} decorative/><strong>Chunked</strong><span>{phase.time}</span></div>
               <p className="desk-screen-title">{t('Your day, gently organized')}</p>
               <div className="desk-screen-layout">
                 <div key={phaseIndex} className="desk-screen-list">{tasks.map((label,index) => <label key={label} className="desk-screen-task"><input type="checkbox" checked={checked[index]} onChange={() => toggleTask(index)}/><span>{t(label)}</span></label>)}</div>
-                <div className="desk-screen-timer" aria-hidden="true"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" fill="none" stroke="#d1dccc" strokeWidth="5"/><circle key={phaseIndex} className="desk-time-draw" cx="30" cy="30" r="24" fill="none" stroke="#568570" strokeWidth="5" strokeLinecap="round" pathLength="1" transform="rotate(-90 30 30)"/></svg><bdi>{phaseIndex === 1 ? '25:00' : phase.time}</bdi></div>
+                <div className="desk-screen-timer" aria-hidden="true"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" fill="none" stroke="var(--desk-track)" strokeWidth="5"/><circle key={phaseIndex} className="desk-time-draw" cx="30" cy="30" r="24" fill="none" stroke="var(--desk-primary)" strokeWidth="5" strokeLinecap="round" pathLength="1" transform="rotate(-90 30 30)"/></svg><bdi>{phaseIndex === 1 ? '25:00' : phase.time}</bdi></div>
               </div>
               <div className="desk-screen-footer"><span>{t(completed === 1 ? '1 little step forward' : '{done} little steps forward',{done:completed})}</span><div>{checked.map((done,index) => <i key={index} data-done={done}/>)}</div></div>
             </div>
@@ -187,7 +223,30 @@ export default function LandingDesk({ t, language }) {
         <g aria-hidden="true">
           <path d="M207 419h309l29 19q3 4-7 7H185q-8-3-5-7Z" fill="#9aa6a1" stroke="#64706e" strokeWidth="1"/><path d="M214 422h295l17 9H197Z" fill="#465654"/><path d="M215 425h293M208 428h307" stroke="#b4c2b8" strokeWidth="1" strokeDasharray="9 3" opacity=".7"/><path d="M331 434h62l8 7h-77Z" fill="#b8c4bd" stroke="#77857e" strokeWidth=".7"/><path d="M185 445h353" stroke="#424f4f" strokeWidth="3" strokeLinecap="round"/><path ref={lidCover} className="desk-laptop-cover" d="M207 419 H516 L542 442 H181 Z" fill="#64776e" stroke="#43554f" strokeWidth="1.7" opacity="0"/>
           {/* Open notebook on the foreground of the desk */}
-          <g className="desk-prop desk-notebook" transform="translate(111 436) rotate(-8)"><rect x="0" y="6" width="141" height="30" rx="5" fill="#436d5d"/><rect x="4" y="13" width="137" height="17" rx="3" fill="#ebe0c2"/><path d="M12 20h119M12 25h119" stroke="#c4b497" strokeWidth="1"/><path d="M-6 4Q22-6 70 6Q109-7 147 1l5 30Q112 21 70 33Q27 20-9 31Z" fill="#875c47"/><path d="M-5 0Q23-9 70 4v24Q25 16-8 26Z" fill={paint('paper')}/><path d="M70 4Q110-10 147-2l5 28Q111 18 70 28Z" fill="#fff1d5"/><path d="M70 4v24M6 5q26-3 54 7M4 13q28-4 55 7M81 10q30-10 57-5M82 18q30-10 57-4" fill="none" stroke="#c8b795" strokeWidth="1.2" strokeLinecap="round"/><path className="desk-journal-writing" d="M83 11q7-5 10-2t11-3 12 0m-32 13 8-3 10 1 19-4" fill="none" stroke="#537969" strokeWidth="1.7" strokeLinecap="round" pathLength="1"/><path d="M66 25l1 15 5-6 5 4-2-13" fill="#b96c69"/><path d="M24 38 99 33" stroke="#dcab65" strokeWidth="5" strokeLinecap="round"/><path d="m99 33 8-1-7 4Z" fill="#544333"/></g>
+          <g className="desk-prop desk-notebook" transform="translate(109 436) rotate(-3 71 18)">
+            <ellipse cx="70" cy="32" rx="78" ry="9" fill="#392b26" opacity=".19"/>
+            {/* Cloth cover and the visible page block give the book its thickness. */}
+            <path d="M2 1Q39-5 70 2Q102-5 140 1L149 32Q109 28 70 37Q31 29-7 33Z" fill="#416458" stroke="#345248" strokeWidth="1.2" strokeLinejoin="round"/>
+            <path d="M5 1Q37-3 70 4Q101-3 138 1L145 28Q111 25 70 33Q29 26-3 29Z" fill="#ded2b7" stroke="#bca98c" strokeWidth=".7" strokeLinejoin="round"/>
+            <path d="M-1 26Q31 23 70 31Q109 23 143 25M-2 28Q31 25 70 33Q111 25 144 27" stroke="#b8a688" strokeWidth=".75" fill="none"/>
+            {/* Matching gently curved pages meet at the central binding. */}
+            <path d="M6-2Q38-7 70 2L70 29Q36 20 1 25Z" fill="#fff1d5" stroke="#cbbb9c" strokeWidth=".65" strokeLinejoin="round"/>
+            <path d="M70 2Q101-7 136-2L142 25Q104 20 70 29Z" fill="#fff6e2" stroke="#cbbb9c" strokeWidth=".65" strokeLinejoin="round"/>
+            <path d="M70 2Q66 15 70 29L75 27Q71 14 75 1Z" fill="#baa78c" opacity=".32"/>
+            <path d="M70 2Q68 15 70 29" fill="none" stroke="#9f8a70" strokeWidth=".85"/>
+            <path d="M14 5Q36 2 60 8M12 11Q36 8 60 14M11 17Q35 14 60 20M81 8Q104 1 130 5M81 14Q105 7 131 11M81 20Q106 13 132 17" fill="none" stroke="#cfc2a8" strokeWidth=".75" strokeLinecap="round"/>
+            <path className="desk-journal-writing" d="M82 7q4-3 7-1t7-2m3 0q4-2 8-1m-24 10q7-4 13-2t10-2m-23 10q6-2 10-2t7-2" fill="none" stroke="#527366" strokeWidth="1.15" strokeLinecap="round" pathLength="1"/>
+            <path d="M68 31l-2 11 4-3 5 3-2-11" fill="#b97068"/>
+            {/* A slim pen rests beside, rather than across, the open notebook. */}
+            <g transform="translate(134 39) rotate(-10)">
+              <path d="M1 1h43" stroke="#302722" strokeOpacity=".18" strokeWidth="5" strokeLinecap="round"/>
+              <path d="M0-1h35" stroke="#b58456" strokeWidth="4.5" strokeLinecap="round"/>
+              <path d="M3-2h27" stroke="#efd1a0" strokeWidth="1.2" strokeLinecap="round"/>
+              <path d="M35-3.25 44-1 35 1.25Z" fill="#e6c29a"/>
+              <path d="M41-1.7 45-1 41-.3Z" fill="#50453d"/>
+              <path d="M3-3.25h7" stroke="#5d7769" strokeWidth="1.4" strokeLinecap="round"/>
+            </g>
+          </g>
           <g className="desk-prop desk-stack" aria-hidden="true" transform="translate(94 393)">
             <ellipse cx="75" cy="72" rx="80" ry="9" fill="#634733" opacity=".25"/>
             {/* Bottom: deep sage hardcover, thick page block and spine */}
@@ -252,7 +311,8 @@ export default function LandingDesk({ t, language }) {
           </g>
         </g>
       </svg>
-      <div className="desk-pet" title={t("Say hello to Sprout")}><SproutMascot className="desk-sprout" resolution={96} pointerScope="self" maxFps={30} /></div>
+      {lampAvailable && <button type="button" className="desk-lamp-switch" aria-label={t("Desk lamp")} aria-pressed={!lampMuted} title={t(lampMuted ? "Turn lamp on" : "Turn lamp off")} onClick={toggleLamp} />}
+      <div className="desk-pet" title={t("Say hello to Sprout")}><SproutMascot className="desk-sprout" resolution={160} pointerScope="window" maxFps={45} /></div>
     </div>
     <figcaption className="desk-controls">
       <div className="desk-phases" role="group" aria-label={t('Choose a time of day')}>

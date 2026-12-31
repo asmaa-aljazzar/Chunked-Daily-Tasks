@@ -6,6 +6,8 @@ import Icon from '../../components/ui/Icon'
 
 
 export default function ReflectionCalendar({ initialMonth, onChoose }) {
+  const {t:uiT} = useI18n()
+
   const { t,language } = useI18n()
   const locale=language==='ar'?'ar-JO-u-ca-gregory':'en'
   const weekdays=Array.from({length:7},(_,i)=>new Intl.DateTimeFormat(locale,{weekday:'short',timeZone:'UTC'}).format(new Date(Date.UTC(2026,0,4+i))))
@@ -31,11 +33,11 @@ export default function ReflectionCalendar({ initialMonth, onChoose }) {
     setMonth(first.toISOString().slice(0, 7))
   }
 
-  return <section className="reflection-calendar" aria-label="Choose a reflection date">
+  return <section className="reflection-calendar" aria-label={uiT("Choose a reflection date")}>
     <div className="reflection-calendar-heading">
-      <button type="button" onClick={() => move(-1)} aria-label="Previous month"><Icon name="left" /></button>
+      <button type="button" onClick={() => move(-1)} aria-label={uiT("Previous month")}><Icon name="left" /></button>
       <strong aria-live="polite">{label}</strong>
-      <button type="button" onClick={() => move(1)} aria-label="Next month"><Icon name="right" /></button>
+      <button type="button" onClick={() => move(1)} aria-label={uiT("Next month")}><Icon name="right" /></button>
     </div>
     <div className="reflection-calendar-grid">
       {weekdays.map((day) => <abbr title={day} key={day}>{day}</abbr>)}
@@ -47,6 +49,6 @@ export default function ReflectionCalendar({ initialMonth, onChoose }) {
           aria-label={`${label} ${i + 1}${saved ? ', has reflections' : ''}`}>{i + 1}</button>
       })}
     </div>
-    {error && <p role="alert">Could not load this month. <button type="button" onClick={() => { setError(false); setRetry((value) => value + 1) }}>{t("Retry")}</button></p>}
+    {error && <p role="alert">{uiT("Could not load this month.") + " "}<button type="button" onClick={() => { setError(false); setRetry((value) => value + 1) }}>{t("Retry")}</button></p>}
   </section>
 }

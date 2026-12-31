@@ -39,6 +39,12 @@ class RoomMusicTest extends TestCase
             'id' => 'lofi-test-lofi.wav', 'label' => 'Test Lofi', 'type' => 'audio',
             'category' => 'music', 'premium' => false, 'path' => '/api/focus-music/test-lofi.wav',
         ]);
+        $track = collect($this->getJson('/api/focus-sounds')->assertOk()->json('sounds'))->firstWhere('id', 'lofi-test-lofi.wav');
+        $this->assertNotEmpty($track['version']);
+        $response = $this->get('/api/focus-music/test-lofi.wav')->assertOk();
+        $this->assertStringContainsString('max-age=86400', $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('private', $response->headers->get('Cache-Control'));
+        $this->assertNotEmpty($response->headers->get('Last-Modified'));
         $this->get('/api/focus-music/test-lofi.wav')->assertOk()
             ->assertHeader('Content-Type', 'audio/wav')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
@@ -58,6 +64,37 @@ class RoomMusicTest extends TestCase
         $this->get('/api/focus-music/test-lofi.wav')->assertNotFound();
         $this->get('/api/focus-music/empty.mp3')->assertNotFound();
         $this->get('/api/focus-music/not-a-track.txt')->assertNotFound();
+    }
+
+    public function test_original_lofi_tracks_are_listed_and_streamed_from_local_files(): void
+    {
+        config(['focus_music.directory' => resource_path('focus-music')]);
+        $user = User::factory()->create(['role' => 'user']);
+        $sounds = $this->actingAs($user)->getJson('/api/focus-sounds')->assertOk()->json('sounds');
+        foreach (['moonlit-dragon.wav', 'rainy-notebook.wav', 'sunlit-cafe.wav', 'window-seat.wav', 'night-train.wav', 'cloud-library.wav'] as $file) {
+            $track = collect($sounds)->firstWhere('id', 'lofi-'.$file);
+            $this->assertNotNull($track);
+            $this->assertSame('music', $track['category']);
+            $this->assertSame('lofi', $track['genre']);
+            $this->assertTrue($track['original']);
+            $this->assertFalse($track['premium']);
+            $this->assertSame('/api/focus-music/'.$file, $track['path']);
+            $this->get($track['path'], ['Range' => 'bytes=0-43'])->assertStatus(206)->assertHeader('Content-Type', 'audio/wav');
+        }
+        foreach ([
+            'tiger-rag-1918.ogg' => '9680d639b595f615294528be2e808fdf5a8c0d2e',
+            'st-louis-blues-1921.ogg' => 'abf1ddac1f45a7d927ee496eb938cc21c6d79f70',
+        ] as $file => $hash) {
+            $track = collect($sounds)->firstWhere('id', 'lofi-'.$file);
+            $this->assertNotNull($track);
+            $this->assertSame('jazz', $track['genre']);
+            $this->assertSame('Public domain (US)', $track['rights']);
+            $this->assertStringStartsWith('https://commons.wikimedia.org/wiki/File:', $track['source_url']);
+            $this->assertSame($hash, sha1_file(resource_path('focus-music/'.$file)));
+            $this->get($track['path'], ['Range' => 'bytes=0-43'])->assertStatus(206)->assertHeader('Content-Type', 'audio/ogg');
+        }
+        $this->assertNotNull(collect($sounds)->firstWhere('id', 'ghibli-symphonic'));
+        $this->assertNotNull(collect($sounds)->firstWhere('id', 'spirited-away'));
     }
 
     public function test_music_requires_authentication(): void

@@ -34,12 +34,15 @@ class PersonalInsightsService
                 $query->where(fn ($starts) => $starts->where('started_at', '>=', $boundaries[0])->where('started_at', '<', $boundaries[1]))
                     ->orWhere(fn ($missing) => $missing->whereNull('started_at')->whereBetween('planned_date', $dateRange));
             })
-            ->get(['planned_date', 'started_at', 'focused_seconds']);
+            ->get(['planned_date', 'started_at', 'ended_at', 'focused_seconds']);
         foreach ($sessions as $session) {
             $local = $session->started_at ? CarbonImmutable::parse($session->started_at, 'UTC')->setTimezone($timezone) : null;
             $date = $local?->toDateString() ?? (string) $session->planned_date;
             if (!isset($daily[$date])) continue;
             $seconds = (int) $session->focused_seconds;
+            // Reject inconsistent session metadata, rather than misattributing
+            // historic time to the date of a later database update.
+            if ($seconds > 7200 || ($local && (!$session->ended_at || $local->utc()->diffInSeconds(CarbonImmutable::parse($session->ended_at, 'UTC')) < $seconds))) continue;
             $daily[$date]['focus_seconds'] += $seconds;
             $daily[$date]['focus_sessions']++;
             if ($date < $start->toDateString() || !$local) continue;

@@ -1,9 +1,12 @@
 .habit-symbol {
   background: color-mix(in srgb, var(--habit-color, var(--primary)) 14%, var(--theme-surface));
   color: var(--habit-ink, var(--primary));
+  box-shadow: 0 0 9px light-dark(transparent, color-mix(in srgb, var(--habit-color, var(--primary)) 28%, transparent));
 }
 
 .habit-day-name { color: var(--habit-ink); }
+.habit-grid-title { color: light-dark(var(--theme-text), var(--habit-ink, var(--theme-text))); }
+.habit-day-name, .habit-grid-title { text-shadow: 0 0 5px light-dark(transparent, color-mix(in srgb, var(--habit-color, var(--primary)) 18%, transparent)); }
 
 .habit-grid {
   border-collapse: separate;
@@ -96,8 +99,13 @@ button.habit-cell:hover:not(:disabled) { outline: 1px solid var(--habit-ink); ou
   .habit-grid-day:is(:hover, :focus-within) .habit-grid-log-more { opacity: 1; }
 }
 
-@media (max-width: 639px) {
-  .habit-grid .habit-grid-label { min-width: 7.5rem; max-width: 8rem; }
+.habit-grid-title { white-space: normal; overflow-wrap: anywhere; }
+.habit-grid-label > div > div { flex: 1; min-width: 0; }
+@media (max-width: 900px), (hover: none) {
+  .habit-grid .habit-grid-label { min-width: 9rem; max-width: 10rem; }
+  .habit-grid-name { gap: .25rem; }
+  .habit-grid-name > .habit-symbol { display: none; }
+  .habit-grid-name > span:not(.habit-symbol) { flex: 1; }
 }
 
 .habit-symbol-animated > * {
@@ -134,4 +142,4 @@ button.habit-cell:hover:not(:disabled) { outline: 1px solid var(--habit-ink); ou
   .habit-symbol-animated > * { animation: none; }
 }
 
-.habit-grid-scroll{min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--primary) 35%,transparent) transparent;overscroll-behavior-x:contain}
+.habit-grid-scroll{min-width:0;max-width:100%;contain:paint;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--primary) 35%,transparent) transparent;overscroll-behavior-x:contain}

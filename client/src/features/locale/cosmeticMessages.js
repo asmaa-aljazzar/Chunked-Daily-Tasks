@@ -1,4 +1,12 @@
 export const cosmeticMessages = {
+  "Choose event look": "اختر مظهر المناسبة",
+  "Choose an event": "اختر مناسبة",
+  "Several celebrations are here. Choose the one you want to celebrate.": "تتزامن عدة مناسبات الآن. اختر المناسبة التي تريد الاحتفال بها.",
+  "Choose what to change. Your usual appearance returns after the event.": "اختر ما تريد تغييره. سيعود مظهرك المعتاد بعد انتهاء المناسبة.",
+  "Workspace and profile": "مساحة العمل والملف الشخصي",
+  "Pet clothes": "ملابس الرفيق",
+  "Matching seasonal outfit": "زي مناسب للمناسبة",
+  "Choose a seasonal collection when an event arrives. Your usual appearance is preserved.": "اختر مجموعة موسمية عند حلول المناسبة. يبقى مظهرك المعتاد محفوظًا.",
   "Filter decorations": "\u062a\u0635\u0641\u064a\u0629 \u0627\u0644\u0632\u062e\u0627\u0631\u0641",
   "No decorations in this category.": "\u0644\u0627 \u062a\u0648\u062c\u062f \u0632\u062e\u0627\u0631\u0641 \u0641\u064a \u0647\u0630\u0647 \u0627\u0644\u0641\u0626\u0629.",
   "Access tier": "\u0646\u0648\u0639 \u0627\u0644\u0648\u0635\u0648\u0644",

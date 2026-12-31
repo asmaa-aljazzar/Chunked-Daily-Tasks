@@ -10,6 +10,8 @@ const normalize = (value) => value.trim().toLowerCase()
 const actionButton = 'min-h-9 rounded-lg border border-soft px-3 text-xs font-medium text-[var(--theme-ink)] hover:bg-[var(--theme-tint)] disabled:opacity-50'
 
 export default function ChunkSuggestionDialog({ structureId, chunks, onApply, onClose, onCloseAll }) {
+  const {t:uiT} = useI18n()
+
   const { t, language } = useI18n()
   const newRhythm = structureId == null
   const usage = useSelector((state) => state.aiUsage.usage)
@@ -75,10 +77,10 @@ export default function ChunkSuggestionDialog({ structureId, chunks, onApply, on
       return { ...chunk, id: existing?.id ?? null, key: existing?.key ?? crypto.randomUUID() }
     }), replace)
   }
-  return <Modal dismissOnBackdrop={false} dismissOnEscape={false} title={newRhythm ? 'Suggest rhythm' : 'Suggest chunks'} titleClassName="m-0 text-xl font-semibold" onClose={onClose} onBack={onClose} onCloseAll={onCloseAll} className="max-w-lg">
+  return <Modal dismissOnBackdrop={false} dismissOnEscape={false} title={newRhythm ? uiT("Suggest rhythm") : uiT("Suggest chunks")} titleClassName="m-0 text-xl font-semibold" onClose={onClose} onBack={onClose} onCloseAll={onCloseAll} className="max-w-lg">
     <form onSubmit={suggest} className="mt-4">
       <label className="block text-xs font-semibold">{t("Describe your day")}<textarea dir="auto" value={paragraph} onChange={changeParagraph} minLength={10} maxLength={4000} required rows={5} placeholder={t("I have classes from 8 am to 2 pm, study afterward, and prefer exercising in the evening.")} className="mt-2 w-full resize-y rounded-xl border border-soft bg-[var(--theme-surface)] px-3 py-3 text-sm font-normal" /></label>
-      <div className="mt-2 flex flex-wrap justify-between gap-2 text-[10px] text-muted"><span>{paragraph.length}/4000</span>{usage && <span>{usage.remaining}/{usage.limit} AI requests left today</span>}</div>
+      <div className="mt-2 flex flex-wrap justify-between gap-2 text-[10px] text-muted"><span>{paragraph.length}/4000</span>{usage && <span>{usage.remaining}/{usage.limit}{" " + uiT("AI requests left today")}</span>}</div>
       <button type="submit" disabled={loading || paragraph.trim().length < 10 || usage?.remaining === 0} className="mt-3 min-h-10 rounded-lg bg-[var(--primary)] px-4 text-xs font-semibold text-[var(--theme-on-primary)] disabled:opacity-50">{t(loading ? 'Generating…' : newRhythm ? 'Suggest rhythm' : 'Suggest chunks')}</button>
     </form>
     {loading && <p role="status" className="mt-3 text-xs text-muted">{t("Generating chunk suggestions…")}</p>}

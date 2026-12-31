@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import api from '../../api'
+import api, { ensureCsrfCookie } from '../../api'
 import AdminDialog, { AdminDialogTitle } from '../../components/admin/AdminDialog'
 import AdminLoading from '../../components/admin/AdminLoading'
 import AdminPageHeader from '../../components/admin/AdminPageHeader'
@@ -88,7 +88,7 @@ export default function Plans() {
     setIsSaving(true)
 
     try {
-      await api.get('/sanctum/csrf-cookie')
+      await ensureCsrfCookie()
 
       if (plan) {
         await api.patch(`/api/admin/plans/${plan.id}`, payload)
@@ -130,7 +130,7 @@ export default function Plans() {
               {plans.map((plan) => (
                 <li
                   key={plan.id}
-                  className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 py-4"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-4 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
                 >
                   <span className="min-w-0 break-words font-medium">{plan.name}
                     <span className="block text-xs font-normal text-[var(--admin-muted)]">{plan.monthly_freezes ?? 'Default'} freezes/month</span>
@@ -151,7 +151,7 @@ export default function Plans() {
                       setEditError('')
                       setEditingPlan(plan)
                     }}
-                    className={`${secondaryButtonClass} justify-self-end`}
+                    className={`${secondaryButtonClass} col-span-2 w-full sm:col-span-1 sm:w-auto sm:justify-self-end`}
                   >
                     Edit
                   </button>

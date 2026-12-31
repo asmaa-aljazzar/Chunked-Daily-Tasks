@@ -5,12 +5,12 @@ import Modal from '../../components/ui/Modal'
 import Select from '../../components/ui/Select'
 import Skeleton from '../../components/ui/Skeleton'
 import Icon from '../../components/ui/Icon'
-import { updateSavedPreferences } from '../auth/authSlice'
+import { updateSavedPreferences } from '../../store/slices/authSlice.js'
 import { useI18n } from '../locale/useI18n'
 import { LocationSettingsDialog, LocationSummary } from '../day/components/LocationPreferences'
 import { useLocationPreferences } from '../day/components/locationContext'
 import { rhythmLabel } from '../day/dayLabels'
-import { preferencePatch, validFocusMinutes } from './preferencesAutosave'
+import { onboardingPatch, preferencePatch, validFocusMinutes } from './preferencesAutosave'
 
 const field = 'min-w-0 grid gap-2 text-xs font-semibold'
 const input = 'w-full min-w-0 rounded-xl border border-soft bg-[var(--theme-surface)] px-3 py-2 text-sm'
@@ -54,9 +54,8 @@ export default function OnboardingPanel({ onClose }) {
       showStatus('error', focusError)
       return false
     }
-    const patch = preferencePatch(saved.current, latest.current)
-    if (!Object.keys(patch).length && (!complete || saved.current.completed)) { showStatus('saved'); return true }
-    if (!saved.current.completed) patch.complete = true
+    const patch = onboardingPatch(saved.current, latest.current, complete)
+    if (!Object.keys(patch).length) { showStatus('saved'); return true }
     showStatus('saving')
     const write = (async () => {
       try {

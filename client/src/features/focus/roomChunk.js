@@ -10,7 +10,7 @@ export function remainingChunkSeconds(chunk, clock, timezone) {
   return Math.max(0, minutesRemaining * 60 - second)
 }
 export function upcomingRoomChunk(chunks, clock, timezone) {
-  const {minute,second}=plannerClock(clock,timezone)
+  const {minute}=plannerClock(clock,timezone)
   const upcoming = chunks.filter((chunk) => chunk.startTime && chunk.endTime && chunk.startTime !== chunk.endTime)
     .map((chunk) => {
       const [h, m] = chunk.startTime.split(':').map(Number)

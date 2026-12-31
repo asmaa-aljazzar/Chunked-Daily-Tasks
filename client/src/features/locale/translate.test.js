@@ -49,3 +49,10 @@ test('time validation translates errors and preserves custom chunk names', () =>
   assert.equal(chunkTimeErrors(chunks, ar)[0], 'يتداخل الوقت مع My second block.')
   assert.equal(chunkTimeErrors(chunks)[0], 'Overlaps with My second block.')
 })
+
+test('public sign-in and account creation labels use the selected language', () => {
+  assert.equal(ar('Sign in'), 'تسجيل الدخول')
+  assert.equal(ar('Create account'), 'إنشاء حساب')
+  assert.equal(translate('en', 'Sign in'), 'Sign in')
+  assert.equal(translate('en', 'Create account'), 'Create account')
+})

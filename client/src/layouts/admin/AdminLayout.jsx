@@ -5,7 +5,7 @@ import Modal from '../../components/ui/Modal'
 import AdminHeader from '../../components/admin/AdminHeader'
 import AdminSidebar from '../../components/admin/AdminSidebar'
 import { Outlet, useLocation } from 'react-router'
-import { Toaster } from 'sonner'
+import ChunkedToaster from '../../components/ui/ChunkedToaster'
 
 import './AdminLayout.css'
 
@@ -35,17 +35,7 @@ function AdminWorkspace() {
   return (
     <div className="chunked-admin flex h-dvh overflow-hidden bg-[var(--admin-canvas)] text-[var(--admin-text)]"
       data-theme={dark ? 'dark' : 'light'} data-birthday-mode={profile?.mode || undefined}>
-      <Toaster
-        position="bottom-right"
-        toastOptions={{
-          style: {
-            background: 'var(--admin-surface)',
-            color: 'var(--admin-text)',
-            border: '1px solid var(--admin-line)',
-            borderRadius: '0.75rem',
-          },
-        }}
-      />
+      <ChunkedToaster theme={dark ? 'dark' : 'light'} admin />
       <AdminSidebar activePage={activePage} collapsed={collapsed}
         onToggle={() => setCollapsed((current) => !current)} />
       <div className="admin-workspace flex min-h-0 min-w-0 flex-1 flex-col">

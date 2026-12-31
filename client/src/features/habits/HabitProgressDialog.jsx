@@ -4,7 +4,7 @@ import { useDispatch, useStore } from 'react-redux'
 import { useOutletContext } from 'react-router'
 import Modal from '../../components/ui/Modal'
 import { habitProgress } from './habitTracking'
-import { saveHabit } from './habitsSlice'
+import { saveHabit } from '../../store/slices/habitsSlice.js'
 
 export default function HabitProgressDialog({ habit, date, busy, onClose, onRecord }) {
   const { t, language } = useI18n()
@@ -39,7 +39,7 @@ export default function HabitProgressDialog({ habit, date, busy, onClose, onReco
     </p>
     <form onSubmit={submit} className="mt-4 space-y-3">
       <label className="block text-xs font-semibold">{t('Total {unit}', { unit: unit ?? t('repetitions') })}
-        <input type="number" min="0" max="999999" step="0.01" required autoFocus value={amount}
+        <input type="number" min="0" max="999999" step="0.01" required data-modal-autofocus value={amount}
           onChange={(event) => setAmount(event.target.value)}
           className="mt-1.5 min-h-10 w-full rounded-lg border border-soft bg-[var(--theme-surface)] px-3 text-sm" />
       </label>

@@ -1,8 +1,11 @@
+import { useI18n as useUiI18n } from '../locale/useI18n'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import Icon from '../../components/ui/Icon'
 import useEmbeddedPlayer from './useEmbeddedPlayer'
 
 export default function FocusWatch({ state, onChange, onQueue, onPlaylist, onEnd, shared = false, editable = true }) {
+  const {t:uiT} = useUiI18n()
+
   const host = useRef(null)
   const handledEnd = useRef('')
   const media = state?.items?.[state.index || 0] || { type: 'youtube', url: null, label: 'Watch' }
@@ -55,16 +58,16 @@ export default function FocusWatch({ state, onChange, onQueue, onPlaylist, onEnd
     const index = Math.max(0, Math.min(state.items.length - 1, (state.index || 0) + direction))
     onChange({ ...state, index, position: 0, playing: true })
   }
-  return <section className="overflow-hidden rounded-[1.5rem] border-[.65rem] border-[var(--theme-ink,#253a30)] bg-black shadow-xl" aria-label={shared ? 'Watch together' : 'Watch'}>
+  return <section className="overflow-hidden rounded-[1.5rem] border-[.65rem] border-[var(--theme-ink,#253a30)] bg-black shadow-xl" aria-label={shared ? uiT("Watch together") : uiT("Watch")}>
     <div ref={host} className="focus-watch__screen aspect-video w-full" />
     <div className="flex flex-wrap items-center gap-2 bg-[var(--theme-surface)] px-3 py-2 text-[var(--theme-text)]">
-      <span className="min-w-0 flex-1 truncate text-xs font-semibold">{shared ? 'Watch together' : 'Watch'} · {media.label}</span>
-      <button type="button" aria-label="Previous video" disabled={!editable || !ready} className="focus-room__secondary focus-room__icon" onClick={() => skip(-1)}><Icon name="left" size={16} /></button>
-      <button type="button" aria-label={playing ? 'Pause video' : 'Play video'} disabled={!ready} className="focus-room__secondary focus-room__icon" onClick={() => editable ? onChange({ ...state, playing: !playing, position: getPosition() }) : play()}><Icon name={playing ? 'pause' : 'play'} size={17} /></button>
-      <button type="button" aria-label="Next video" disabled={!editable || !ready} className="focus-room__secondary focus-room__icon" onClick={() => skip(1)}><Icon name="right" size={16} /></button>
-      <button type="button" className="focus-room__secondary text-xs" onClick={onQueue}>Videos {state.items.length > 1 ? `(${state.items.length})` : ''}</button>
-      {onEnd && <button type="button" onClick={onEnd} className="focus-room__secondary focus-room__icon" aria-label={shared && editable ? 'End Watch together' : 'End Watch'} title={shared && editable ? 'End Watch together' : 'End Watch'}><Icon name="close" size={17} /></button>}
+      <span className="min-w-0 flex-1 truncate text-xs font-semibold">{shared ? uiT("Watch together") : uiT("Watch")} · {media.label}</span>
+      <button type="button" aria-label={uiT("Previous video")} disabled={!editable || !ready} className="focus-room__secondary focus-room__icon" onClick={() => skip(-1)}><Icon name="left" size={16} /></button>
+      <button type="button" aria-label={playing ? uiT("Pause video") : uiT("Play video")} disabled={!ready} className="focus-room__secondary focus-room__icon" onClick={() => editable ? onChange({ ...state, playing: !playing, position: getPosition() }) : play()}><Icon name={playing ? 'pause' : 'play'} size={17} /></button>
+      <button type="button" aria-label={uiT("Next video")} disabled={!editable || !ready} className="focus-room__secondary focus-room__icon" onClick={() => skip(1)}><Icon name="right" size={16} /></button>
+      <button type="button" className="focus-room__secondary text-xs" onClick={onQueue}>{uiT("Videos") + " "}{state.items.length > 1 ? `(${state.items.length})` : ''}</button>
+      {onEnd && <button type="button" onClick={onEnd} className="focus-room__secondary focus-room__icon" aria-label={shared && editable ? uiT("End Watch together") : uiT("End Watch")} title={shared && editable ? uiT("End Watch together") : uiT("End Watch")}><Icon name="close" size={17} /></button>}
     </div>
-    {player.unavailable && <p role="alert" className="m-0 bg-[var(--theme-surface)] p-3 text-xs text-[var(--theme-text)]">This video cannot be embedded. Choose another video.</p>}
+    {player.unavailable && <p role="alert" className="m-0 bg-[var(--theme-surface)] p-3 text-xs text-[var(--theme-text)]">{uiT("This video cannot be embedded. Choose another video.")}</p>}
   </section>
 }

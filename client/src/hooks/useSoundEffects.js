@@ -99,13 +99,14 @@ export default function useSoundEffects() {
     }
     prepared.current = clips
     const controller = new AbortController()
+    const buffers = decodedChecks.current
     if (typeof window.OfflineAudioContext === 'function') {
       const decoder = new OfflineAudioContext(1, 1, 44100)
       for (const cue of immediateCheckCues) {
         fetch(cueSource(cue), { signal: controller.signal })
           .then((response) => response.arrayBuffer())
           .then((data) => decoder.decodeAudioData(data))
-          .then((buffer) => { if (!controller.signal.aborted) decodedChecks.current.set(cue, buffer) })
+          .then((buffer) => { if (!controller.signal.aborted) buffers.set(cue, buffer) })
           .catch(() => {})
       }
     }
@@ -113,7 +114,15 @@ export default function useSoundEffects() {
       controller.abort()
       stopSounds()
       clips.clear()
-      decodedChecks.current.clear()
+      buffers.clear()
+      // Stop and release the audio context owned by this workspace, including
+      // writing and victory nodes not held in the playback maps.
+      if (instrument.current) {
+        instrument.current.close().catch(() => {})
+        instrument.current = null
+        output.current = null
+        writingNoise.current = null
+      }
     }
   }, [])
 

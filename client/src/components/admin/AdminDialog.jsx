@@ -1,3 +1,6 @@
+import { useEffect } from 'react'
+import { focusInitialModalField } from '../ui/modalInitialFocus'
+
 export function AdminDialogTitle({ id, className, children }) {
   return <div className="flex items-center gap-2">
     <h2 id={id} className={className}>{children}</h2>
@@ -5,6 +8,17 @@ export function AdminDialogTitle({ id, className, children }) {
 }
 
 export default function AdminDialog({ dialogRef, labelledBy, size, busy, onClose, children }) {
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    const focusWhenOpened = () => {
+      if (dialog.open) focusInitialModalField(dialog)
+    }
+    const observer = new MutationObserver(focusWhenOpened)
+    observer.observe(dialog, { attributes: true, attributeFilter: ['open'] })
+    focusWhenOpened()
+    return () => observer.disconnect()
+  }, [dialogRef])
   return (
     <dialog
       ref={dialogRef}

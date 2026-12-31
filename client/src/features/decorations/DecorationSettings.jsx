@@ -1,4 +1,5 @@
 import UpgradeButton from '../billing/UpgradeButton'
+import {Link} from 'react-router'
 import { Plus, Pencil, Trash2, Crown, Tag, Check, Lock } from 'lucide-react'
 import useCosmeticCheckout,{cosmeticPrice} from '../billing/useCosmeticCheckout'
 import Modal from '../../components/ui/Modal'
@@ -15,6 +16,8 @@ const motifs = { stars: 'Moonlit sky', balloons: 'Birthday party', petals: 'Spri
 const frames = { glow: 'Soft glow', garland: 'Garland', orbit: 'Orbit', confetti: 'Confetti' }
 
 export function DecorationEditor({ value, onChange, onSave, onCancel, busy, admin = false, themes = [] }) {
+  const {t:uiT} = useI18n()
+
   const [previewMotion,setPreviewMotion] = useState('full')
   const { t } = useI18n()
   function applyDesign(design) {
@@ -27,40 +30,42 @@ export function DecorationEditor({ value, onChange, onSave, onCancel, busy, admi
     <div className="decoration-editor__preview">
       <DecorationAmbient decoration={value} motion={previewMotion} preview />
       <DecorationFrame decoration={value} motion={previewMotion} preview className="rounded-full"><span className="decoration-editor__avatar">A</span></DecorationFrame>
-      <span className="decoration-editor__caption">Live preview</span>
+      <span className="decoration-editor__caption">{uiT("Live preview")}</span>
     </div>
     <label>{t('Preview movement')}<Select value={previewMotion} onChange={event=>setPreviewMotion(event.target.value)}><option value="off">{t('Still')}</option><option value="subtle">{t('Subtle')}</option><option value="full">{t('Full')}</option></Select></label>
-    <label>Name<input required minLength={2} maxLength={60} value={value.name} onChange={(event) => onChange({ ...value, name: event.target.value })} placeholder="My starry evening" /></label>
+    <label>{uiT("Name")}<input required minLength={2} maxLength={60} value={value.name} onChange={(event) => onChange({ ...value, name: event.target.value })} placeholder={uiT("My starry evening")} /></label>
     <div className="decoration-editor__row">
-      <label>Illustrated collection<Select value={value.motif} onChange={(event) => onChange({ ...value, motif: event.target.value })}>
+      <label>{uiT("Illustrated collection")}<Select value={value.motif} onChange={(event) => onChange({ ...value, motif: event.target.value })}>
         {Object.entries(motifs).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </Select></label>
-      <label>Avatar frame<Select value={value.frame} onChange={(event) => onChange({ ...value, frame: event.target.value })}>
+      <label>{uiT("Avatar frame")}<Select value={value.frame} onChange={(event) => onChange({ ...value, frame: event.target.value })}>
         {Object.entries(frames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </Select></label>
     </div>
     <div className="decoration-editor__row decoration-editor__colors">
-      <label>First color<input type="color" value={value.primary_color} onChange={(event) => onChange({ ...value, primary_color: event.target.value })} /></label>
-      <label>Second color<input type="color" value={value.secondary_color} onChange={(event) => onChange({ ...value, secondary_color: event.target.value })} /></label>
+      <label>{uiT("First color")}<input type="color" value={value.primary_color} onChange={(event) => onChange({ ...value, primary_color: event.target.value })} /></label>
+      <label>{uiT("Second color")}<input type="color" value={value.secondary_color} onChange={(event) => onChange({ ...value, secondary_color: event.target.value })} /></label>
     </div>
-    {admin && <div className="decoration-editor__row"><label>Season<Select value={value.season || ''} onChange={(event) => onChange({ ...value, season: event.target.value || null })}>
-      <option value="">Any time</option>{['winter', 'spring', 'summer', 'autumn', 'birthday', 'newyear', 'custom'].map((item) => <option key={item} value={item}>{item === 'custom' ? 'Scheduled event (e.g. Ramadan)' : item === 'newyear' ? 'New Year (Dec 31–Jan 2)' : item}</option>)}
-    </Select></label><label className="decoration-editor__check"><input type="checkbox" checked={value.is_active !== false} onChange={(event) => onChange({ ...value, is_active: event.target.checked })} /> Available</label></div>}
-    {admin && value.season === 'custom' && <div className="decoration-editor__row"><label>Starts<input required type="date" value={value.starts_on || ''} onChange={(event) => onChange({ ...value, starts_on: event.target.value })} /></label><label>Ends<input required type="date" min={value.starts_on || undefined} value={value.ends_on || ''} onChange={(event) => onChange({ ...value, ends_on: event.target.value })} /></label></div>}
+    {admin && <div className="decoration-editor__row"><label>{uiT("Season")}<Select value={value.season || ''} onChange={(event) => onChange({ ...value, season: event.target.value || null })}>
+      <option value="">{uiT("Any time")}</option>{['winter', 'spring', 'summer', 'autumn', 'birthday', 'newyear', 'custom'].map((item) => <option key={item} value={item}>{item === 'custom' ? uiT("Scheduled event (e.g. Ramadan)") : item === 'newyear' ? uiT("New Year (Dec 31–Jan 2)") : item}</option>)}
+    </Select></label><label className="decoration-editor__check"><input type="checkbox" checked={value.is_active !== false} onChange={(event) => onChange({ ...value, is_active: event.target.checked })} />{" " + uiT("Available")}</label></div>}
+    {admin && value.season === 'custom' && <div className="decoration-editor__row"><label>{uiT("Starts")}<input required type="date" value={value.starts_on || ''} onChange={(event) => onChange({ ...value, starts_on: event.target.value })} /></label><label>{uiT("Ends")}<input required type="date" min={value.starts_on || undefined} value={value.ends_on || ''} onChange={(event) => onChange({ ...value, ends_on: event.target.value })} /></label></div>}
     {admin && <div className="decoration-editor__row"><label>{t('Access tier')}<Select value={value.access_tier||'free'} onChange={event=>onChange({...value,access_tier:event.target.value,price_minor:event.target.value==='individual'?(value.price_minor||175):null})}><option value="free">{t('Free')}</option><option value="premium">{t('Premium')}</option><option value="individual">{t('Individual purchase')}</option></Select></label>{value.access_tier==='individual'&&<label>{t('Price (USD)')}<input type="number" min="0.50" max="100" step="0.01" required value={value.price_minor!=null?value.price_minor/100:''} onChange={event=>onChange({...value,price_minor:event.target.value===''?null:Math.round(Number(event.target.value)*100)})}/></label>}</div>}
-    {admin && <label>Matching theme<Select value={value.theme_id||''} onChange={event=>onChange({...value,theme_id:event.target.value?Number(event.target.value):null})}><option value="">No matching theme</option>{themes.map(theme=><option key={theme.id} value={theme.id}>{theme.name}</option>)}</Select></label>}
-    <div className="decoration-editor__actions"><button type="button" onClick={onCancel}>Cancel</button><button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save decoration'}</button></div>
+    {admin && <label>{uiT("Matching theme")}<Select value={value.theme_id||''} onChange={event=>onChange({...value,theme_id:event.target.value?Number(event.target.value):null})}><option value="">{uiT("No matching theme")}</option>{themes.map(theme=><option key={theme.id} value={theme.id}>{theme.name}</option>)}</Select></label>}
+    <div className="decoration-editor__actions"><button type="button" onClick={onCancel}>{uiT("Cancel")}</button><button type="submit" disabled={busy}>{busy ? uiT("Saving…") : uiT("Save decoration")}</button></div>
   </form>
 }
 
 function DecorationCard({ item, selected, onChoose, busy, onRemove, onEdit }) {
+  const {t:uiT} = useI18n()
+
   const available = item.user_id || item.available_now !== false
   const {t,language}=useI18n()
   const locked=item.unlocked===false, tier=item.access_tier||'free',price=item.owned?null:cosmeticPrice(item,language)
   const label=item.owned?'Owned':tier==='premium'?'Premium':tier==='individual'?'Individual purchase':'Free'
   return <article className={`decoration-card ${selected ? 'is-selected' : ''}`} style={{ '--decor-primary': item.primary_color, '--decor-secondary': item.secondary_color }}>
     <div className="decoration-card__art"><span className={'decoration-tier decoration-tier--'+(item.owned?'owned':tier)}>{item.owned?<Check size={13}/>:tier==='premium'?<Crown size={13}/>:tier==='individual'?<Tag size={13}/>:null}{t(label)}{locked&&<Lock size={12}/>}</span><DecorationAmbient decoration={item} motion="subtle" preview /><DecorationFrame decoration={item} preview motion="off" className="rounded-full"><span className="decoration-editor__avatar">A</span></DecorationFrame></div>
-    <div className="decoration-card__details"><strong>{item.name}</strong><span>{item.season === 'newyear' ? 'Dec 31 – Jan 2 · ' : item.season === 'custom' ? `${item.starts_on} – ${item.ends_on}` : item.season ? `${item.season} · ` : ''}{motifs[item.motif]}</span>{price&&<b className="decoration-card__price">{price}</b>} </div>
+    <div className="decoration-card__details"><strong>{item.user_id ? item.name : t(item.name)}</strong><span>{item.season === 'newyear' ? uiT("Dec 31 – Jan 2 ·") + " " : item.season === 'custom' ? `${item.starts_on} – ${item.ends_on}` : item.season ? `${item.season} · ` : ''}{t(motifs[item.motif])}</span>{price&&<b className="decoration-card__price">{price}</b>} </div>
     <div className="decoration-card__actions"><button type="button" className="decoration-card__choose" disabled={busy || !available} aria-pressed={selected} onClick={() => onChoose(item)}>{t(selected ? 'Selected' : !available ? 'Available during event' : locked ? tier==='premium'?'Try with Premium':'Purchase decoration' : 'Use this')}{locked&&tier==='individual'&&price?' · '+price:''}</button>{onEdit && <button className="decoration-card__icon-action" type="button" disabled={busy} onClick={() => onEdit(item)} aria-label={t('Edit')+' '+item.name}><Pencil size={16}/></button>}{onRemove && <button className="decoration-card__icon-action decoration-card__remove" type="button" disabled={busy} onClick={() => onRemove(item.id)} aria-label={t('Remove')+' '+item.name}><Trash2 size={16}/></button>}</div>
   </article>
 }
@@ -68,11 +73,16 @@ function DecorationCard({ item, selected, onChoose, busy, onRemove, onEdit }) {
 function AppearanceToggle({label,description,value,onChange,busy,lockedFeature}){
   return <div className="decoration-workspace-toggle"><div><strong>{label}</strong><p>{description}</p></div>{lockedFeature?<UpgradeButton feature={lockedFeature} featureUnavailable/>:<button type="button" role="switch" aria-label={label} aria-checked={Boolean(value)} disabled={busy} className="decoration-edge-switch" onClick={onChange}><span/></button>}</div>
 }
+import { SeasonalInviteDialog } from './SeasonalInvite'
+import { useTheme } from '../theme/ThemeContext'
+
 export default function DecorationSettings({showProfileCard=true}){
-  const {state,active,motion,busy,error,refresh,setPreference,create,update,remove}=useDecoration()
+  const {state,active,motion,busy,error,refresh,setPreference,create,update,remove,bundleActive,bundleAvailable}=useDecoration()
   const user=useSelector(state=>state.auth.user)
   const {t,language}=useI18n()
   const [purchase,setPurchase]=useState(null)
+  const [chooseEvent,setChooseEvent]=useState(false)
+  const {mode:themeMode}=useTheme()
   const [collectionFilter,setCollectionFilter]=useState('all')
   const checkout=useCosmeticCheckout({refresh,kind:'decoration'})
   const [editing,setEditing]=useState(null)
@@ -84,12 +94,16 @@ export default function DecorationSettings({showProfileCard=true}){
   const option=(key,label,description,lockedFeature)=> <AppearanceToggle key={key} label={t(label)} description={t(description)} value={key==='profile_enabled'?state[key]!==false:state[key]} onChange={()=>setPreference({[key]:key==='profile_enabled'?state[key]===false:!state[key]})} busy={busy} lockedFeature={lockedFeature}/>
   return <div className="decoration-settings">
     <div className="decoration-settings__heading"><div><h2>{t('Appearance collections')}</h2><p>{t('Choose an illustrated cover and matching avatar decoration.')}</p></div><span className="decoration-settings__symbol" aria-hidden="true">✦</span></div>
+    <Link to="/settings/special" className="focus-room__secondary mb-3 inline-flex">{t('Explore special collections')}</Link>
     {showProfileCard&&<ProfileCard user={user} decoration={active} motion={motion}/>}
+    {bundleAvailable&&<AppearanceToggle label={t('Matching special decoration')} description={t('Follow your special theme with its included decoration.')} value={bundleActive||state.special_decoration_enabled!==false} onChange={()=>setPreference({special_decoration_enabled:state.special_decoration_enabled===false})} busy={busy}/>}
     <div className="decoration-choice-row">
       <div className="decoration-choice-block"><strong>{t('Collection mode')}</strong><div className="decoration-settings__controls"><div role="group" aria-label={t('Decoration choice')}>{Object.entries({auto:'Seasonal',manual:'My choice',off:'Off'}).map(([key,label])=><button type="button" key={key} aria-pressed={state.mode===key} disabled={busy} onClick={()=>setPreference({mode:key})}>{t(label)}</button>)}</div></div></div>
       <div className="decoration-choice-block"><strong>{t('Movement')}</strong><Select aria-label={t('Movement')} value={state.motion} disabled={busy} onChange={e=>setPreference({motion:e.target.value})}><option value="off">{t('Still')}</option><option value="subtle">{t('Subtle')}</option><option value="full">{t('Full')}</option></Select></div>
     </div>
-    <p className="decoration-settings__hint">{t('Event and seasonal collections appear automatically in Seasonal mode. Birthday mode celebrates your birthday.')}</p>
+    <p className="decoration-settings__hint">{t('Choose a seasonal collection when an event arrives. Your usual appearance is preserved.')}</p>
+    {!state.appearance_testing&&Boolean(state.available_events?.length)&&<button type="button" disabled={busy} className="rounded-xl border border-soft px-4 py-2.5 text-sm font-semibold text-[var(--primary)] hover:bg-[var(--theme-tint)]" onClick={()=>setChooseEvent(true)}>{t('Choose event look')}</button>}
+    {chooseEvent&&state.available_events?.length>0&&<SeasonalInviteDialog invitations={state.available_events} mode={themeMode} busy={busy} name={user?.name} onCancel={()=>setChooseEvent(false)} onRespond={async changes=>{const saved=await setPreference({...changes,reopen_event:true});if(saved)setChooseEvent(false);return saved}}/>}
     {error&&<p role="alert" className="decoration-settings__error">{error}</p>}
     <GalleryPanel className="decoration-collections-gallery" title={t('Decoration collections')} count={state.presets.length+state.custom.length} action={state.appearance_testing?null:state.premium?<button type="button" className="decoration-create-button" disabled={busy} onClick={()=>{setForm(initial);setEditing('new')}}><Plus size={18}/><span>{t('Create decoration')}</span></button>:<div className="decoration-upgrade-actions"><UpgradeButton feature="Custom decorations" featureUnavailable/><UpgradeButton feature="AI decoration designer" featureUnavailable/></div>}><div className="decoration-collection-filters" role="group" aria-label={t('Filter decorations')}>{Object.entries({all:'All',free:'Free',premium:'Premium',individual:'Individual purchase',owned:'Owned'}).map(([key,label])=><button type="button" key={key} aria-pressed={collectionFilter===key} onClick={()=>setCollectionFilter(key)}>{t(label)}</button>)}</div><div className="decoration-settings__grid">{filtered.map(item=><DecorationCard key={item.id} item={item} busy={busy} selected={active?.id===item.id}
       onChoose={chooseCollection}

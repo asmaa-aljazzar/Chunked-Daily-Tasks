@@ -9,3 +9,11 @@ test('reject unknown styles and preserve slots',()=>{
   assert.equal(effectiveSproutStyle({hat:'none',seasonal:false},true,'balloons').hat,'none')
   assert.deepEqual(effectiveSproutStyle({hat:'crown'},false,'leaves'),{hat:'none',face:'none',outfit:'autumn_scarf',seasonal:true})
 })
+
+test('New Year sparkler is seasonal, not a birthday or paid wardrobe item',()=>{
+  assert.equal(effectiveSproutStyle({},false,'fireworks').handheld,'sparkler')
+  assert.equal(effectiveSproutStyle({},true,'balloons').handheld,undefined)
+  assert.equal(effectiveSproutStyle({seasonal:false},false,'fireworks').handheld,undefined)
+  assert.equal(effectiveSproutStyle({},false,'snow').handheld,undefined)
+  assert.equal(normalizeSproutStyle({handheld:'sparkler'}).handheld,undefined)
+})

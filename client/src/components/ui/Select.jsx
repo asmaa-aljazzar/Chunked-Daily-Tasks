@@ -151,7 +151,10 @@ export default function Select({ className = '', children, value, defaultValue, 
       let match = findSelectOption(options, term, term.length > 1 ? (menuOpen ? active : selectedIndex) - 1 : menuOpen ? active : selectedIndex)
       if (match < 0 && previous) { term = key; match = findSelectOption(options, term, menuOpen ? active : selectedIndex) }
       search.current = { text: term, time: now }
-      if (match >= 0) menuOpen ? setActive(match) : show(match)
+      if (match >= 0) {
+        if (menuOpen) setActive(match)
+        else show(match)
+      }
     }
   }
 
@@ -162,7 +165,7 @@ export default function Select({ className = '', children, value, defaultValue, 
       aria-invalid={invalid || validationError || undefined}
       aria-activedescendant={menuOpen && options[active] ? menuId + '-' + active : undefined}
       className={`chunked-select ${className}`} style={style} disabled={disabled}
-      onClick={(event) => { event.preventDefault(); menuOpen ? setOpen(false) : show() }}
+      onClick={(event) => { event.preventDefault(); if (menuOpen) setOpen(false); else show() }}
       onKeyDown={keyboard} onBlur={() => setOpen(false)}>
       <span className="chunked-select-value">{options[selectedIndex]?.label ?? ''}</span>
       <Icon name="chevron-down" size={15} className="chunked-select-chevron" />

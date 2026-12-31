@@ -1,5 +1,7 @@
 import usePublicTheme from '../../features/theme/usePublicTheme'
 import PublicThemeToggle from '../../features/theme/PublicThemeToggle'
+import PublicLanguageToggle from '../../components/user/PublicLanguageToggle'
+import { useI18n } from '../../features/locale/useI18n'
 import SiteFooter from '../../components/user/SiteFooter'
 import { cloneElement, useState } from 'react'
 import { Link, useLocation } from 'react-router'
@@ -9,6 +11,7 @@ import './AuthLayout.css'
 
 export default function AuthLayout({ login, register, focusInvite }) {
   const { mode, toggle } = usePublicTheme()
+  const {t,direction,language}=useI18n()
   const { pathname } = useLocation()
   const isLogin = pathname === '/login'
   const nextPath = isLogin ? '/register' : '/login'
@@ -17,8 +20,8 @@ export default function AuthLayout({ login, register, focusInvite }) {
   const emailMascot = <SproutMascot className="chunked-auth__sprout" mood={field === 'password' ? 'sleep' : 'idle'} gaze={field === 'text' ? -1 : 0} />
 
   return (
-    <main className="chunked-auth" data-public-theme={mode}>
-      <header className="mb-4 flex w-full max-w-[58rem] items-center justify-between gap-4"><Link to="/" className="text-xs font-semibold">Back to Chunked</Link><PublicThemeToggle mode={mode} onToggle={toggle} /></header>
+    <main className="chunked-auth" data-public-theme={mode} dir={direction} lang={language}>
+      <header className="mb-4 flex w-full max-w-[58rem] items-center justify-between gap-4"><Link to="/" className="text-xs font-semibold">{t("Back to Chunked")}</Link><div className="flex items-center gap-2"><PublicLanguageToggle/><PublicThemeToggle mode={mode} onToggle={toggle} /></div></header>
       <div className="chunked-auth__card" data-mode={isLogin ? 'login' : 'register'}>
         <div className="chunked-auth__forms" onFocus={(event) => {
           if (event.target.tagName === 'INPUT') {
@@ -37,10 +40,10 @@ export default function AuthLayout({ login, register, focusInvite }) {
         <aside className="chunked-auth__panel">
           <div className="chunked-auth__panel-content">
             <Wordmark size={40} linked={false} onDarkSurface className="chunked-auth__brand" />
-            <h1>One chunk at a time.</h1>
-            <p>{isLogin ? 'New to Chunked?' : 'Already have an account?'}</p>
+            <h1>{t("One chunk at a time.")}</h1>
+            <p>{t(isLogin ? 'New to Chunked?' : 'Already have an account?')}</p>
             <Link to={nextPath} state={{ focusInvite }}>
-              {isLogin ? 'Sign up' : 'Sign in'}
+              {t(isLogin ? 'Sign up' : 'Sign in')}
             </Link>
           </div>
         </aside>

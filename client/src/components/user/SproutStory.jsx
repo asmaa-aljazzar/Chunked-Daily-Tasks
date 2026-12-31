@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import { builtInPalettes } from './themePalettes'
 import './SproutStory.css'
 import SproutCredits from './SproutCredits'
+import PublicLanguageToggle from './PublicLanguageToggle'
+import { useI18n } from '../../features/locale/useI18n'
 
 const SproutMascot = lazy(() => import('./SproutMascot'))
 const palette = builtInPalettes.light
@@ -13,12 +15,13 @@ const storyColors = {
   '--primary': palette.primary,
 }
 
-export default function SproutStory({ title, message, mood = 'idle', rainy = false, children }) {
-  return <main className={`sprout-story${rainy ? ' sprout-story--rainy' : ''}`} style={storyColors}>
-    <div className="sprout-story__scene">
+export default function SproutStory({ title, message, mood = 'idle', rainy = false, mascotInteractive = true, children }) {
+  const {t,direction,language}=useI18n()
+  return <main dir={direction} lang={language} className={`sprout-story${rainy ? ' sprout-story--rainy' : ''}`} style={storyColors}>
+    <div className="sprout-story__scene"><div className="w-full flex justify-end"><PublicLanguageToggle/></div>
       <div className="sprout-story__bubble">
-        <h1>{title}</h1>
-        {message && <p>{message}</p>}
+        <h1>{t(title)}</h1>
+        {message && <p>{t(message)}</p>}
         {children}
       </div>
       <div className="sprout-story__garden" aria-hidden="true">
@@ -30,7 +33,7 @@ export default function SproutStory({ title, message, mood = 'idle', rainy = fal
           <span className="sprout-story__rain" />
         </div>}
         <span className="sprout-story__leaves sprout-story__leaves--left"><i /><i /><i /></span>
-        <Suspense fallback={null}><SproutMascot className="sprout-story__mascot" mood={mood} resolution={384} maxFps={30} /></Suspense>
+        <Suspense fallback={null}><SproutMascot className="sprout-story__mascot" mood={mood} resolution={384} maxFps={30} interactive={mascotInteractive} /></Suspense>
         <span className="sprout-story__leaves sprout-story__leaves--right"><i /><i /><i /></span>
       </div>
       <SproutCredits className="text-center text-xs opacity-75"/>
@@ -39,8 +42,10 @@ export default function SproutStory({ title, message, mood = 'idle', rainy = fal
 }
 
 export function VerificationLinks() {
+  const {t:uiT} = useI18n()
+
   return <div className="sprout-story__links">
-    <Link className="sprout-story__primary" to="/resend-verification">Request a new verification link</Link>
-    <Link to="/login">Go to sign in</Link>
+    <Link className="sprout-story__primary" to="/resend-verification">{uiT("Request a new verification link")}</Link>
+    <Link to="/login">{uiT("Go to sign in")}</Link>
   </div>
 }

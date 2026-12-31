@@ -1,7 +1,10 @@
+import { useI18n as useUiI18n } from '../locale/useI18n'
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../../components/ui/Icon'
 
 export default function ReflectionDictation({ disabled, onTranscript, onRecordingChange }) {
+  const {t:uiT} = useUiI18n()
+
   const recognition = useRef(null)
   const [recording, setRecording] = useState(false)
   const [stopping, setStopping] = useState(false)
@@ -68,10 +71,10 @@ export default function ReflectionDictation({ disabled, onTranscript, onRecordin
   const label = !SpeechRecognition ? 'Dictation is unavailable in this browser' : recording ? 'Stop dictation' : 'Dictate reflection'
   return <div className="flex flex-wrap items-center justify-end gap-2">
     {(recording || error) && <span role={error ? 'alert' : 'status'} className={`max-w-48 text-xs ${error ? 'text-[var(--theme-danger)]' : 'text-muted'}`}>
-      {error || (stopping ? 'Finishing…' : 'Listening…')}
+      {error || (stopping ? uiT("Finishing…") : uiT("Listening…"))}
     </span>}
     <button type="button" onClick={toggle} disabled={!SpeechRecognition || stopping || (disabled && !recording)} aria-label={label}
-      aria-pressed={recording} title={recording || !SpeechRecognition ? label : 'Dictate using your browser’s speech service'}
+      aria-pressed={recording} title={recording || !SpeechRecognition ? label : uiT("Dictate using your browser’s speech service")}
       className="grid size-9 shrink-0 place-items-center rounded-lg border border-soft text-[var(--theme-ink)] hover:bg-[var(--theme-tint)] aria-pressed:bg-[var(--theme-tint-strong)] disabled:opacity-40">
       <Icon name={recording ? 'stop' : 'microphone'} size={16} />
     </button>

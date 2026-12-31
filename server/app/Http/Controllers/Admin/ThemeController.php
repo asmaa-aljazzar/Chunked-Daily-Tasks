@@ -73,6 +73,9 @@ class ThemeController extends Controller
 
         $data = $request->validate($this->rules(partial: true));
         $data = $this->applyAccessTier($data,$theme);
+        if ($theme->special_key && ($data['access_tier'] ?? $theme->access_tier) !== 'individual') {
+            throw ValidationException::withMessages(['access_tier'=>'Special collections require an individual purchase.']);
+        }
         if (isset($data['colors']) && !array_key_exists('light_colors', $data) && !array_key_exists('dark_colors', $data)) {
             $paletteMode = $data['mode'] ?? $theme->mode;
             $data[$paletteMode === 'dark' ? 'dark_colors' : 'light_colors'] = $data['colors'];

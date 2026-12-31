@@ -175,7 +175,7 @@
 .reflection-turn-back { transform-origin: right center; }
 @media (max-width: 30rem) {
   .reflection-energy-action { margin-inline-start: 0; }
-  .reflection-paper { padding-right: .75rem; }
+  .reflection-paper { padding-inline-end: .75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .reflection-turn-forward, .reflection-turn-back { animation: none; }

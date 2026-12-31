@@ -255,7 +255,7 @@ class UserThemeAccessTest extends TestCase
             ->assertOk()->assertJsonPath('light_colors.primary', $light['primary']);
     }
 
-    public function test_admin_can_enable_or_disable_themes_but_cannot_delete_them(): void
+    public function test_admin_can_enable_disable_and_delete_unpurchased_themes(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
         $first = $this->theme('First theme', false);
@@ -285,10 +285,10 @@ class UserThemeAccessTest extends TestCase
             'ids' => [$first->id, $second->id],
             'action' => 'delete',
         ])->assertUnprocessable();
-        $this->deleteJson("/api/admin/themes/{$first->id}")->assertStatus(405);
-        $this->assertDatabaseHas('themes', ['id' => $first->id]);
+        $this->deleteJson("/api/admin/themes/{$first->id}")->assertNoContent();
+        $this->assertDatabaseMissing('themes', ['id' => $first->id]);
         $this->assertDatabaseHas('themes', ['id' => $second->id]);
-        $this->assertDatabaseHas('user_settings', ['user_id' => $user->id, 'theme_id' => $first->id]);
+        $this->assertDatabaseHas('user_settings', ['user_id' => $user->id, 'theme_id' => null]);
     }
 
     public function test_legacy_theme_pairing_derives_palette_from_original_colors(): void

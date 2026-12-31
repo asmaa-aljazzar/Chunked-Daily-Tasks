@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useDispatch, useSelector } from 'react-redux'
-import api from '../../api'
-import { setSessionUser } from '../../features/auth/authSlice'
+import api, { ensureCsrfCookie } from '../../api'
+import { setSessionUser } from '../../store/slices/authSlice.js'
 import SessionStatus from '../../components/auth/SessionStatus'
 import AuthLayout from '../../layouts/auth/AuthLayout'
 import Login from './Login'
@@ -30,7 +30,7 @@ export default function AuthPage() {
     setIsSubmitting(true)
 
     try {
-      await api.get('/sanctum/csrf-cookie')
+      await ensureCsrfCookie()
       const { data } = await api.post(path, fields)
 
       if (path === '/register') {

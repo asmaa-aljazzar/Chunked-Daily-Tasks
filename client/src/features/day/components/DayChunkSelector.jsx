@@ -33,8 +33,8 @@ export default function DayChunkSelector({ rhythm, chunks, tasks, focusChunkId, 
       onDrop: (event) => { delete event.currentTarget.dataset.dragOver; let selected = []; try { selected = JSON.parse(event.dataTransfer.getData('application/x-chunked-task-ids') || '[]') } catch { /* Ignore an invalid external drag. */ }; if (selected.length > 1 && onMoveTasks) { event.preventDefault(); onMoveTasks(tasks.filter((task) => selected.includes(task.id)), chunkId); return }; const id = Number(event.dataTransfer.getData('application/x-chunked-task')); if (!id || !onMoveTask) return; event.preventDefault(); const task = tasks.find((item) => item.id === id && !item.habit); if (task && task.chunkId !== chunkId) onMoveTask(task, chunkId) },
     }
   }
-  if (collapsed) return <section aria-label={t("Day chunks")} className="relative flex min-h-12 items-center gap-1 rounded-xl border border-soft bg-[var(--theme-surface)] p-2 lg:h-full lg:items-start">
-    <div className="flex min-w-0 flex-1 items-center gap-1 lg:absolute lg:inset-2 lg:flex-col">
+  if (collapsed) return <section aria-label={t("Day chunks")} className="relative flex min-h-12 items-center gap-1 rounded-xl border border-soft bg-[var(--theme-surface)] p-2 lg:items-start">
+    <div className="flex min-w-0 flex-1 items-center gap-1 lg:flex-col">
       <button type="button" aria-label={t("Expand day chunks")} title={t("Expand day chunks")} onClick={onToggleCollapsed} className="shrink-0 rounded-lg p-1.5 hover:bg-[var(--theme-tint)]"><Icon name="left" className="rtl:rotate-180" /></button>
       <div role="group" aria-label={t("Choose a numbered chunk")} className="flex min-h-0 min-w-0 gap-1 overflow-x-auto overscroll-contain lg:w-full lg:flex-col lg:items-center lg:overflow-x-hidden lg:overflow-y-auto">
         {initialized && chunks.map((chunk, index) => {
@@ -48,18 +48,19 @@ export default function DayChunkSelector({ rhythm, chunks, tasks, focusChunkId, 
       <DropdownMenu portal label={t("Other task views")} trigger={<Icon name="sliders" />} items={[
       { label: 'Unassigned', onSelect: onSelectUnassigned },
       { label: 'All tasks', onSelect: onSelectAll },
+      { label: 'Manage day rhythms', disabled: !onEdit, onSelect: () => onEdit?.() },
       ]} />
     </div>
   </section>
-  return <section aria-busy={!initialized} className="h-full min-w-0 rounded-xl border border-soft bg-[var(--theme-surface)] p-4 sm:p-5">
+  return <section aria-busy={!initialized} className="min-w-0 rounded-xl border border-soft bg-[var(--theme-surface)] p-4 sm:p-5">
     <header className="flex h-[6rem] items-center justify-between gap-3 border-b border-soft pb-3 sm:h-[4rem]">
-      <div className="min-w-0"><h3 className="m-0 text-base font-semibold">{t("Day chunks")}</h3><p className="mb-0 mt-1 min-h-4 truncate text-[11px] text-muted">{initialized && <>{rhythm && <><span className="rounded-md px-1.5 py-0.5 font-semibold text-[var(--theme-text)]" style={rhythmColor(rhythm)}>{rhythmLabel(rhythm, t)}</span> · </>}{t('{count} chunks', { count: chunks.length })}</>}</p></div>
+      <div className="min-w-0"><h3 className="m-0 text-base font-semibold">{t("Day chunks")}</h3><p className="mb-0 mt-1 min-h-4 truncate text-[11px] text-muted">{initialized && <>{rhythm && <><button type="button" onClick={onEdit} disabled={!onEdit} aria-haspopup="dialog" aria-label={rhythmLabel(rhythm, t) + ": " + t("Manage day rhythms")} className="max-w-full truncate rounded-md px-1.5 py-0.5 align-middle font-semibold text-[var(--theme-text)] cursor-pointer hover:underline hover:brightness-110 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary)] disabled:cursor-default" style={rhythmColor(rhythm)}>{rhythmLabel(rhythm, t)}</button> · </>}{t('{count} chunks', { count: chunks.length })}</>}</p></div>
       <div className="flex shrink-0 items-center gap-1">
         <button type="button" onClick={onEdit} disabled={!onEdit} aria-label={t("Manage day rhythms")} title={t("Manage day rhythms")} className="rounded-lg p-1.5 text-[var(--primary)] hover:bg-[var(--theme-tint)] disabled:opacity-40"><Icon name="sliders" size={15} /></button>
         <button type="button" onClick={onToggleCollapsed} aria-label={t("Collapse day chunks")} title={t("Collapse day chunks")} className="rounded-lg p-1.5 hover:bg-[var(--theme-tint)]"><Icon name="right" className="rtl:rotate-180" /></button>
       </div>
     </header>
-    <div className="flex min-h-96 flex-col" aria-label={t("Day chunks")}>
+    <div className="flex min-h-96 flex-col lg:min-h-0" aria-label={t("Day chunks")}>
       <div className="flex min-h-0 flex-1 flex-col gap-1">
       {!initialized && [0, 1, 2].map((item) => <div key={item} aria-hidden="true" className={`${row} border-transparent`}>
         <Skeleton className="size-2 shrink-0 rounded-full" />

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 class Theme extends Model
 {
-    public const PUBLIC_FIELDS = ['id','name','light_colors','dark_colors','is_premium','access_tier','plan_id','price_minor'];
+    public const PUBLIC_FIELDS = ['id','name','light_colors','dark_colors','is_premium','access_tier','plan_id','price_minor','special_key'];
 
     /**
      * An official theme linked to a seasonal collection inherits its period.
@@ -73,6 +73,19 @@ class Theme extends Model
         });
     }
 
+    /** Resolve the saved choice consistently across login, gallery and preference writes. */
+    public static function effectiveFor(User $user, ?UserSetting $settings, bool $includeEvent=true): ?self
+    {
+        if (!$settings) return null;
+        $user->setRelation('settings',$settings);
+        $eventTheme=$includeEvent ? \App\Support\EventAppearance::selected($user,$settings,'theme')?->theme_id : null;
+        foreach (array_unique(array_filter([$eventTheme,$settings->theme_id,$settings->theme_fallback_id])) as $id) {
+            $theme=self::query()->selectable($user)->find($id,self::PUBLIC_FIELDS);
+            if ($theme) return $theme;
+        }
+        return null;
+    }
+
     // Called only for active, date-eligible official catalog entries.
     public function cosmeticAccess(User $user, ?array $ownedKeys=null, ?array $planIds=null): array
     {
@@ -99,7 +112,7 @@ class Theme extends Model
         if(!preg_match('/^theme:([1-9][0-9]{0,18})$/D',$key,$match))return null;
         $theme=self::query()->availableFor($user,false)->whereKey($match[1])->where('access_tier','individual')->where('price_minor','>=',50)->first();
         if(!$theme)return null;
-        return ['name'=>$theme->name,'stripe_amount'=>(int)$theme->price_minor,'currency'=>'USD'];
+        return ['name'=>$theme->name,'stripe_amount'=>(int)$theme->price_minor,'currency'=>'USD','special'=>(bool)$theme->special_key];
     }
 
     protected $fillable = [

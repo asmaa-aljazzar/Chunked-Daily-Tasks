@@ -31,7 +31,9 @@ function MenuEntries({ items, close }) {
   {expanded && <div ref={childMenu} role="menu" aria-label={expanded.label} style={{ left: expanded.left, top: expanded.top, width: expanded.width, maxHeight: 'min(360px, calc(100dvh - 24px))' }} className="surface fixed z-[125] overflow-y-auto rounded-xl border border-soft p-1.5 shadow-lg" onKeyDown={(event) => { if (event.key === 'Escape' || event.key === (document.dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft')) { event.preventDefault(); event.stopPropagation(); closeChild() } }}><MenuEntries items={expanded.items} close={close} /></div>}
   </>
 }
-export default function DropdownMenu({ label, items, portal = false, portalScope = 'user', portalAlign = 'right', trigger, triggerClassName, summary, quickActions, menuClassName = '' }) {
+export default function DropdownMenu({ label, items, portal = false, portalScope = 'user', portalAlign = 'end', trigger, triggerClassName, summary, quickActions, menuClassName = '' }) {
+  const {t:uiT} = useI18n()
+
   const visible = useContext(SurfaceVisibilityContext)
   const themeVariables=useThemeVariables()
   const [open, setOpen] = useState(false)
@@ -58,7 +60,9 @@ export default function DropdownMenu({ label, items, portal = false, portalScope
       menu.style.maxHeight = `${Math.max(0, window.innerHeight - 32)}px`
       menu.style.overflowY = 'auto'
       const bounds = menu.getBoundingClientRect()
-      const anchorLeft = portalAlign === 'left' ? anchor.left : anchor.right - bounds.width
+      const rtl=getComputedStyle(triggerRef.current).direction==='rtl'
+      const alignLeft=portalAlign==='left'||(portalAlign==='end'&&rtl)||(portalAlign==='start'&&!rtl)
+      const anchorLeft = alignLeft ? anchor.left : anchor.right - bounds.width
       const left = Math.max(16, Math.min(anchorLeft, window.innerWidth - bounds.width - 16))
       const top = anchor.bottom + bounds.height + 8 <= window.innerHeight - 16
         ? anchor.bottom + 8 : Math.max(16, anchor.top - bounds.height - 8)
@@ -111,14 +115,14 @@ export default function DropdownMenu({ label, items, portal = false, portalScope
     }
   }
 
-  const menu = open && visible && <div ref={menuRef} id={menuId} role="menu" aria-label={label} onKeyDown={navigateMenu} className={`surface max-w-[calc(100dvw-2rem)] rounded-xl border border-soft shadow-lg ${portalScope === 'admin' ? 'admin-theme-dropdown' : ''} ${quickActions ? `grid ${menuClassName || 'w-48'} gap-1.5 p-2.5` : `p-1.5 ${menuClassName || 'w-44'}`} ${portal ? 'fixed z-[120]' : 'absolute right-0 top-full z-30 mt-1'}`}>
+  const menu = open && visible && <div ref={menuRef} id={menuId} role="menu" aria-label={uiT(label)} onKeyDown={navigateMenu} className={`surface max-w-[calc(100dvw-2rem)] rounded-xl border border-soft shadow-lg ${portalScope === 'admin' ? 'admin-theme-dropdown' : ''} ${quickActions ? `grid ${menuClassName || 'w-48'} gap-1.5 p-2.5` : `p-1.5 ${menuClassName || 'w-44'}`} ${portal ? 'fixed z-[120]' : 'absolute end-0 top-full z-30 mt-1'}`}>
     {summary && <div role="presentation" className="border-b border-soft px-1 pb-2">{summary}</div>}
-    {quickActions && <div role="group" aria-label="Quick settings" className="flex gap-2 border-b border-soft px-1 py-2">
+    {quickActions && <div role="group" aria-label={uiT("Quick settings")} className="flex gap-2 border-b border-soft px-1 py-2">
       {quickActions.map(({ id, label, icon, disabled, onSelect, checked }) => <button key={id} type="button" role={checked===undefined?'menuitem':'menuitemcheckbox'} aria-checked={checked}
-        aria-label={label} title={label} aria-disabled={disabled || undefined}
+        aria-label={uiT(label)} title={uiT(label)} aria-disabled={disabled || undefined}
         onClick={() => { if (!disabled) onSelect() }}
         className={`flex h-9 items-center justify-center gap-1.5 rounded-lg border text-[var(--theme-text)] hover:bg-[var(--theme-tint)] aria-disabled:opacity-50 ${checked===undefined?'w-9':'px-2 text-xs font-semibold'} ${checked?'border-[var(--primary)] bg-[var(--theme-tint-strong)]':'border-soft'}`}>
-        <Icon name={icon} size={16} />{id==='appearance-testing'&&<span>Testing {checked?'On':'Off'}</span>}
+        <Icon name={icon} size={16} />{id==='appearance-testing'&&<span>{uiT("Testing") + " "}{checked?uiT("On"):uiT("Off")}</span>}
       </button>)}
     </div>}
     <MenuEntries items={items} close={() => { triggerRef.current?.focus({ preventScroll: true }); setOpen(false) }} />
@@ -131,7 +135,7 @@ export default function DropdownMenu({ label, items, portal = false, portalScope
       <button
         ref={triggerRef}
         type="button"
-        aria-label={label}
+        aria-label={uiT(label)}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}

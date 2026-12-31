@@ -1,6 +1,12 @@
 .task-list-viewport {
   --task-row-height: 4.25rem;
-  height: calc(var(--task-row-height) * 5);
+  --task-row-gap: 0.375rem;
+  /* Five full rows, including their four gaps, at every viewport size. */
+  height: calc(var(--task-row-height) * 5 + var(--task-row-gap) * 4);
+}
+.task-list-rows {
+  display: grid;
+  gap: var(--task-row-gap);
 }
 .task-list-fade {
   background: linear-gradient(to bottom, transparent, var(--theme-surface, #fffefb));

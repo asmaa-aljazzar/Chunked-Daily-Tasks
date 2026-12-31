@@ -20,6 +20,6 @@ export function writeTaskAiPreference(storage, userId, enabled) {
 // Applying a recommended chunk or priority should not consume another AI
 // request. A changed task title, notes, date, goal or journal permission does.
 export function taskAiSignature(task, chunks, draft) {
-  const { chunkId, priority, ...content } = task
+  const { chunkId: _chunkId, priority: _priority, ...content } = task
   return JSON.stringify({ task: draft ? content : task, chunks })
 }

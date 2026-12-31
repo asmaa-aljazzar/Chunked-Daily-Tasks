@@ -29,6 +29,18 @@ class ReflectionController extends Controller
         ]);
     }
 
+    public function checkIn(Request $request)
+    {
+        $user = $request->user();
+        $today = ActivityDays::today($user);
+        $dates = ReflectionPage::whereBelongsToUser($user)
+            ->whereBetween('written_on', [$today->subDays(6)->toDateString(), $today->toDateString()])
+            ->distinct()->orderBy('written_on')->pluck('written_on')->all();
+
+        // Overview needs only the dates; journal titles, content and IDs stay private.
+        return response()->json(['today' => $today->toDateString(), 'written_dates' => $dates]);
+    }
+
     public function calendar(Request $request)
     {
         $data = $request->validate(['month' => 'required|date_format:Y-m']);

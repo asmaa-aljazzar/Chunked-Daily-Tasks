@@ -7,13 +7,15 @@ import Icon from '../../components/ui/Icon'
 import Select from '../../components/ui/Select'
 import useCurrentChunk from '../day/hooks/useCurrentChunk'
 import { chunkDuration, sessionGoalLimit } from './timerMath'
-import { fetchDay } from '../day/daySlice'
+import { fetchDay } from '../../store/slices/daySlice.js'
 import { clearModalDraft, modalDraftKey, useModalDraft } from '../../hooks/useModalDraft'
 
 const fields = [['focus', 'Focus minutes', 120, 'clock'], ['short', 'Short break minutes', 60, 'clock'], ['long', 'Long break minutes', 120, 'clock'], ['interval', 'Sessions before a long break', 12, 'repeat'], ['goal', 'Session goal', 1440, 'goals']]
 const empty = []
 
 export default function TimerSettings({ settings, onSave, onClose, room, busy = false, onResetToday }) {
+  const {t:uiT} = useI18n()
+
   const { t } = useI18n()
   const userId = useSelector((state) => state.auth.user?.id)
   const draftKey = modalDraftKey(userId, `timer-settings:${room?.id ?? 'solo'}`)
@@ -87,5 +89,5 @@ export default function TimerSettings({ settings, onSave, onClose, room, busy = 
     </section>
     <p role="status" className={'mb-0 mt-3 min-h-5 text-xs ' + (error ? 'text-[var(--theme-danger)]' : 'text-muted')}>{error || (!valid ? t('Check the values above.') : saving ? t('Saving.') : '')}</p>
     {onResetToday && <div className="mt-4 border-t border-soft pt-4"><button type="button" className="rounded-lg border border-soft px-3 py-2 text-xs text-[var(--theme-danger)]" onClick={() => setConfirmReset(true)}>{t('Reset my timers and sessions today')}</button></div>}
-  </SidePanel>{confirmReset && <Modal title="Reset today's focus progress?" mascot={null} className="max-w-md" onClose={() => setConfirmReset(false)}><p className="mt-3 text-sm">{t("Your timers will stop and today's saved focus sessions will be removed. This does not change other people's timers.")}</p><div className="mt-5 flex justify-end gap-2"><button type="button" className="focus-room__secondary" onClick={() => setConfirmReset(false)}>{t('Keep progress')}</button><button type="button" className="focus-room__primary" onClick={async () => { try { await onResetToday(); setConfirmReset(false) } catch { setError('Could not reset progress. Try again.'); setConfirmReset(false) } }}>{t('Reset today')}</button></div></Modal>}</>
+  </SidePanel>{confirmReset && <Modal title={uiT("Reset today's focus progress?")} mascot={null} className="max-w-md" onClose={() => setConfirmReset(false)}><p className="mt-3 text-sm">{t("Your timers will stop and today's saved focus sessions will be removed. This does not change other people's timers.")}</p><div className="mt-5 flex justify-end gap-2"><button type="button" className="focus-room__secondary" onClick={() => setConfirmReset(false)}>{t('Keep progress')}</button><button type="button" className="focus-room__primary" onClick={async () => { try { await onResetToday(); setConfirmReset(false) } catch { setError('Could not reset progress. Try again.'); setConfirmReset(false) } }}>{t('Reset today')}</button></div></Modal>}</>
 }

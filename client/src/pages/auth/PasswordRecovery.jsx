@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { useSelector } from 'react-redux'
-import api from '../../api'
+import api, { ensureCsrfCookie } from '../../api'
 import PublicFrame from '../public/PublicFrame'
 import { useI18n } from '../../features/locale/useI18n'
 import PasswordInput from '../../components/auth/PasswordInput'
@@ -30,7 +30,7 @@ function RecoveryForm({ reset }) {
     if (reset && fields.password.length < 8) { setErrors({ password: ['Use at least 8 characters.'] }); return }
     setBusy(true); setErrors({})
     try {
-      await api.get('/sanctum/csrf-cookie')
+      await ensureCsrfCookie()
       await api.post(reset ? '/reset-password' : '/forgot-password', reset ? { ...fields, token } : fields)
       setSuccess(true)
       if (!reset) setRetryAt(Date.now() + 60000)

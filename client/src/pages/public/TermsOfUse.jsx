@@ -26,6 +26,8 @@ const arabic = [
   ['التحديثات والاستفسارات', 'سنحدث هذه الصفحة عند تغيير الشروط. راجع التغييرات قبل متابعة استخدام الميزات المتأثرة. لا تلغي هذه الشروط الحقوق التي لا يجوز استبعادها قانوناً. للدعم أو الفوترة أو الاستفسار عن المحتوى، تواصل عبر chunked.app@gmail.com.'],
 ]
 export default function TermsOfUse() {
+  const {t:uiT} = useI18n()
+
   const { language } = useI18n()
-  return <LegalPage title="Terms of Use" sections={language === 'ar' ? arabic : english} />
+  return <LegalPage title={uiT("Terms of Use")} sections={language === 'ar' ? arabic : english} />
 }

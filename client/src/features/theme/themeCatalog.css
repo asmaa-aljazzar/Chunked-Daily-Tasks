@@ -18,3 +18,28 @@
 .theme-preview-sample strong{font-size:.76rem;font-weight:600}.theme-preview-sample small{font-size:.65rem;opacity:.8}
 .theme-preview-sample-button{display:inline-flex;padding:.45rem .8rem;font-size:.73rem;font-weight:650;border-radius:.5rem;margin-top:.75rem}
 @media(max-width:400px){.theme-preview-sample>div{flex-wrap:wrap}}
+
+.theme-access--special{color:var(--theme-primary);border:1px solid currentColor;background:var(--theme-surface)}
+.special-phase-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;width:100%}.special-phase-picker button{display:flex;align-items:center;gap:.35rem;text-align:start;border:1px solid var(--theme-border);border-radius:.6rem;padding:.45rem;font-size:.7rem}.special-phase-picker button[aria-pressed=true]{border-color:var(--theme-primary);background:var(--theme-tint)}.special-phase-picker button span{width:.75rem;height:.75rem;border-radius:50%;flex-shrink:0}.special-preview-cover{position:absolute;inset:0;opacity:.16;pointer-events:none}.theme-catalog-preview{position:relative;isolation:isolate;overflow:hidden}.theme-catalog-preview>*:not(.special-preview-cover){position:relative;z-index:1}
+@media(prefers-reduced-motion:no-preference){.chunked-user-shell[data-special-theme],.chunked-user-shell[data-special-theme] .surface,.chunked-user-shell[data-special-theme] .theme-catalog-preview{transition:background-color .9s ease,color .9s ease,border-color .9s ease}}
+
+/* Daytime uses six mounted, same-size scenes. Opacity crossfades keep text contrast
+   and artwork intact during light/dark transitions without reloading the scene. */
+.daytime-preview-controls{width:100%;min-width:0;display:grid;gap:.55rem}
+.daytime-preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.daytime-preview-caption{font-size:.73rem;font-weight:650;color:var(--theme-text)}
+.daytime-preview-toggle{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;font-size:.7rem;padding:.35rem .5rem;border-radius:.6rem;border:1px solid var(--theme-track);color:var(--theme-text);background:var(--theme-surface);white-space:nowrap}
+.daytime-preview-toggle[aria-checked=true]{border-color:var(--primary);background:var(--theme-tint)}
+.daytime-preview-track{display:block;width:1.6rem;height:.9rem;border-radius:999px;background:var(--theme-track);padding:.12rem;position:relative}
+.daytime-preview-track>span{position:absolute;inset-inline-start:.12rem;top:.12rem;width:.66rem;height:.66rem;border-radius:50%;background:var(--theme-text);transition:inset-inline-start .2s ease,background-color .2s ease}
+.daytime-preview-toggle[aria-checked=true] .daytime-preview-track{background:var(--primary)}
+.daytime-preview-toggle[aria-checked=true] .daytime-preview-track>span{inset-inline-start:.82rem;background:var(--theme-on-primary)}
+.daytime-preview-stack{display:grid;isolation:isolate;margin-top:1rem;border:1px solid var(--theme-track);border-radius:1rem;overflow:hidden;position:relative}
+.daytime-preview-layer{grid-area:1/1;min-width:0;opacity:0;pointer-events:none;transition:opacity .65s ease-in-out;z-index:0}
+.daytime-preview-layer[data-active=true]{opacity:1;z-index:1}
+.daytime-preview-layer>.theme-catalog-preview{margin:0;border:0;border-radius:0;min-height:100%;width:100%}
+.special-phase-picker button{transition:background-color .35s ease,border-color .35s ease}
+@media(prefers-reduced-motion:reduce){.daytime-preview-layer,.daytime-preview-track>span,.special-phase-picker button{transition:none}}
+
+.daytime-preview-stack{transition:background-color .65s ease-in-out}
+@media(prefers-reduced-motion:reduce){.daytime-preview-stack{transition:none}}

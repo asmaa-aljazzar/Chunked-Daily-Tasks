@@ -1,7 +1,5 @@
 import api from '../../api'
-import { chunkLabel, rhythmLabel } from './dayLabels'
-import { rhythmColor } from './rhythmColors'
-import Icon from '../../components/ui/Icon'
+import { chunkLabel } from './dayLabels'
 import { sameDayChunkTasks } from './dayReviews'
 import { useI18n } from '../locale/useI18n'
 import { clearModalDraft, modalDraftKey, useModalDraft } from '../../hooks/useModalDraft'
@@ -13,6 +11,7 @@ import { toast } from 'sonner'
 import SessionStatus from '../../components/auth/SessionStatus'
 import Modal from '../../components/ui/Modal'
 import DayChunkSelector from './components/DayChunkSelector'
+import DayChunkRail from './components/DayChunkRail.jsx'
 import DayDateNavigation from './components/DayDateNavigation'
 import DayHero from './components/DayHero'
 import DayReminder from './components/DayReminder'
@@ -27,11 +26,11 @@ import ChunkSuggestionDialog from './components/ChunkSuggestionDialog'
 import DayRhythmsDialog from './components/DayRhythmsDialog'
 import GoalTaskIdeasDialog from './components/GoalTaskIdeasDialog'
 import RhythmSwitchDialog from './components/RhythmSwitchDialog'
-import { fetchHabits } from '../habits/habitsSlice'
+import { fetchHabits } from '../../store/slices/habitsSlice.js'
 import { habitOccurs, habitProgress } from '../habits/habitTracking'
 import { readDateKey, shiftedDate } from './dayData'
 import { chunkAtTime } from './chunkTimes'
-import { chooseDayStructure, clearDayMutationError, deleteDayRhythm, deleteDayTask, fetchDay, reviewDayTasks, updateDayOrder, saveDayTask, saveDayChunks, saveRhythmColor, selectCachedDay, setDayTaskCompletion, setTaskChecklistCompletion, invalidateDay } from './daySlice'
+import { chooseDayStructure, clearDayMutationError, deleteDayRhythm, deleteDayTask, fetchDay, reviewDayTasks, updateDayOrder, saveDayTask, saveDayChunks, saveRhythmColor, selectCachedDay, setDayTaskCompletion, setTaskChecklistCompletion, invalidateDay } from '../../store/slices/daySlice.js'
 import { loadRhythmTemplates } from './dayApi'
 import useCurrentChunk from './hooks/useCurrentChunk'
 
@@ -56,6 +55,8 @@ function readDismissal(key) {
 }
 
 export default function Day() {
+  const {t:uiT} = useI18n()
+
   const { t } = useI18n()
   const dispatch = useDispatch()
   const store = useStore()
@@ -83,6 +84,15 @@ export default function Day() {
   const [focusChunkId, setFocusChunkId] = useState(null)
   const [showAdd, setShowAdd] = useModalDraft(taskDraftKey, 'showAdd', false)
   const [chunksCollapsed, setChunksCollapsed] = useState(false)
+  const habitCollapseKey = 'chunked:day-habits-collapsed:' + userId
+  const [habitsCollapsed, setHabitsCollapsed] = useState(() => {
+    try { return localStorage.getItem(habitCollapseKey) === 'true' } catch { return false }
+  })
+  function toggleHabits() {
+    const next = !habitsCollapsed
+    setHabitsCollapsed(next)
+    try { localStorage.setItem(habitCollapseKey, String(next)) } catch { /* Keep preference for this visit. */ }
+  }
   const [editingTask, setEditingTask] = useModalDraft(taskDraftKey, 'editingTask', null)
   const [taskFormChunkId, setTaskFormChunkId] = useModalDraft(taskDraftKey, 'taskFormChunkId', null)
   const [reviewTask, setReviewTask] = useState(null)
@@ -451,20 +461,6 @@ export default function Day() {
         <DayDateNavigation date={selectedDate} onChange={changeDate} today={today} onToday={() => { setCelebration(null); setSproutReaction(null); setSearchParams((params) => { const next = new URLSearchParams(params); next.delete("date"); return next }) }} />
       </div>
 
-      {initialized && <section aria-label={t('Day rhythms')} className="mt-4 flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-soft bg-[var(--theme-surface)] p-2.5">
-        <button type="button" onClick={() => openRhythms()} className="flex min-w-32 flex-1 basis-36 items-center gap-2 rounded-lg px-2 py-2 text-start hover:bg-[var(--theme-tint)]">
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--theme-tint)] text-[var(--primary)]"><Icon name="clock" size={17}/></span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[10px] font-medium text-muted">{t('Current rhythm')}</span>
-            <span className="mt-0.5 inline-block max-w-full truncate rounded-md px-1.5 text-xs font-semibold" style={displayedRhythm ? rhythmColor(displayedRhythm) : undefined}>{displayedRhythm ? rhythmLabel(displayedRhythm, t) : t('Choose a rhythm')}</span>
-          </span>
-          <Icon name="chevron-down" size={13} className="shrink-0 text-muted"/>
-        </button>
-        <button type="button" onClick={() => openRhythms('saved')} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-soft px-2.5 text-xs font-medium hover:bg-[var(--theme-tint)]"><Icon name="book" size={14} className="text-[var(--primary)]"/>{t('My saved rhythms')} <span className="rounded-full bg-[var(--theme-tint)] px-1.5 py-0.5 text-[10px] tabular-nums">{dayStructures.length}</span></button>
-        <button type="button" onClick={() => openRhythms('default')} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-soft px-2.5 text-xs font-medium hover:bg-[var(--theme-tint)]"><Icon name="sun" size={14} className="text-[var(--primary)]"/>{t('Default rhythms')}</button>
-        <Link to={selectedDate === today ? '/day/rhythms' : '/day/rhythms?date=' + selectedDate} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-[var(--theme-on-primary)] no-underline hover:brightness-95">{t('See all rhythms')}<Icon name="right" size={13} className="rtl:rotate-180"/></Link>
-      </section>}
-
       <DayHero date={selectedDate} completedCount={completedCount} taskCount={todayTasks.length} loading={tasksLoading}
         plannerNote={navPosition === 'top'}
         unassignedCount={unassignedTasks.length} showingUnassigned={showingUnassigned} onSelectUnassigned={initialized ? selectUnassigned : undefined}
@@ -489,14 +485,14 @@ export default function Day() {
         {habitsError && <p role="alert" className="mb-3 text-xs text-muted">{t(habitsError.message)} <button type="button"
           onClick={() => dispatch(fetchHabits(selectedMonth))} className="underline">{t("Retry")}</button></p>}
         <div className={`grid items-stretch gap-4 ${chunksCollapsed ? 'lg:grid-cols-[minmax(0,1fr)_3.5rem]' : 'lg:grid-cols-[minmax(0,1fr)_290px]'}`}>
-          <aside className="min-w-0 lg:col-start-2 lg:row-start-1">
+          <DayChunkRail collapsed={chunksCollapsed} navPosition={navPosition}>
             <DayChunkSelector key={activeDayStructure?.id ?? 'none'} rhythm={displayedRhythm} chunks={chunks} tasks={[...todayTasks, ...dayHabits]}
               focusChunkId={showingUnassigned || showingAll ? undefined : focusChunk?.id} currentChunkId={isToday ? currentChunk?.id : undefined}
               onSelect={selectChunk} onMoveTask={moveTask} onMoveTasks={(selected, chunkId) => moveTasks(selected, { chunkId, plannedDate: selectedDate })} loading={tasksLoading} initialized={initialized} onEdit={initialized ? openRhythms : undefined}
               collapsed={chunksCollapsed} onToggleCollapsed={() => setChunksCollapsed((value) => !value)}
               showingUnassigned={showingUnassigned} onSelectUnassigned={selectUnassigned}
               showingAll={showingAll} onSelectAll={() => selectChunk(allTasksView)} />
-          </aside>
+          </DayChunkRail>
           <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">
           <FocusChunkPanel
             loading={tasksLoading}
@@ -508,6 +504,8 @@ export default function Day() {
             all={showingAll}
             tasks={focusTasks}
             habits={focusHabits}
+            habitsCollapsed={habitsCollapsed}
+            onToggleHabits={toggleHabits}
             date={selectedDate}
             habitToday={habitToday}
             onAddTask={() => openTaskForm(null, showingUnassigned || showingAll ? null : undefined)}
@@ -536,7 +534,7 @@ export default function Day() {
         <div className="mt-4 flex flex-wrap justify-end gap-2">
           <button type="button" className={reviewButton} disabled={movingFutureTask} onClick={closeFutureTaskPrompt}>{t("Cancel")}</button>
           <button type="button" disabled={movingFutureTask} onClick={() => toggleTask(futureTaskPrompt, true)}
-            className="min-h-9 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-[var(--theme-on-primary)] hover:bg-[var(--theme-ink)] disabled:opacity-50">{movingFutureTask ? 'Moving…' : 'Move and complete'}</button>
+            className="min-h-9 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-[var(--theme-on-primary)] hover:bg-[var(--theme-ink)] disabled:opacity-50">{movingFutureTask ? uiT("Moving…") : uiT("Move and complete")}</button>
         </div>
       </Modal>}
       <TaskReviewDialog key={reviewTask?.id ?? 'no-task-review'} task={reviewTask} chunks={chunks} onClose={closeReview} onMove={moveTask} onRemove={removeTask} onUnassign={(task) => moveTask(task, null)} onApplySuggestion={(suggestion) => applyTaskSuggestion(reviewTask, suggestion)} onTogglePin={togglePin} isSaving={isSaving} error={mutationError} />

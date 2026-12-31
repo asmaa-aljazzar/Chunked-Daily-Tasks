@@ -1,3 +1,4 @@
+import { createSessionRequests } from './apiSession'
 import axios from "axios";
 
 const api = axios.create({
@@ -6,5 +7,7 @@ const api = axios.create({
     withXSRFToken:true,
     headers: {Accept: 'application/json'},
 })
+
+export const { ensureCsrfCookie, logoutSession } = createSessionRequests(api)
 
 export default api;

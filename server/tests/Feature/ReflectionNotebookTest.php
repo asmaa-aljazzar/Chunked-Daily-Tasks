@@ -12,6 +12,31 @@ class ReflectionNotebookTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_overview_check_in_is_scoped_to_local_week_and_never_exposes_journal_text(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-31 22:00:00', 'UTC'));
+        $user = User::factory()->create(['role' => 'user']);
+        $settings = $user->settings()->firstOrCreate([]);
+        $settings->timezone = 'Asia/Amman';
+        $settings->reflection_ai_mode = 'private';
+        $settings->save();
+        $other = User::factory()->create(['role' => 'user']);
+        $payload = ['title' => 'Private synthetic note', 'font' => 'handwriting', 'ink' => 'theme', 'ai_allowed' => false,
+            'content' => [['type' => 'text', 'text' => 'Synthetic private content']]];
+
+        $this->actingAs($user)->getJson('/api/reflections/check-in')->assertExactJson([
+            'today' => '2027-01-01', 'written_dates' => [],
+        ]);
+        foreach (['2026-12-25', '2026-12-26', '2026-12-26', '2027-01-01', '2027-01-02'] as $date) {
+            $this->postJson('/api/reflections/pages', [...$payload, 'written_on' => $date])->assertOk();
+        }
+        $this->actingAs($other)->postJson('/api/reflections/pages', [...$payload, 'written_on' => '2026-12-28'])->assertOk();
+        $this->actingAs($user)->getJson('/api/reflections/check-in')->assertExactJson([
+            'today' => '2027-01-01', 'written_dates' => ['2026-12-26', '2027-01-01'],
+        ]);
+        $this->travelBack();
+    }
+
     public function test_legacy_null_title_ink_can_be_saved_as_an_empty_style_list(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'user']))->postJson('/api/reflections/pages', [

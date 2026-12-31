@@ -1,4 +1,6 @@
 export const publicMessages = {
+  'Sign in': 'تسجيل الدخول',
+  'Create account': 'إنشاء حساب',
   'Sketch to unwind': 'ارسم للاسترخاء',
   'Move your body': 'حرّك جسمك',
   'Drink a glass of water': 'اشرب كوبًا من الماء',

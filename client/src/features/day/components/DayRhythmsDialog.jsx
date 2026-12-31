@@ -1,6 +1,6 @@
 import { rhythmLabel, chunkLabel } from '../dayLabels'
 import { useI18n } from '../../locale/useI18n'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import Modal from '../../../components/ui/Modal'
 import Icon from '../../../components/ui/Icon'
@@ -19,11 +19,11 @@ const action = 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-
 const iconAction = 'grid size-8 shrink-0 place-items-center rounded-lg hover:bg-[var(--theme-tint)] disabled:opacity-50'
 const primary = 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-[var(--theme-on-primary)] hover:brightness-95 disabled:opacity-50'
 
-function RhythmCard({ rhythm, active, onView, saving, children, timingPreview, compact = false, preset = false }) {
+function RhythmCard({ rhythm, active, onView, saving, children, timingPreview, compact = false, preset = false, currentPreview = false }) {
   const { t, language } = useI18n()
   const chunks = timingPreview ? timingPreview.chunks.map(chunk => ({ ...chunk, startTime: chunk.start_time, endTime: chunk.end_time })) : rhythm.chunks ?? []
   const hasTimes = chunks.some(chunk => chunk.startTime && chunk.endTime)
-  const visibleChunks = compact ? chunks.slice(0, 3) : chunks
+  const visibleChunks = compact ? chunks.slice(0, 3) : currentPreview ? chunks.slice(0, 4) : chunks
   const showTimes = hasTimes && !compact
   return <article className={`rhythm-library-card ${compact ? 'rhythm-library-card--compact' : 'rhythm-library-card--expanded'} relative flex min-w-0 flex-col rounded-xl border p-3 ${active ? 'border-[var(--theme-control-border)] bg-[var(--theme-tint)]' : 'border-soft bg-[var(--theme-surface)]'}`}>
     <div className="flex items-start justify-between gap-2">
@@ -37,7 +37,7 @@ function RhythmCard({ rhythm, active, onView, saving, children, timingPreview, c
       {active ? <span className="rhythm-library-badge"><Icon name="check" size={12} />{t('Active')}</span> : preset ? <span className="rhythm-library-badge rhythm-library-badge--default">{t('Default')}</span> : null}
     </div>
 
-    {rhythm.localTimes && <div className="mt-2 text-[11px] text-muted">
+    {rhythm.localTimes && <div className="rhythm-library-local-times mt-2 text-[11px] text-muted">
       <strong className="block text-[var(--theme-ink)]">{t('Automatic local times')}</strong>
       {!compact && <LocationSummary location={rhythm.localTimes}/>}
       {!compact && rhythm.timingDate && <span className="block">{rhythm.timingDate}{rhythm.timingTimezone && ' / ' + rhythm.timingTimezone}</span>}
@@ -51,7 +51,7 @@ function RhythmCard({ rhythm, active, onView, saving, children, timingPreview, c
         {showTimes && chunk.startTime && chunk.endTime && <span className="min-w-0 flex-1 rounded-md bg-[var(--theme-tint-strong)] px-2 py-1.5 text-center text-[11px] font-semibold tabular-nums text-[var(--primary)] ring-1 ring-inset ring-[var(--theme-control-border)]">{timeRange(chunk, language)}</span>}
       </li>)}
     </ul>
-    {(visibleChunks.length < chunks.length || (compact && hasTimes)) && <button type="button" onClick={() => onView(rhythm)} disabled={saving} className="mt-2 self-start text-xs font-medium text-[var(--primary)] underline">{t('View all {count} chunks', { count: chunks.length })}</button>}
+    {(visibleChunks.length < chunks.length || (compact && hasTimes) || (currentPreview && chunks.length > 0)) && <button type="button" onClick={() => onView(rhythm)} disabled={saving} className="mt-2 self-start text-xs font-medium text-[var(--primary)] underline">{t('View all {count} chunks', { count: chunks.length })}</button>}
     {timingPreview && <p className="m-0 mt-2 text-[11px] text-muted">{t("Calculated by AlAdhan; local mosque times may differ. Times use the city's timezone.")}</p>}
     {!hasTimes && rhythm.id && rhythm.type === 'prayer' && !rhythm.localTimes && <p className="m-0 mt-2 text-[11px] text-muted">{t('No prayer times set. Edit this rhythm or choose the automatic Prayer periods template.')}</p>}
     {children && <div className="mt-auto flex min-w-0 flex-wrap items-center gap-1 pt-3">{children}</div>}
@@ -78,6 +78,8 @@ export default function DayRhythmsDialog({ rhythms, templates, templatesError, a
   const savedResults = matchingRhythms(filter === 'all' && current ? rhythms.filter(rhythm => rhythm.id !== current.id) : rhythms, query, t, activeId)
   const defaultResults = matchingRhythms(templates, query, t)
   const savedPage = usePagination(savedResults, fullPage && filter === 'saved' ? 9 : 4)
+  const resultsRef = useRef(null)
+  useEffect(() => { if (!fullPage && resultsRef.current) resultsRef.current.scrollTop = 0 }, [fullPage, filter, query, savedPage.controls.page])
   const selectedTemplate = templates.find(template => template.key === selectedTemplateKey)
   const location = profile?.location
   const previewLocation = localPreview?.location
@@ -208,13 +210,14 @@ export default function DayRhythmsDialog({ rhythms, templates, templatesError, a
     <div className="rhythm-library-layout">
       <section aria-labelledby="current-rhythm-heading" className="rhythm-library-current">
         <div className="rhythm-library-section-heading"><Icon name="clock" size={17}/><h3 id="current-rhythm-heading">{t('Current rhythm')}</h3></div>
-        {current ? <RhythmCard rhythm={current} active onView={setViewing} saving={saving}>
-          {current.chunks?.length > 2 && <button type="button" className="rhythm-current-mobile-view text-xs font-semibold text-[var(--primary)] underline" onClick={() => setViewing(current)}>{t('View all {count} chunks', { count: current.chunks.length })}</button>}
+        {current ? <RhythmCard rhythm={current} active onView={setViewing} saving={saving} currentPreview={!fullPage}>
+          {fullPage && current.chunks?.length > 2 && <button type="button" className="rhythm-current-mobile-view text-xs font-semibold text-[var(--primary)] underline" onClick={() => setViewing(current)}>{t('View all {count} chunks', { count: current.chunks.length })}</button>}
           {rhythms.some(rhythm => rhythm.id === current.id) && rhythmActions(current)}
         </RhythmCard> : <div className="rhythm-library-empty"><Icon name="clock" size={24}/><p>{t('No active rhythm')}</p><span>{t('Choose a saved or default rhythm to get started.')}</span></div>}
       </section>
       <div className="rhythm-library-browse">
         {controls}
+        <div ref={resultsRef} className="rhythm-library-results" role={!fullPage ? 'region' : undefined} aria-label={!fullPage ? t('All rhythms') : undefined} tabIndex={!fullPage ? 0 : undefined}>
         {filter !== 'default' && <section aria-labelledby="saved-rhythms-heading">
           <div className="rhythm-library-section-heading"><Icon name="book" size={16}/><h3 id="saved-rhythms-heading">{t('Saved rhythms')}</h3><span>{savedResults.length}</span></div>
           {savedPage.items.length ? <div className="rhythm-library-grid">
@@ -230,13 +233,14 @@ export default function DayRhythmsDialog({ rhythms, templates, templatesError, a
             </RhythmCard>)}
           </div>}
         </section>}
+        </div>
       </div>
     </div>
   </div>
 
   if (fullPage) return <>{content}{overlay}</>
   if (overlay) return overlay
-  return <Modal key="rhythms" title={t('Day rhythms')} titleClassName="m-0 text-xl font-semibold" className="max-w-4xl" onClose={() => { if (!saving) onClose() }}
+  return <Modal key="rhythms" title={t('Day rhythms')} titleClassName="m-0 text-xl font-semibold" className="max-w-4xl rhythm-library-dialog" contentClassName="rhythm-library-dialog-content" onClose={() => { if (!saving) onClose() }}
     titleAside={<button type="button" aria-label={t('Close Day rhythms')} disabled={saving} onClick={onClose} className={iconAction}><Icon name="close" /></button>}>
     {content}
   </Modal>

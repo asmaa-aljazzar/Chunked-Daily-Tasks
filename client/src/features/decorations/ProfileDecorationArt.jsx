@@ -1,6 +1,5 @@
-import { useEffect, useId, useRef } from 'react'
-import flameFile from '../../assets/decorations/flame-wide.mp4?url'
-import waterFile from '../../assets/decorations/water.mp4?url'
+import { useId } from 'react'
+import MotionScene from './MotionScene'
 
 const points = [[48,38],[106,72],[156,29],[224,57],[283,19],[355,66],[422,33],[480,85],[530,28]]
 const star = 'M0 -10 Q2 -2 10 0 Q2 2 0 10 Q-2 2 -10 0 Q-2 -2 0 -10Z'
@@ -18,17 +17,10 @@ function Firework({ x,y,scale=1,color }) {
   return <g transform={`translate(${x} ${y}) scale(${scale})`}><g className="profile-art__burst" stroke={color} strokeWidth="2.5" strokeLinecap="round">{Array.from({length:12},(_,i)=><g key={i} transform={`rotate(${i*30})`}><path d="M0 -8V-25M0 -32V-36"/><circle cy="-42" r="1" fill={color}/></g>)}<path d={star} fill={color} stroke="none"/></g></g>
 }
 
-function NatureVideoCover({ motif, motion, className }) {
-  const videoRef=useRef(null)
-  useEffect(()=>{
-    const video=videoRef.current
-    if(!video)return
-    const play=()=>{video.playbackRate=motif==='fire'?.55:.58;if(motion==='off'||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches) video.pause(); else video.play().catch(()=>{})}
-    video.addEventListener('loadeddata',play);document.addEventListener('visibilitychange',play);play()
-    return()=>{video.pause();video.removeEventListener('loadeddata',play);document.removeEventListener('visibilitychange',play)}
-  },[motion,motif])
-  return <div className={`profile-cover profile-cover--nature ${className}`} data-motif={motif}><video ref={videoRef} muted loop playsInline preload="metadata" src={motif==='fire'?flameFile:waterFile} /></div>
+function NatureVideoCover({ motif, motion, className, decoration }) {
+  return <div className={`profile-cover profile-cover--nature ${className}`} data-motion={motion} data-motif={motif} aria-hidden="true"><MotionScene motif={motif} decoration={decoration} motion={motion} cover /></div>
 }
+
 export function ProfileCover({ decoration, motion = 'subtle', className = '' }) {
   const uid = useId().replace(/:/g,'')
   const motif = decoration?.motif || 'default'
@@ -38,7 +30,7 @@ export function ProfileCover({ decoration, motion = 'subtle', className = '' }) 
   const warm = ['balloons','sparkles','leaves','petals','default'].includes(motif)
   const sky = motif==='summer' ? '#79d8f2' : motif==='eid' ? '#b7e2d7' : night ? '#182b49' : warm ? '#f0d7bd' : '#dce9f3'
   const deep = motif==='summer' ? '#42b0b9' : motif==='eid' ? '#76b3a5' : night ? '#354967' : warm ? '#b1c3af' : '#94b9cd'
-  if(motif==='fire'||motif==='water') return <NatureVideoCover motif={motif} motion={motion} className={className}/>
+  if(motif==='fire'||motif==='water') return <NatureVideoCover motif={motif} motion={motion} className={className} decoration={decoration}/>
   return <div className={`profile-cover ${className}`} data-motion={motion} data-motif={motif} aria-hidden="true">
     <svg viewBox="0 0 600 210" preserveAspectRatio="xMidYMid slice" role="presentation">
       <defs>

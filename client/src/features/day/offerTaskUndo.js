@@ -1,6 +1,6 @@
 import { toast } from 'sonner'
 import { translate } from '../locale/translate'
-import { updateDayOrder } from './daySlice'
+import { updateDayOrder } from '../../store/slices/daySlice.js'
 
 export default function offerTaskUndo(dispatch, ids, t = (text, values) => translate('en', text, values)) {
   if (!ids?.length) return

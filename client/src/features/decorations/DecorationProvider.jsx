@@ -1,19 +1,22 @@
+import { useI18n as useUiI18n } from '../locale/useI18n'
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import api from '../../api'
 import { SproutStyleContext } from './sproutStyle'
-import { updateSavedSproutStyle } from '../auth/authSlice'
+import { updateSavedAppearance, updateSavedSproutStyle } from '../../store/slices/authSlice.js'
 import { useStore } from 'react-redux'
 import { useBirthday } from '../birthday/BirthdayProvider'
 import { Balloon, Flower2, Ghost, Lamp, Leaf, Snowflake, Sparkles, Star, PartyPopper } from 'lucide-react'
 import { AvatarArt, ProfileCover } from './ProfileDecorationArt'
 import './decorations.css'
 
+import { useTheme } from '../theme/ThemeContext'
 import { useAppearanceTesting } from '../theme/AppearanceTestingContext'
 
 const DecorationContext = createContext(null)
 
 export function DecorationProvider({ user, children }) {
   const testing=useAppearanceTesting()
+  const theme=useTheme()
   const { profile, reload:reloadBirthday } = useBirthday()
   const [state, setState] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -32,14 +35,15 @@ export function DecorationProvider({ user, children }) {
       if (!controller.signal.aborted && epoch===generation.current && !pending.current && store.getState().auth.user?.id===user.id) { setState(data); setError('') }
     }).catch(() => { if (!controller.signal.aborted && epoch===generation.current && !pending.current) setError('Could not load decorations.') })
     return () => controller.abort()
-  }, [user?.id, user?.email_verified_at, user?.is_premium, user?.timezone, profile?.mode, profile?.birthday, reload])
+  }, [user?.id, user?.email_verified_at, user?.is_premium, user?.timezone, profile?.mode, profile?.birthday, theme?.activeTheme?.id, reload, store])
 
   useEffect(() => {
     if (!user?.email_verified_at) return
     const refresh = () => setReload(value => value + 1)
     window.addEventListener('focus', refresh)
-    const interval = window.setInterval(() => { if (!document.hidden) refresh() }, 15 * 60 * 1000)
-    return () => { window.removeEventListener('focus', refresh); window.clearInterval(interval) }
+    document.addEventListener('visibilitychange',refresh)
+    const interval=window.setInterval(()=>{if(!document.hidden)refresh()},60000)
+    return ()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.clearInterval(interval)}
   }, [user?.id, user?.email_verified_at])
 
   function request(method,url,data) {
@@ -54,7 +58,7 @@ export function DecorationProvider({ user, children }) {
         if(!current())return null
         // Preference PATCH already returns the complete confirmed state.
         const confirmed=method==='patch'&&url==='/api/decorations/preference' ? response.data : (await api.get('/api/decorations')).data
-        if(current()){setState(confirmed);if(typeof confirmed.birthday_mode==='boolean'&&confirmed.birthday_mode!==profile?.mode)reloadBirthday();if(confirmed.sprout_style)store.dispatch(updateSavedSproutStyle({userId:user.id,style:confirmed.sprout_style}))}
+        if(current()){setState(confirmed);if(data?.dismiss_event||(typeof confirmed.birthday_mode==='boolean'&&confirmed.birthday_mode!==profile?.mode))reloadBirthday();if(confirmed.sprout_style)store.dispatch(updateSavedSproutStyle({userId:user.id,style:confirmed.sprout_style}));if(data?.dismiss_event&&confirmed.appearance)store.dispatch(updateSavedAppearance({userId:user.id,appearance:confirmed.appearance}))}
         return response.data
       }catch(failure){
         if(current())setError(failure.response?.data?.message||'Could not save decoration. Try again.')
@@ -65,21 +69,25 @@ export function DecorationProvider({ user, children }) {
     return write
   }
 
+  const testingEnabled=testing?.enabled, testingDecoration=testing?.decoration, testingCatalog=testing?.catalog, userId=user?.id
   const effective=useMemo(()=>{
-    if(!testing?.enabled||!state)return state
-    const o=testing.decoration??{},catalog=testing.catalog.decorations??[]
+    if(!testingEnabled||!state)return state
+    const o=testingDecoration??{},catalog=testingCatalog.decorations??[]
     const mode=o.mode??state.mode, selected=Object.hasOwn(o,'selected_id')?o.selected_id:state.selected_id
-    return {...state,...o,mode,selected_id:selected,active:!Object.hasOwn(o,'mode')&&!Object.hasOwn(o,'selected_id')?state.active:mode==='off'?null:mode==='manual'?(catalog.find(x=>String(x.id)===String(selected))??null):state.active,presets:catalog.filter(x=>!x.user_id),custom:catalog.filter(x=>x.user_id===user.id),sprout_catalog:testing.catalog.sprout_catalog,sprout_style:{...state.sprout_style,...o.sprout_style},birthday_mode:Object.hasOwn(o,'selected_id')||Object.hasOwn(o,'mode')?false:state.birthday_mode,animated_frame_allowed:true,card_transparency_allowed:true,event_invitation:null,appearance_testing:true,cosmetic_checkout_ready:false,sprout_checkout_ready:false}
-  },[state,testing?.enabled,testing?.decoration,testing?.catalog,user?.id])
-  const active = effective?.active || null
+    return {...state,...o,mode,selected_id:selected,active:!Object.hasOwn(o,'mode')&&!Object.hasOwn(o,'selected_id')?state.active:mode==='off'?null:mode==='manual'?(catalog.find(x=>String(x.id)===String(selected))??null):state.active,presets:catalog.filter(x=>!x.user_id),custom:catalog.filter(x=>x.user_id===userId),sprout_catalog:testingCatalog.sprout_catalog,sprout_style:{...state.sprout_style,...o.sprout_style},birthday_mode:Object.hasOwn(o,'selected_id')||Object.hasOwn(o,'mode')?false:state.birthday_mode,animated_frame_allowed:true,card_transparency_allowed:true,event_invitation:null,event_invitations:[],appearance_testing:true,cosmetic_checkout_ready:false,sprout_checkout_ready:false}
+  },[state,testingEnabled,testingDecoration,testingCatalog,userId])
+  const bundleEnabled=effective?.special_decoration_enabled!==false
+  const bundle=effective&&bundleEnabled&&!effective.event_decoration_active?theme?.bundledDecoration:null
+  const active = bundle || effective?.active || null
+  const decoratedState=bundle?.motif==='water'?{...effective,real_motion:effective.workspace_edges||effective.real_motion}:effective
   const motion = effective?.motion || 'subtle'
-  return <DecorationContext.Provider value={{ state:effective, active, motion, busy, error,
+  return <DecorationContext.Provider value={{ state:decoratedState, active, motion, busy, error, bundleActive:Boolean(bundle), bundleAvailable:Boolean(theme?.bundledDecoration),
     refresh: () => setReload((value) => value + 1),
     setPreference: (value) => testing?.enabled?testing.setDecoration(value):request('patch', '/api/decorations/preference', value),
     create: (value) => testing?.enabled?Promise.resolve(null):request('post', '/api/decorations', value),
     update: (id, value) => testing?.enabled?Promise.resolve(null):request('put', `/api/decorations/${id}`, value),
     remove: (id) => testing?.enabled?Promise.resolve(null):request('delete', `/api/decorations/${id}`),
-  }}><SproutStyleContext.Provider value={{style:effective?.sprout_style??user?.sprout_style,motif:active?.motif,birthdayActive:effective?.birthday_mode}}>{children}</SproutStyleContext.Provider></DecorationContext.Provider>
+  }}><SproutStyleContext.Provider value={{style:effective?.sprout_style??user?.sprout_style,motif:effective?.appearance_testing?active?.motif:effective?.pet_motif,birthdayActive:effective?.appearance_testing?effective?.birthday_mode:effective?.pet_birthday}}>{children}</SproutStyleContext.Provider></DecorationContext.Provider>
 }
 
 export function useDecoration() { return useContext(DecorationContext) }
@@ -110,6 +118,8 @@ export function DecorationFrame({ decoration, motion: preferredMotion, preview =
 import UserAvatar from '../../components/user/UserAvatar'
 
 export function ProfileCard({ user, decoration, motion = 'subtle', compact = false }) {
+  const {t:uiT} = useUiI18n()
+
   const context=useContext(DecorationContext)
   if(context?.state?.profile_enabled===false) decoration=null
   return <div className={`chunked-profile-card ${compact ? 'chunked-profile-card--compact' : ''}`} data-motion={motion}>
@@ -117,7 +127,7 @@ export function ProfileCard({ user, decoration, motion = 'subtle', compact = fal
     <div className="chunked-profile-card__body">
       <div className="chunked-profile-card__identity">
         <DecorationFrame decoration={decoration} motion={motion} className="rounded-full"><UserAvatar user={user} className="chunked-profile-card__avatar"/></DecorationFrame>
-        <div className="chunked-profile-card__name"><strong>{user?.name || 'Chunked member'}</strong><small>{decoration?.name || 'Chunked'}</small></div>
+        <div className="chunked-profile-card__name"><strong>{user?.name || uiT("Chunked member")}</strong><small>{decoration?.name ? uiT(decoration.name) : 'Chunked'}</small></div>
       </div>
     </div>
   </div>

@@ -9,6 +9,7 @@ import SidePanel from '../../components/ui/SidePanel'
 import Select from '../../components/ui/Select'
 import Icon from '../../components/ui/Icon'
 import RoomPolicyTags from './RoomPolicyTags'
+import { publicRoomFeedback } from './publicRoomFeedback'
 
 const endpoint = '/api/focus-rooms'
 const choices = { create: ['Create room', 'plus'], join: ['Join with code', 'arrow'], public: ['Browse public rooms', 'globe'] }
@@ -21,6 +22,8 @@ function feedback(failure, fallback) {
 }
 
 export default function StudyTogether({ settings, onClose }) {
+  const {t:uiT} = useI18n()
+
   const { t } = useI18n()
   const userId = useSelector((state) => state.auth.user?.id)
   const premiumMember = useSelector((state) => state.auth.user?.is_premium === true)
@@ -60,7 +63,7 @@ export default function StudyTogether({ settings, onClose }) {
     const request = new AbortController()
     api.get(`${endpoint}/public`, { signal: request.signal, timeout: 10000 })
       .then(({ data }) => { if (!request.signal.aborted) setDirectory({ refresh, rooms: data.rooms }) })
-      .catch(() => { if (!request.signal.aborted) setDirectory({ refresh, error: 'Could not load public rooms. Try refreshing.' }) })
+      .catch((failure) => { if (!request.signal.aborted) setDirectory({ refresh, error: publicRoomFeedback(failure) }) })
     return () => request.abort()
   }, [mode, refresh])
 
@@ -112,51 +115,51 @@ export default function StudyTogether({ settings, onClose }) {
 
   const publicResult = directory?.refresh === refresh ? directory : null
   return <SidePanel title={t("Study together")} busy={busy} onClose={onClose}>
-    <div className="mt-4 grid gap-2" role="group" aria-label="Study together options">
+    <div className="mt-4 grid gap-2" role="group" aria-label={uiT("Study together options")}>
       {Object.entries(choices).map(([key, [label, icon]]) => <button type="button" key={key} disabled={busy} aria-pressed={mode === key} onClick={() => choose(key)}
-        className="flex min-h-12 items-center gap-3 rounded-xl border border-soft px-3 py-2 text-left text-sm font-medium hover:bg-[var(--theme-tint)] aria-pressed:border-[var(--primary)] aria-pressed:bg-[var(--theme-tint)] disabled:opacity-50">
+        className="flex min-h-12 items-center gap-3 rounded-xl border border-soft px-3 py-2 text-start text-sm font-medium hover:bg-[var(--theme-tint)] aria-pressed:border-[var(--primary)] aria-pressed:bg-[var(--theme-tint)] disabled:opacity-50">
         <Icon name={icon} size={17} /><span className="min-w-0 flex-1">{t(label)}{key === 'create' && capabilities && !canCreate && <span className="mt-0.5 flex items-center gap-1 text-[10px] font-semibold text-[var(--primary)]">{!premiumMember && <Icon name="crown" size={12} />}{t(premiumMember ? 'Manage subscription' : 'Premium')}</span>}</span><Icon name="right" className="ms-auto text-muted rtl:rotate-180" />
       </button>)}
     </div>
-    {mode === 'create' && <section className="mt-5" aria-label="Create a study room">
-      {!capabilities ? <p role="status" className="text-sm text-muted">{configError || 'Loading your room allowances…'}{configError && <button type="button" onClick={() => setConfigRetry((value) => value + 1)} className="ml-2 underline">{t("Retry")}</button>}</p>
+    {mode === 'create' && <section className="mt-5" aria-label={uiT("Create a study room")}>
+      {!capabilities ? <p role="status" className="text-sm text-muted">{configError || uiT("Loading your room allowances…")}{configError && <button type="button" onClick={() => setConfigRetry((value) => value + 1)} className="ms-2 underline">{t("Retry")}</button>}</p>
         : !canCreate ? <div className="rounded-xl bg-[var(--theme-tint)] p-3 text-sm">
-          <p className="mt-0 font-medium">{t(premiumMember ? 'Room creation is not included in your current plan.' : 'Room creation is a paid feature.')}</p><UpgradeButton feature="Create study rooms" featureUnavailable /><p className="text-xs text-muted">Joining rooms is free. Compare the current hosting plans below.</p>
-          <ul className="m-0 grid gap-2 p-0">{capabilities.available_plans?.filter((plan) => plan.room_creation).map((plan) => <li key={plan.name} className="flex items-center justify-between gap-3 rounded-lg border border-soft p-3"><div><strong className="block text-sm">{plan.name}</strong><span className="text-xs text-muted">Up to {plan.max_members} participants</span></div><span className="text-xs">{plan.price} {plan.currency}/{plan.billing_interval}</span></li>)}</ul>
-          {!capabilities.available_plans?.some((plan) => plan.room_creation) && <p className="text-xs text-muted">Paid plans are not available yet.</p>}
+          <p className="mt-0 font-medium">{t(premiumMember ? 'Room creation is not included in your current plan.' : 'Room creation is a paid feature.')}</p><UpgradeButton feature="Create study rooms" featureUnavailable /><p className="text-xs text-muted">{uiT("Joining rooms is free. Compare the current hosting plans below.")}</p>
+          <ul className="m-0 grid gap-2 p-0">{capabilities.available_plans?.filter((plan) => plan.room_creation).map((plan) => <li key={plan.name} className="flex items-center justify-between gap-3 rounded-lg border border-soft p-3"><div><strong className="block text-sm">{plan.name}</strong><span className="text-xs text-muted">{uiT("Up to") + " "}{plan.max_members}{" " + uiT("participants")}</span></div><span className="text-xs">{plan.price} {plan.currency}/{plan.billing_interval}</span></li>)}</ul>
+          {!capabilities.available_plans?.some((plan) => plan.room_creation) && <p className="text-xs text-muted">{uiT("Paid plans are not available yet.")}</p>}
         </div>
           : <form className="grid gap-4" onSubmit={create}>
-            <label className="text-xs font-medium">{t("Room title")}<input required maxLength={70} value={name} onChange={(event) => setName(event.target.value)} disabled={busy} placeholder="e.g. Quiet study group" className={field} /></label>
-            <label className="text-xs font-medium">Participants (up to {maxMembers})<input type="number" required min="2" max={maxMembers} value={limit || Math.min(10, maxMembers)} onChange={(event) => setLimit(event.target.value)} disabled={busy} className={field} /></label>
+            <label className="text-xs font-medium">{t("Room title")}<input required maxLength={70} value={name} onChange={(event) => setName(event.target.value)} disabled={busy} placeholder={uiT("e.g. Quiet study group")} className={field} /></label>
+            <label className="text-xs font-medium">{uiT("Participants (up to") + " "}{maxMembers})<input type="number" required min="2" max={maxMembers} value={limit || Math.min(10, maxMembers)} onChange={(event) => setLimit(event.target.value)} disabled={busy} className={field} /></label>
             <label className="text-xs font-medium">{t("Camera policy")}<Select value={cameraPolicy} disabled={busy} onChange={(event) => setCameraPolicy(event.target.value)} className={field}>
               <option value="disabled">{t("Disabled")}</option><option value="optional" disabled={!capabilities.camera_policies.includes('optional')}>{t("Optional")}</option><option value="required" disabled={!capabilities.camera_policies.includes('required')}>{t("Required")}</option>
             </Select></label>
-        <p className="m-0 text-xs text-muted">{capabilities.media?.enabled ? 'Preview your camera before joining. Microphones start muted.' : `Cameras are temporarily unavailable. Voice supports up to ${capabilities.voice_member_limit} participants.`}</p>
+        <p className="m-0 text-xs text-muted">{capabilities.media?.enabled ? uiT("Preview your camera before joining. Microphones start muted.") : uiT("Cameras are temporarily unavailable. Voice supports up to {value1} participants.", {value1: capabilities.voice_member_limit})}</p>
             <fieldset disabled={busy}><legend className="mb-2 text-xs font-medium">{t("Room visibility")}</legend><div className="grid grid-cols-2 gap-2">
               {['private', 'public'].map((value) => <label key={value} className="cursor-pointer"><input className="peer sr-only" type="radio" name="room-visibility" value={value} checked={visibility === value} onChange={() => setVisibility(value)} />
                 <span className="block rounded-lg border border-soft px-3 py-2 text-center text-sm capitalize peer-checked:border-[var(--primary)] peer-checked:bg-[var(--theme-tint)] peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--primary)]">{value}</span></label>)}
             </div></fieldset>
-            <p className="m-0 text-xs text-muted">{visibility === 'private' ? 'Only people with your link can find this room.' : 'This room will appear in public discovery while active and not full.'}</p>
-            <button type="submit" className={primary} disabled={busy}>{creating ? 'Creating…' : 'Create room'}</button>
+            <p className="m-0 text-xs text-muted">{visibility === 'private' ? uiT("Only people with your link can find this room.") : uiT("This room will appear in public discovery while active and not full.")}</p>
+            <button type="submit" className={primary} disabled={busy}>{creating ? uiT("Creating…") : uiT("Create room")}</button>
           </form>}
     </section>}
-    {mode === 'join' && <section className="mt-5" aria-label="Join a study room with code">
+    {mode === 'join' && <section className="mt-5" aria-label={uiT("Join a study room with code")}>
       <form className="grid gap-3" onSubmit={checkLink}><label className="text-xs font-medium">{t("Room code")}<input required value={invite} onChange={(event) => { setInvite(event.target.value.toUpperCase()); setPreview(null); setError('') }} disabled={busy} className={field} placeholder="ABCDEF" maxLength={6} autoCapitalize="characters" /></label>
-        <button type="submit" disabled={busy} className={secondary}>{checking ? 'Checking…' : 'Check room'}</button>
+        <button type="submit" disabled={busy} className={secondary}>{checking ? uiT("Checking…") : uiT("Check room")}</button>
       </form>
       {preview && <div className="mt-4 grid gap-3 rounded-xl border border-soft p-3">
         <h3 className="m-0 break-words text-sm font-semibold">{preview.name}</h3><p className="m-0 text-xs text-muted">{preview.owner_name}</p>
-        <p className="m-0 text-xs text-muted">{preview.member_count}/{preview.member_limit} participants</p><RoomPolicyTags room={preview} />
-        <button type="button" className={primary} disabled={busy || (!preview.already_joined && preview.member_count >= preview.member_limit)} onClick={() => navigate(`/focus-room/${preview.invite}`)}>{preview.already_joined ? 'Return to room' : preview.member_count >= preview.member_limit ? 'Room is full' : 'Join room'}</button>
+        <p className="m-0 text-xs text-muted">{preview.member_count}/{preview.member_limit}{" " + uiT("participants")}</p><RoomPolicyTags room={preview} />
+        <button type="button" className={primary} disabled={busy || (!preview.already_joined && preview.member_count >= preview.member_limit)} onClick={() => navigate(`/focus-room/${preview.invite}`)}>{preview.already_joined ? uiT("Return to room") : preview.member_count >= preview.member_limit ? uiT("Room is full") : uiT("Join room")}</button>
       </div>}
     </section>}
-    {mode === 'public' && <section className="mt-5" aria-label="Active public rooms">
-      <div className="mb-3 flex items-center justify-between gap-2"><h3 className="m-0 text-sm font-semibold">Active now</h3><button type="button" className={secondary} disabled={busy || !publicResult} onClick={() => setRefresh((value) => value + 1)}>{t("Refresh")}</button></div>
-      {!publicResult ? <p role="status" className="text-sm text-muted">Finding rooms…</p> : publicResult.error ? <p role="alert" className="text-sm text-[var(--theme-danger)]">{publicResult.error}</p>
-        : !publicResult.rooms.length ? <p className="text-sm text-muted">No public rooms have an available seat right now. Try again later or use a room link.</p>
-          : <ul className="m-0 grid max-h-[45dvh] gap-2 overflow-y-auto p-0 pr-1">{publicResult.rooms.map((room) => <li key={room.invite} className="flex min-w-0 items-center gap-3 rounded-xl border border-soft p-3">
-            <div className="min-w-0 flex-1"><p className="m-0 truncate text-sm font-medium" title={room.name}>{room.name}</p><p className="m-0 truncate text-[10px] text-muted">{room.owner_name}</p><p className="mb-0 mt-1 text-xs text-muted">{room.member_count}/{room.member_limit} participants</p><RoomPolicyTags room={room} /></div>
-            <button type="button" className={secondary} disabled={busy} aria-label={`Preview ${room.name}`} onClick={() => checkRoom(room.invite)}>Preview</button>
+    {mode === 'public' && <section className="mt-5" aria-label={uiT("Active public rooms")}>
+      <div className="mb-3 flex items-center justify-between gap-2"><h3 className="m-0 text-sm font-semibold">{uiT("Active now")}</h3><button type="button" className={secondary} disabled={busy || !publicResult} onClick={() => setRefresh((value) => value + 1)}>{t("Refresh")}</button></div>
+      {!publicResult ? <p role="status" className="text-sm text-muted">{uiT("Finding rooms…")}</p> : publicResult.error ? <p role="alert" className="text-sm text-[var(--theme-danger)]">{t(publicResult.error)}</p>
+        : !publicResult.rooms.length ? <p className="text-sm text-muted">{uiT("No public rooms have an available seat right now. Try again later or use a room link.")}</p>
+          : <ul className="m-0 grid max-h-[45dvh] gap-2 overflow-y-auto p-0 pe-1">{publicResult.rooms.map((room) => <li key={room.invite} className="flex min-w-0 items-center gap-3 rounded-xl border border-soft p-3">
+            <div className="min-w-0 flex-1"><p className="m-0 truncate text-sm font-medium" title={room.name}>{room.name}</p><p className="m-0 truncate text-[10px] text-muted">{room.owner_name}</p><p className="mb-0 mt-1 text-xs text-muted">{room.member_count}/{room.member_limit}{" " + uiT("participants")}</p><RoomPolicyTags room={room} /></div>
+            <button type="button" className={secondary} disabled={busy} aria-label={uiT("Preview {value1}", {value1: room.name})} onClick={() => checkRoom(room.invite)}>{uiT("Preview")}</button>
           </li>)}</ul>}
     </section>}
     {error && <p role="alert" className="mt-4 text-sm text-[var(--theme-danger)]">{error}</p>}

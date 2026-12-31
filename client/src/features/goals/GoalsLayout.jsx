@@ -11,13 +11,15 @@ import SproutMascot from '../../components/user/SproutMascot'
 import GoalDialog from './GoalDialog'
 import GoalDetailsDialog from './GoalDetailsDialog'
 import GoalDeleteDialog from './GoalDeleteDialog'
-import { deleteGoal, fetchGoals, saveGoal } from './goalsSlice'
-import { fetchDay, saveDayTask, selectCachedDay, clearDayMutationError, syncGoalDeletedTasks } from '../day/daySlice'
-import { localDateKey } from '../day/dayData'
+import { deleteGoal, fetchGoals, saveGoal } from '../../store/slices/goalsSlice.js'
+import { fetchDay, saveDayTask, selectCachedDay, clearDayMutationError } from '../../store/slices/daySlice.js'
+import useCurrentChunk from '../day/hooks/useCurrentChunk'
 import TaskDialog from '../day/components/TaskDialog'
 import GoalTaskIdeasDialog from '../day/components/GoalTaskIdeasDialog'
 
 export default function GoalsLayout() {
+  const {t:uiT} = useI18n()
+
   const { t } = useI18n()
   const dispatch = useDispatch()
   const { celebrateGoal, goalCelebration } = useOutletContext()
@@ -48,10 +50,9 @@ export default function GoalsLayout() {
   }
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [listVersion, setListVersion] = useState(0)
-  const timezone=useSelector(state=>state.auth.user?.timezone)||'Asia/Amman'
-  const today=localDateKey(new Date(),timezone)
+  const { today } = useCurrentChunk(day.activeDayStructure?.chunks ?? [])
   const busy = saving || day.mutationStatus === 'loading'
-  useEffect(() => { dispatch(fetchGoals()) }, [dispatch])
+  useEffect(() => { if (userId != null) dispatch(fetchGoals()) }, [dispatch, userId])
   useEffect(() => {
     if (!taskGoal) return
     dispatch(selectCachedDay(today))
@@ -87,7 +88,6 @@ export default function GoalsLayout() {
   async function removeGoal(input) {
     const action = await runGoalWrite(deleteGoal(input))
     if (deleteGoal.fulfilled.match(action)) {
-      dispatch(syncGoalDeletedTasks(action.payload.tasks))
       setDetailId(null)
       setDeleteTarget(null)
     }
@@ -112,11 +112,11 @@ export default function GoalsLayout() {
       </div>
       <button type="button" onClick={() => setEditing('new')} disabled={busy} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-[var(--theme-on-primary)] disabled:opacity-50"><Icon name="plus" size={15} />{t("Add goal")}</button>
     </header>
-    <nav aria-label="Goal sections" className="mb-5 flex flex-wrap gap-2">{[
+    <nav aria-label={uiT("Goal sections")} className="mb-5 flex flex-wrap gap-2">{[
       { to: '/goals', label: 'In progress', count: counts.active }, { to: '/goals/completed', label: 'Completed', count: counts.completed }, { to: '/goals/archived', label: 'Archived', count: counts.archived },
     ].map((item) => <NavLink key={item.to} to={item.to} end className={({ isActive }) => `inline-flex min-h-10 items-center gap-2 border-b-2 px-3 py-2 text-xs font-medium no-underline ${isActive ? 'border-[var(--primary)] text-[var(--theme-text)]' : 'border-transparent text-muted hover:border-[var(--theme-control-border)] hover:text-[var(--primary)]'}`}>{t(item.label)}<span className="text-[10px] tabular-nums text-muted"><CountUp value={item.count} /></span></NavLink>)}</nav>
-    {(error || saveError || day.mutationError) && <p role="alert" className="mb-4 rounded-xl bg-[var(--theme-danger-tint)] p-3 text-xs text-[var(--theme-danger)]">{error?.message ?? saveError?.message ?? day.mutationError?.message}{status === 'error' && <button type="button" onClick={() => dispatch(fetchGoals())} className="ml-2 underline">{t("Retry")}</button>}</p>}
-    {status === 'loading' && goals.length === 0 ? <PageLoading label="Loading your goals" compact /> : <Outlet context={context} />}
+    {(error || saveError || day.mutationError) && <p role="alert" className="mb-4 rounded-xl bg-[var(--theme-danger-tint)] p-3 text-xs text-[var(--theme-danger)]">{error?.message ?? saveError?.message ?? day.mutationError?.message}{status === 'error' && <button type="button" onClick={() => dispatch(fetchGoals())} className="ms-2 underline">{t("Retry")}</button>}</p>}
+    {status === 'loading' && goals.length === 0 ? <PageLoading label={uiT("Loading your goals")} compact /> : <Outlet context={context} />}
     {detailGoal && <GoalDetailsDialog key={detailGoal.id} goal={detailGoal} busy={busy} onClose={() => setDetailId(null)} onEdit={context.onEdit} onTask={context.onTask} onIdeas={context.onIdeas} onComplete={completeGoal} onDelete={context.onDelete} />}
     {editing && <GoalDialog key={editing.id ?? 'new'} goal={editing === 'new' ? null : editing} saving={saving} onSave={updateGoal} onClose={() => { setEditing(null); setListVersion((value) => value + 1) }} />}
     {taskGoal && <TaskDialog draftKey={draftKey && draftKey + ':fields'} initialGoalId={taskGoal.id} chunks={day.activeDayStructure?.chunks ?? []} date={today} onClose={() => { if (!busy) closeTaskDraft() }} onSave={createTask} isSaving={day.mutationStatus === 'loading'} error={day.mutationError} />}

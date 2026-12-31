@@ -15,7 +15,7 @@
   background: var(--cream);
   color: var(--ink);
   color-scheme: light;
-  text-align: left;
+  text-align: start;
 }
 
 #root:has(> .chunked-auth) {
@@ -286,3 +286,11 @@
 .chunked-auth[data-public-theme] .chunked-auth__submit { background: var(--primary); color: var(--theme-on-primary); }
 .chunked-auth[data-public-theme] .chunked-auth__submit:not(:disabled):is(:hover,:focus-visible) { background: color-mix(in srgb, var(--primary) 85%, var(--ink)); color: var(--theme-on-primary); }
 .chunked-auth[data-public-theme] .text-muted { color: var(--public-muted); }
+
+/* Mirror the animated split card, including the panel's rounded edge, in RTL. */
+.chunked-auth[dir="rtl"] .chunked-auth__panel h1 { letter-spacing: normal; line-height: 1.35; }
+@media (min-width: 43.01rem) {
+  .chunked-auth[dir="rtl"] .chunked-auth__panel { inset: 0 0 0 auto; border-radius: 5rem 0 0 5rem; }
+  .chunked-auth[dir="rtl"] [data-mode="login"] > .chunked-auth__forms { transform: translateX(-100%); }
+  .chunked-auth[dir="rtl"] [data-mode="register"] > .chunked-auth__panel { transform: translateX(-100%); border-radius: 0 5rem 5rem 0; }
+}

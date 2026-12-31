@@ -82,7 +82,7 @@ body {
   margin: 0;
   display: block;
   border: 0;
-  text-align: left;
+  text-align: start;
 }
 
 body:has(.chunked-user-shell) {
@@ -177,3 +177,18 @@ body:has(.chunked-user-shell) {
     border-radius: 999px;
   }
 }
+
+/* Arabic glyphs need room to join naturally; retain the Latin wordmark and numeric controls. */
+html[lang="ar"] {
+  --sans: 'Noto Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif;
+  --heading: var(--sans);
+  --mono: 'Segoe UI',Tahoma,Arial,sans-serif;
+  letter-spacing: normal;
+  font-synthesis: weight;
+}
+html[lang="ar"] :is(.chunked-user-shell,.public-page,.chunked-auth,.sprout-story) :is(h1,h2,h3,h4,h5,.mono,[class*="tracking-"]):not([dir="ltr"]) {
+  letter-spacing: normal;
+}
+html[lang="ar"] :is(.chunked-user-shell,.public-page,.chunked-auth,.sprout-story) :is(h1,h2,h3,h4) { line-height: 1.4; text-wrap: pretty; }
+html[lang="ar"] :is(input[type="email"],input[type="url"],input[type="tel"],input[type="password"]) { direction: ltr; text-align: start; }
+html[lang="ar"] .user-navigation-horizontal { scrollbar-width: thin; }

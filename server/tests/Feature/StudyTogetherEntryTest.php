@@ -45,6 +45,24 @@ class StudyTogetherEntryTest extends TestCase
         $this->getJson("/api/focus-rooms/{$room->invite}/preview")->assertOk()->assertJsonPath('already_joined', true);
     }
 
+    public function test_public_directory_remains_user_only_and_verified_users_can_join_a_fixed_room(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->getJson('/api/focus-rooms/public')->assertForbidden();
+
+        $unverified = User::factory()->create(['role' => 'user', 'email_verified_at' => null]);
+        $this->actingAs($unverified)->getJson('/api/focus-rooms/public')->assertStatus(409);
+
+        $user = User::factory()->create(['role' => 'user']);
+        $directory = $this->actingAs($user)->getJson('/api/focus-rooms/public')
+            ->assertOk()->assertJsonCount(5, 'rooms')->json('rooms');
+        $room = collect($directory)->firstWhere('camera_policy', 'disabled');
+        $this->getJson("/api/focus-rooms/{$room['invite']}/preview")
+            ->assertOk()->assertJsonPath('is_fixed', true);
+        $this->postJson("/api/focus-rooms/{$room['invite']}/join")
+            ->assertOk()->assertJsonPath('is_fixed', true)->assertJsonCount(1, 'members');
+    }
+
     public function test_room_discovery_and_link_previews_expose_device_rules(): void
     {
         $host = $this->paidHost();

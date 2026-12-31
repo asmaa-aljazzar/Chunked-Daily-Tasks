@@ -1,8 +1,9 @@
-import { useState } from 'react'
-import { useDispatch } from 'react-redux'
+import { useRef, useState } from 'react'
+import { useDispatch, useStore } from 'react-redux'
 import { Link, useNavigate } from 'react-router'
-import api from '../../api'
-import { clearSessionUser } from '../../features/auth/authSlice'
+import { logoutSession } from '../../api'
+import { disconnectSpotify } from '../../features/focus/spotifySearch'
+import { clearSessionUser } from '../../store/slices/authSlice.js'
 import AdminIcon from './AdminIcon'
 import Logo from '../ui/Logo'
 import Wordmark from '../user/Wordmark'
@@ -62,21 +63,29 @@ export default function AdminSidebar({ activePage, collapsed, onToggle }) {
 
   const navigate = useNavigate()
   const dispatch = useDispatch()
+  const store = useStore()
+  const signingOut = useRef(false)
   const [signOutError, setSignOutError] = useState('')
   const [isSigningOut, setIsSigningOut] = useState(false)
 
   async function handleSignOut() {
+    if (signingOut.current) return
+    signingOut.current = true
+    const userId = store.getState().auth.user?.id
     setSignOutError('')
     setIsSigningOut(true)
 
     try {
-      await api.get('/sanctum/csrf-cookie')
-      await api.post('/logout')
-      dispatch(clearSessionUser())
-      navigate('/login', { replace: true })
+      await logoutSession()
+      disconnectSpotify(userId)
+      if (store.getState().auth.user?.id === userId) {
+        dispatch(clearSessionUser())
+        navigate('/login', { replace: true })
+      }
     } catch {
-      setSignOutError('Could not sign out. Try again.')
+      if (store.getState().auth.user?.id === userId) setSignOutError('Could not sign out. Try again.')
     } finally {
+      signingOut.current = false
       setIsSigningOut(false)
     }
   }

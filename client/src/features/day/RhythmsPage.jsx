@@ -8,7 +8,7 @@ import Icon from '../../components/ui/Icon'
 import Modal from '../../components/ui/Modal'
 import SessionStatus from '../../components/auth/SessionStatus'
 import { clearModalDraft, modalDraftKey, useModalDraft } from '../../hooks/useModalDraft'
-import { chooseDayStructure, clearDayMutationError, deleteDayRhythm, fetchDay, saveDayChunks, saveRhythmColor, invalidateDay } from './daySlice'
+import { chooseDayStructure, clearDayMutationError, deleteDayRhythm, fetchDay, saveDayChunks, saveRhythmColor, invalidateDay } from '../../store/slices/daySlice.js'
 import { loadRhythmTemplates } from './dayApi'
 import { readDateKey, longDate } from './dayData'
 import useCurrentChunk from './hooks/useCurrentChunk'
@@ -51,7 +51,6 @@ export default function RhythmsPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    setTemplatesError(false)
     loadRhythmTemplates(controller.signal).then(items => {
       if (!controller.signal.aborted) setTemplates(items)
     }).catch(() => { if (!controller.signal.aborted) setTemplatesError(true) })
@@ -110,7 +109,7 @@ export default function RhythmsPage() {
       <div role="alert" className="rounded-xl border border-soft bg-[var(--theme-surface)] p-4 text-sm">
         {t(typeof error === 'string' ? error : 'Could not load your day.')} <button type="button" className="ms-2 underline" onClick={() => dispatch(fetchDay(selectedDate))}>{t('Retry')}</button>
       </div>
-    ) : <DayRhythmsDialog fullPage rhythms={dayStructures} templates={templates} templatesError={templatesError} onRetryTemplates={() => setTemplateRetry(value => value + 1)}
+    ) : <DayRhythmsDialog fullPage rhythms={dayStructures} templates={templates} templatesError={templatesError} onRetryTemplates={() => { setTemplatesError(false); setTemplateRetry(value => value + 1) }}
       currentRhythm={displayedRhythm} activeId={displayedRhythm?.id} saving={isSaving} error={mutationError}
       onClearError={clearError} onChoose={choose} onEdit={id => { clearError(); setEditingId(id) }}
       onColor={(id, degree) => dispatch(saveRhythmColor({ id, degree }))}

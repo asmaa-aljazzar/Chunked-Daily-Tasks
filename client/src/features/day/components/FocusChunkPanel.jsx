@@ -5,14 +5,14 @@ import usePagination from '../../../hooks/usePagination'
 import useListReorder from '../../../hooks/useListReorder'
 import TaskRow from './TaskRow'
 import TaskPanelActions from './TaskPanelActions'
-import DayHabitRow from '../../habits/DayHabitRow'
+import DayHabitSection from './DayHabitSection'
 import { timeRange } from '../dayData'
 import Modal from '../../../components/ui/Modal'
 import Select from '../../../components/ui/Select'
 
-export default function FocusChunkPanel({ chunk, chunks = [], unassigned = false, all = false, tasks, habits = [], date, habitToday, onAddTask, onToggleTask, onToggleChecklist, onEditTask, onReviewTask, onRemoveTask, onRemoveTasks, onMoveTasks, onDuplicateTask, onSuggestTask, onReorderTasks, onReorderChecklist, reorderBusy, shiningTaskId, loading = false, actionsDisabled = false }) {
+export default function FocusChunkPanel({ chunk, chunks = [], unassigned = false, all = false, tasks, habits = [], habitsCollapsed, onToggleHabits, date, habitToday, onAddTask, onToggleTask, onToggleChecklist, onEditTask, onReviewTask, onRemoveTask, onRemoveTasks, onMoveTasks, onDuplicateTask, onSuggestTask, onReorderTasks, onReorderChecklist, reorderBusy, shiningTaskId, loading = false, actionsDisabled = false }) {
   const { t, language } = useI18n()
-  const { items: visibleItems, controls } = usePagination([...habits.map((habit) => ({ habit })), ...tasks], 10)
+  const { items: visibleItems, controls } = usePagination(tasks, 10)
   const name = all ? t('All tasks') : unassigned ? t('Unassigned tasks') : chunk?.displayName ?? chunk?.name ?? t('Chunk tasks')
   const [selectionMode, setSelectionMode] = useState(false)
   const reorder = useListReorder(tasks.map(({ id }) => id), onReorderTasks || (selectionMode ? () => {} : undefined), reorderBusy || tasks.some((task) => task.completionPending), 'task')
@@ -44,6 +44,7 @@ export default function FocusChunkPanel({ chunk, chunks = [], unassigned = false
       <div className="min-w-0"><h2 className="m-0 line-clamp-2 text-base font-semibold">{name}</h2><p className="mb-0 mt-1 min-h-4 text-[11px] text-muted">{[!loading && t('{count} tasks', { count: tasks.length }), habits.length > 0 && t('{count} habits', { count: habits.length }), chunk?.startTime && chunk?.endTime && timeRange(chunk, language)].filter(Boolean).join(' / ')}</p></div>
       <TaskPanelActions onAdd={onAddTask} onSuggest={onSuggestTask} disabled={actionsDisabled} />
     </header>
+    <DayHabitSection habits={habits} date={date} habitToday={habitToday} collapsed={habitsCollapsed} onToggle={onToggleHabits} />
     {tasks.length > 0 && <div className="flex flex-wrap items-center justify-between gap-2 py-2">
       {selectionMode ? <>
         <label className="flex min-h-9 items-center gap-2 px-1 text-xs">
@@ -67,10 +68,8 @@ export default function FocusChunkPanel({ chunk, chunks = [], unassigned = false
         <button type="button" disabled={removingTasks || !selectedTasks.length} onClick={deleteSelectedTasks} className="min-h-8 rounded-md bg-[var(--theme-danger)] px-3 text-[11px] font-semibold text-[var(--theme-surface)] disabled:opacity-50">{t(removingTasks ? 'Deleting…' : 'Delete tasks')}</button>
       </div>
     </div>}
-    <TaskListBody key={chunk?.id ?? 'none'} controls={controls} label={chunk ? `${name} tasks` : name} loading={loading} scrollable>
-      <div>{visibleItems.length ? visibleItems.map((item) => item.habit
-        ? <DayHabitRow key={`habit-${item.habit.id}`} habit={item.habit} date={date} editable={Boolean(habitToday && date <= habitToday)} />
-        : <TaskRow compact fixedHeight key={item.id} task={item} shining={shiningTaskId === item.id} selectionMode={selectionMode}
+    <TaskListBody key={chunk?.id ?? 'none'} controls={controls} label={chunk ? t("{value1} tasks", {value1: name}) : name} loading={loading} scrollable>
+      <div className="task-list-rows">{visibleItems.length ? visibleItems.map((item) => <TaskRow compact fixedHeight key={item.id} task={item} shining={shiningTaskId === item.id} selectionMode={selectionMode}
           reorderHandle={reorder.enabled ? { ...reorder.handle(item.id, item.title), onDragStart: (event) => { reorder.handle(item.id, item.title).onDragStart(event); if (selectionMode && selectedIds.includes(item.id)) event.dataTransfer.setData('application/x-chunked-task-ids', JSON.stringify(selectedIds)) } } : null} reorderRow={reorder.row(item.id)}
           onReorderChecklist={(ids) => onReorderChecklist(item, ids)} reorderBusy={reorderBusy}
           selected={selectedIds.includes(item.id)} onSelect={(checked) => setSelectedIds((ids) => checked ? [...ids, item.id] : ids.filter((id) => id !== item.id))}

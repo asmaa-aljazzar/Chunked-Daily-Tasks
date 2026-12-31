@@ -1,9 +1,10 @@
+import { useI18n as useUiI18n } from './features/locale/useI18n'
 import { lazy, Suspense, useEffect } from 'react'
 import { useDispatch } from 'react-redux'
 import { Route, Routes, Link, Navigate } from 'react-router'
 import RequireAdmin from './components/admin/RequireAdmin'
 import SessionStatus from './components/auth/SessionStatus'
-import { fetchCurrentUser } from './features/auth/authSlice'
+import { fetchCurrentUser } from './store/slices/authSlice.js'
 import { useThemeBoot } from './features/theme/themeBoot'
 
 import SproutStory, { VerificationLinks } from './components/user/SproutStory'
@@ -17,6 +18,7 @@ const PasswordRecovery = lazy(() => import('./pages/auth/PasswordRecovery'))
 const AdminRooms = lazy(() => import('./pages/admin/Rooms'))
 const AdminSystem = lazy(() => import('./pages/admin/System'))
 const AuthPage = lazy(() => import('./pages/auth/AuthPage'))
+const SpotifyCallback = lazy(() => import('./features/focus/SpotifyCallback'))
 const ResendVerification = lazy(() => import('./pages/auth/ResendVerification'))
 const Plans = lazy(() => import('./pages/admin/Plans'))
 const Themes = lazy(() => import('./pages/admin/Themes'))
@@ -38,6 +40,8 @@ const Reflections = lazy(() => import('./pages/user/Reflections'))
 const PrivacyPolicy = lazy(() => import('./pages/public/PrivacyPolicy'))
 const TermsOfUse = lazy(() => import('./pages/public/TermsOfUse'))
 export default function App() {
+  const {t:uiT} = useUiI18n()
+
   useThemeBoot()
   const dispatch = useDispatch()
 
@@ -54,11 +58,12 @@ export default function App() {
       <Route path="/password-reset/:token" element={<PasswordRecovery reset />} />
       <Route path="/reset-password/:token" element={<PasswordRecovery reset />} />
       <Route path="/login" element={<AuthPage />} />
+      <Route path="/spotify/callback" element={<SpotifyCallback />} />
       <Route path="/register" element={<AuthPage />} />
       <Route
         path="/check-inbox"
         element={
-          <SproutStory title="Check your inbox" message="Open the link we sent you to verify your email.">
+          <SproutStory title={uiT("Check your inbox")} message={uiT("Open the link we sent you to verify your email.")}>
             <VerificationLinks />
           </SproutStory>
         }
@@ -66,7 +71,7 @@ export default function App() {
       <Route
         path="/verification-link-invalid"
         element={
-          <SproutStory title="This verification link is invalid or has expired." mood="sad">
+          <SproutStory title={uiT("This verification link is invalid or has expired.")} mood="sad">
             <VerificationLinks />
           </SproutStory>
         }
@@ -82,6 +87,7 @@ export default function App() {
         <Route path="/day/rhythms" element={<RhythmsPage />} />
         <Route path="/day/overdue" element={<OverdueTasks />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/settings/special" element={<Settings />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/pet-settings" element={<PetSettings />} />
         <Route path="/habits" element={<Habits />} />
@@ -112,8 +118,8 @@ export default function App() {
         <Route path="decorations" element={<Decorations />} />
       </Route>
       <Route path="*" element={
-        <SproutStory title="404 · Page not found" message="I couldn’t find that page. Let’s head back." mood="sad" rainy>
-          <div className="sprout-story__links"><Link className="sprout-story__primary" to="/">Back to Chunked</Link></div>
+        <SproutStory title={uiT("404 · Page not found")} message={uiT("I couldn’t find that page. Let’s head back.")} mood="sad" rainy mascotInteractive={false}>
+          <div className="sprout-story__links"><Link className="sprout-story__primary" to="/">{uiT("Back to Chunked")}</Link></div>
         </SproutStory>
       } />
     </Routes>

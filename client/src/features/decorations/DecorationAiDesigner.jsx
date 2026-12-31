@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import Icon from '../../components/ui/Icon'
 import Skeleton from '../../components/ui/Skeleton'
 import api from '../../api'
-import { setAiUsage, fetchAiUsage } from '../ai/aiUsageSlice'
+import { setAiUsage, fetchAiUsage } from '../../store/slices/aiUsageSlice.js'
 import { useI18n } from '../locale/useI18n'
 import { ProfileCover, AvatarArt } from './ProfileDecorationArt'
 

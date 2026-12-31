@@ -23,13 +23,15 @@ class ProfileDecorationTest extends TestCase
     {
         $user = $this->user();
         $this->travelTo(CarbonImmutable::parse('2026-12-28T12:00:00+03:00'));
-        $this->actingAs($user)->getJson('/api/decorations')->assertOk()->assertJsonPath('active.motif', 'snow');
+        $winter=$this->actingAs($user)->getJson('/api/decorations')->assertOk()->assertJsonPath('active',null)->assertJsonPath('event_invitation.decoration.motif','snow')->json('event_invitation.key');
+        $this->patchJson('/api/decorations/preference',['dismiss_event'=>$winter,'event_choices'=>['theme'=>false,'decoration'=>true,'pet'=>false]])->assertOk()->assertJsonPath('active.motif','snow');
         $this->travelTo(CarbonImmutable::parse('2026-12-31T12:00:00+03:00'));
-        $this->getJson('/api/decorations')->assertOk()->assertJsonPath('active.motif', 'fireworks');
+        $newYear=$this->getJson('/api/decorations')->assertOk()->assertJsonPath('active.motif','snow')->assertJsonPath('event_invitation.decoration.motif','fireworks')->json('event_invitation.key');
+        $this->patchJson('/api/decorations/preference',['dismiss_event'=>$newYear,'event_choices'=>['theme'=>false,'decoration'=>true,'pet'=>false]])->assertOk()->assertJsonPath('active.motif','fireworks');
         $this->travelTo(CarbonImmutable::parse('2027-01-03T12:00:00+03:00'));
         $this->getJson('/api/decorations')->assertOk()->assertJsonPath('active.motif', 'snow');
         $this->travelTo(CarbonImmutable::parse('2027-06-12T12:00:00+03:00'));
-        $this->getJson('/api/decorations')->assertOk()->assertJsonPath('active.motif', 'summer');
+        $this->getJson('/api/decorations')->assertOk()->assertJsonPath('active',null)->assertJsonPath('event_invitation.decoration.motif','balloons');
         $this->patchJson('/api/user/birthday',['mode'=>true,'dismiss_greeting'=>true])->assertOk();
         $this->getJson('/api/decorations')->assertOk()->assertJsonPath('active.motif', 'balloons');
     }
@@ -40,12 +42,13 @@ class ProfileDecorationTest extends TestCase
         $event = Decoration::where('name', 'Ramadan lanterns')->firstOrFail();
         $event->update(['starts_on' => '2027-02-10', 'ends_on' => '2027-03-10', 'is_active' => true]);
         $this->travelTo(CarbonImmutable::parse('2027-02-09T12:00:00+03:00'));
-        $this->actingAs($user)->getJson('/api/decorations')->assertOk()->assertJsonPath('active.motif', 'snow');
+        $this->actingAs($user)->getJson('/api/decorations')->assertOk()->assertJsonPath('active',null)->assertJsonPath('event_invitation.decoration.motif','snow');
         $this->patchJson('/api/decorations/preference', ['selected_id' => $event->id, 'mode' => 'manual'])->assertForbidden();
         $this->travelTo(CarbonImmutable::parse('2027-02-10T12:00:00+03:00'));
-        $this->getJson('/api/decorations')->assertOk()->assertJsonPath('active.motif', 'lanterns');
+        $ramadan=$this->getJson('/api/decorations')->assertOk()->assertJsonPath('event_invitation.decoration.motif','lanterns')->json('event_invitation.key');
+        $this->patchJson('/api/decorations/preference',['dismiss_event'=>$ramadan,'event_choices'=>['theme'=>false,'decoration'=>true,'pet'=>false]])->assertOk()->assertJsonPath('active.motif','lanterns');
         $this->travelTo(CarbonImmutable::parse('2027-03-11T12:00:00+03:00'));
-        $this->getJson('/api/decorations')->assertOk()->assertJsonPath('active.motif', 'petals');
+        $this->getJson('/api/decorations')->assertOk()->assertJsonPath('active',null)->assertJsonPath('event_invitation.decoration.motif','petals');
     }
 
     public function test_workspace_edge_setting_is_independent_and_saved_per_user(): void
@@ -170,7 +173,7 @@ class ProfileDecorationTest extends TestCase
         $this->patchJson('/api/decorations/preference',['dismiss_event'=>$key])->assertOk()->assertJsonPath('event_invitation',null);
         $this->getJson('/api/decorations')->assertOk()->assertJsonPath('event_invitation',null);
         $this->travelTo(CarbonImmutable::parse('2027-01-01T12:00:00+03:00'));
-        $this->getJson('/api/decorations')->assertOk()->assertJsonPath('event_invitation',null)->assertJsonPath('active.celebration_year',2027);
+        $this->getJson('/api/decorations')->assertOk()->assertJsonPath('event_invitation',null)->assertJsonPath('active',null);
         $this->travelTo(CarbonImmutable::parse('2027-03-01T12:00:00+03:00'));
         $this->getJson('/api/decorations')->assertOk()->assertJsonPath('event_invitation.decoration.motif','petals');
     }

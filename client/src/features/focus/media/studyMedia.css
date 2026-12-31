@@ -34,7 +34,7 @@
 .study-tile footer { position: absolute; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: .45rem; background: #0009; color: #fff; font-size: .65rem; padding: .22rem .4rem; line-height: 1.35; }
 .study-tile footer span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .study-tile footer span:last-child { flex-shrink: 0; }
-.study-tile footer span:last-child::before { content: "|"; margin-right: .45rem; opacity: .6; }
+.study-tile footer span:last-child::before { content: "|"; margin-inline-end: .45rem; opacity: .6; }
 .study-tile__play { position: absolute; top: .5rem; left: .5rem; background: #000b; color: white; border-radius: .5rem; padding: .3rem .5rem; font-size: .7rem; }
 .study-cameras__quiet { display: grid; place-content: center; justify-items: center; grid-column: 1 / -1; min-height: 20rem; text-align: center; border: 1px dashed var(--theme-track); border-radius: 1.5rem; padding: 2rem; color: color-mix(in srgb, var(--theme-text) 62%, transparent); }
 .study-cameras__quiet h3 { color: var(--theme-text); font-size: 1.1rem; }
@@ -49,7 +49,7 @@
 @media (min-width: 1550px) { .study-cameras__grid { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 @media (max-width: 1050px) { .study-camera-layout { grid-template-columns: minmax(0, 1fr) 17rem; gap: .75rem; padding: .75rem; } .study-cameras__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .study-camera-layout { grid-template-columns: minmax(0, 1fr); } .study-camera-layout__sidebar { max-height: calc(100dvh - 6rem); } .study-cameras__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .focus-room--camera .study-camera-layout__dock.focus-room__room-tools { position: fixed; inset: auto .65rem .75rem; z-index: 7; width: fit-content; max-width: calc(100% - 1.3rem); margin-left: auto; border: 1px solid var(--theme-track); border-radius: 1.25rem; } .focus-room--camera .study-camera-layout { padding-bottom: 6rem; } }
+@media (max-width: 760px) { .focus-room--camera .study-camera-layout__dock.focus-room__room-tools { position: fixed; inset: auto .65rem .75rem; z-index: 7; width: fit-content; max-width: calc(100% - 1.3rem); margin-inline-start: auto; border: 1px solid var(--theme-track); border-radius: 1.25rem; } .focus-room--camera .study-camera-layout { padding-bottom: 6rem; } }
 
 .focus-room--camera:has(.focus-media__backdrop) :is(.focus-room__header h1, .study-cameras__heading, .study-cameras__heading h2 span, .study-cameras__pages, .study-cameras > p) { color: #fff; text-shadow: 0 1px 4px #000, 0 1px 12px #0008; }
 .focus-room--camera .focus-media__backdrop { filter: none; }

@@ -78,4 +78,41 @@ class PersonalInsightsTest extends TestCase
             ->assertJsonPath('current.reflection_days', 1)->assertJsonPath('goals.0.completed', 1);
         $this->assertStringNotContainsString('PRIVATE NOTE', $response->getContent());
     }
+
+    public function test_corrupted_historical_start_is_not_attributed_to_the_current_week(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-31T12:00:00+03:00'));
+        $user = $this->user();
+        $other = $this->user();
+        $historicalStart = '2024-01-01 10:30:00';
+        $historicalEnd = '2024-01-01 11:00:00';
+        $corruptStart = '2026-12-28 07:38:12';
+        foreach ([$user, $other] as $owner) {
+            $key = (string) Str::uuid();
+            FocusHistory::record($owner, $key, 1800, CarbonImmutable::parse($historicalEnd, 'UTC')->timestamp);
+            DB::table('focus_sessions')->where('session_key', $key)->update([
+                'context_note' => '[Chunked demo] Recorded study session',
+                'started_at' => $corruptStart, 'created_at' => $historicalStart,
+                'updated_at' => $historicalEnd, 'counted_at' => $historicalEnd,
+            ]);
+        }
+        FocusHistory::record($user, (string) Str::uuid(), 600, CarbonImmutable::parse('2026-12-28T12:00:00+03:00')->timestamp);
+        $this->actingAs($user)->getJson('/api/insights?days=7')->assertOk()
+            ->assertJsonPath('current.focus_seconds', 600)->assertJsonPath('current.focus_sessions', 1);
+
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $this->artisan('focus:repair-demo-starts', ['email' => $user->email])->assertSuccessful();
+        $this->assertDatabaseHas('focus_sessions', ['user_id' => $user->id, 'started_at' => $corruptStart]);
+        $this->artisan('focus:repair-demo-starts', ['email' => $user->email, '--apply' => true])->assertSuccessful();
+        $this->assertDatabaseHas('focus_sessions', ['user_id' => $user->id, 'started_at' => $historicalStart]);
+        $this->assertDatabaseHas('focus_sessions', ['user_id' => $other->id, 'started_at' => $corruptStart]);
+        $disk = \Illuminate\Support\Facades\Storage::disk('local');
+        $files = $disk->allFiles('focus-repair');
+        $this->assertCount(1, $files);
+        $this->assertStringContainsString($corruptStart, $disk->get($files[0]));
+        $this->artisan('focus:repair-demo-starts', ['email' => $user->email, '--apply' => true])->assertSuccessful();
+        $this->assertCount(1, $disk->allFiles('focus-repair'));
+        $this->getJson('/api/insights?days=7')->assertOk()->assertJsonPath('current.focus_seconds', 600);
+    }
+
 }

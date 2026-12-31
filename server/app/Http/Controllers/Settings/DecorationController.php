@@ -23,6 +23,7 @@ class DecorationController extends Controller
             'is_active' => $admin ? 'sometimes|boolean' : 'prohibited',
             'access_tier'=>$admin?'sometimes|in:free,premium,individual':'prohibited',
             'price_minor'=>$admin?'nullable|required_if:access_tier,individual|integer|min:50|max:10000':'prohibited',
+            'show_on_landing' => $admin ? 'sometimes|boolean' : 'prohibited',
         ];
     }
 
@@ -42,7 +43,6 @@ class DecorationController extends Controller
         $ownedKeys=Decoration::ownedKeys($user);
         $premiumCollections=$user->role==='admin'||$user->hasPremiumSubscription();
         $accessible=$presets->filter(fn($item)=>$item->cosmeticAccess($user,$ownedKeys,$premiumCollections)['unlocked']);
-        $automatic = Decoration::automaticFor($accessible, $today, $birthdayMode);
         $presets->each(function ($item) use ($today,$birthdayMode,$user,$ownedKeys,$premiumCollections) {
             foreach($item->cosmeticAccess($user,$ownedKeys,$premiumCollections) as $key=>$value)$item->setAttribute($key,$value);
             $item->setAttribute('available_now', $item->visibleFor($user,$today,$birthdayMode,$ownedKeys));
@@ -54,37 +54,53 @@ class DecorationController extends Controller
         $custom->each(function($item)use($user,$ownedKeys,$premiumCollections){foreach($item->cosmeticAccess($user,$ownedKeys,$premiumCollections) as $key=>$value)$item->setAttribute($key,$value);});
         $visiblePresets=$presets->filter(fn($item)=>$item->available_now)->values();
         $validChoice=$choice&&$choice->visibleFor($user,$today,$birthdayMode,$ownedKeys)&&$choice->cosmeticAccess($user,$ownedKeys,$premiumCollections)['unlocked']?$choice:null;
-        $candidate=$celebration ? null : $automatic;
-        $eventKey=$candidate?->eventKey($today);
-        $responses=$settings->decoration_event_responses ?? [];
-        $invitation=null;
-        if($eventKey && !in_array($eventKey,$responses,true)){
-            $theme=$candidate->theme_id ? \App\Models\Theme::query()->selectable($user)->whereKey($candidate->theme_id)->first(['id','name','light_colors','dark_colors']) : null;
-            $invitation=['key'=>$eventKey,'decoration'=>$candidate,'theme'=>$theme];
-        }
+        $birthdayKey=$celebration?->eventKey($today);
+        $birthdayHandled=$birthdayKey && array_key_exists($birthdayKey,$settings->event_appearance_choices??[]);
+        $legacyBirthday=$birthdayHandled ? null : $celebration;
+        $eventDecoration=\App\Support\EventAppearance::selected($user,$settings,'decoration',$today);
+        $eventPet=\App\Support\EventAppearance::selected($user,$settings,'pet',$today);
+        $baseDecoration=$legacyBirthday ?? (($settings->decoration_mode??'auto')==='off' ? null : $validChoice);
+        $actualDecoration=$eventDecoration ? ($presets->firstWhere('id',$eventDecoration->id)??$eventDecoration) : $baseDecoration;
+        $petStyle=\App\Support\SproutStyle::effective($settings->sprout_style,$sproutCatalog);
+        if($eventPet) $petStyle['seasonal']=true;
+        $invitations=($legacyBirthday?collect():\App\Support\EventAppearance::offers($user,$settings,$today,$accessible))->map(fn($collection)=>[
+            'key'=>$collection->eventKey($today),'decoration'=>$collection,
+            'theme'=>\App\Support\EventAppearance::offerTheme($user,$settings,$collection,$today),
+            'locked_theme'=>\App\Support\EventAppearance::offerTheme($user,$settings,$collection,$today,true),
+        ])->values();
+        $invitation=$invitations->first();
+        $availableEvents=\App\Support\EventAppearance::offers($user,$settings,$today,$accessible,true)->map(fn($collection)=>[
+            'key'=>$collection->eventKey($today),'decoration'=>$collection,
+            'theme'=>\App\Support\EventAppearance::offerTheme($user,$settings,$collection,$today),
+            'locked_theme'=>\App\Support\EventAppearance::offerTheme($user,$settings,$collection,$today,true),
+        ])->values();
 
         return [
             'presets' => $visiblePresets, 'custom' => $custom, 'premium' => $premium,
+            'special_decoration_enabled'=>(bool)($settings->special_decoration_enabled??true),
+            'event_decoration_active'=>(bool)($eventDecoration||$legacyBirthday),
             'birthday_mode'=>$birthdayMode,'cosmetic_checkout_ready'=>app(\App\Services\StripeGateway::class)->ready(),
             'mode' => $settings->decoration_mode ?? 'auto',
             'motion' => $settings->decoration_motion ?? 'subtle',
-            'sprout_style' => \App\Support\SproutStyle::effective($settings->sprout_style,$sproutCatalog),
+            'sprout_style' => $petStyle,
+            'pet_motif'=>$eventPet?->motif ?? $baseDecoration?->motif,
+            'pet_birthday'=>$eventPet?->season==='birthday'||($legacyBirthday!==null && $petStyle['seasonal']),
+            'appearance'=>['theme'=>\App\Models\Theme::effectiveFor($user,$settings),'mode'=>$settings->theme_mode??'light'],
             'sprout_catalog' => $sproutCatalog,
             'sprout_checkout_ready' => app(\App\Services\StripeGateway::class)->ready(),
             'sprout_checkout_test' => str_starts_with((string)config('services.stripe.secret'),'sk_test_'),
             'falling_style' => $settings->decoration_falling_style ?? 'burst',
-            'workspace_edges' => $settings->decoration_edges ?? true,
+            'workspace_edges' => $eventDecoration ? (bool)(($settings->event_appearance_choices[$eventDecoration->eventKey($today)]['workspace_edges']??true)) : ($settings->decoration_edges ?? true),
             'cover_backdrop' => $settings->decoration_cover_backdrop ?? false,
             'card_transparency_allowed' => $canCustomizeCards,
             'card_opacity' => $canCustomizeCards ? max(50,min(100,(int)($settings->workspace_card_opacity??100))) : 100,
-            'profile_enabled' => $settings->decoration_profile_enabled ?? true,
-            'event_invitation' => $invitation,
+            'profile_enabled' => $eventDecoration ? (bool)(($settings->event_appearance_choices[$eventDecoration->eventKey($today)]['profile_enabled']??true)) : ($settings->decoration_profile_enabled ?? true),
+            'event_invitation' => $invitation, 'event_invitations'=>$invitations, 'available_events'=>$availableEvents,
             'real_motion' => $settings->decoration_real_motion ?? false,
             'animated_frame_allowed' => $canAnimate,
             'frame_animated' => $canAnimate && (bool) $settings->decoration_frame_animated,
             'selected_id' => $choice?->id,
-            'active' => $celebration ?? (($settings->decoration_mode ?? 'auto') === 'off' ? null
-                : (($settings->decoration_mode ?? 'auto') === 'manual' ? $validChoice : $automatic)),
+            'active' => $actualDecoration,
         ];
     }
 
@@ -93,6 +109,7 @@ class DecorationController extends Controller
         $data = $request->validate([
             'mode' => 'sometimes|in:auto,manual,off',
             'motion' => 'sometimes|in:off,subtle,full',
+            'special_decoration_enabled' => 'sometimes|boolean',
             'sprout_style' => 'sometimes|array:hat,face,outfit,seasonal',
             'sprout_style.hat' => ['sometimes',\Illuminate\Validation\Rule::in(\App\Support\SproutStyle::OPTIONS['hat'])],
             'sprout_style.face' => ['sometimes',\Illuminate\Validation\Rule::in(\App\Support\SproutStyle::OPTIONS['face'])],
@@ -104,6 +121,11 @@ class DecorationController extends Controller
             'card_opacity' => 'sometimes|integer|between:50,100',
             'profile_enabled' => 'sometimes|boolean',
             'dismiss_event' => 'sometimes|string|max:100',
+            'reopen_event'=>'sometimes|boolean',
+            'event_choices' => 'sometimes|required_with:dismiss_event|array:theme,decoration,pet',
+            'event_choices.theme' => 'required_with:event_choices|boolean',
+            'event_choices.decoration' => 'required_with:event_choices|boolean',
+            'event_choices.pet' => 'required_with:event_choices|boolean',
             'real_motion' => 'sometimes|boolean',
             'frame_animated' => 'sometimes|boolean',
             'selected_id' => 'sometimes|nullable|integer',
@@ -118,12 +140,17 @@ class DecorationController extends Controller
             $settings->decoration_id = $decoration->id;
         } elseif (array_key_exists('selected_id', $data)) $settings->decoration_id = null;
         if (isset($data['mode'])) $settings->decoration_mode = $data['mode'];
+        if (isset($data['special_decoration_enabled'])) $settings->special_decoration_enabled = $data['special_decoration_enabled'];
+        elseif (array_key_exists('selected_id',$data)||isset($data['mode'])) $settings->special_decoration_enabled = false;
         if (array_key_exists('selected_id',$data)||isset($data['mode'])) {
-            if(!isset($decoration)||$decoration->season!=='birthday')$settings->birthday_mode=false;
+            $birthdayKey=Decoration::birthdayCollection(Decoration::whereNull('user_id')->where('is_active',true)->get(),Decoration::birthdayToday($settings,\App\Support\ActivityDays::today($user)))?->eventKey(\App\Support\ActivityDays::today($user));
+            if((!$birthdayKey||!array_key_exists($birthdayKey,$settings->event_appearance_choices??[]))&&(!isset($decoration)||$decoration->season!=='birthday'))$settings->birthday_mode=false;
+            if(($data['mode']??'manual')!=='auto'||array_key_exists('selected_id',$data)) \App\Support\EventAppearance::clear($settings,'decoration');
         }
         if (isset($data['motion'])) $settings->decoration_motion = $data['motion'];
         if (isset($data['sprout_style'])) {
             $style=$data['sprout_style'];
+            \App\Support\EventAppearance::clear($settings,'pet');
             $catalog=\App\Support\SproutStyle::catalog($user);
             foreach(\App\Support\SproutStyle::OPTIONS as $slot=>$options) {
                 if(array_key_exists($slot,$style)) abort_unless($catalog[$slot][$style[$slot]]['unlocked']??false,403,'This pet accessory is not unlocked.');
@@ -139,12 +166,28 @@ class DecorationController extends Controller
             $settings->workspace_card_opacity=$data['card_opacity'];
         }
         if (array_key_exists('profile_enabled', $data)) $settings->decoration_profile_enabled = $data['profile_enabled'];
+        if(array_key_exists('workspace_edges',$data)||array_key_exists('profile_enabled',$data)) {
+            $selected=\App\Support\EventAppearance::selected($user,$settings,'decoration');
+            if($selected){$events=$settings->event_appearance_choices;$key=$selected->eventKey(\App\Support\ActivityDays::today($user));foreach(['workspace_edges','profile_enabled'] as $field)if(array_key_exists($field,$data))$events[$key][$field]=(bool)$data[$field];$settings->event_appearance_choices=$events;}
+        }
+        if (isset($data['event_choices'])) abort_unless(isset($data['dismiss_event']),422,'Choose an available event.');
         if (isset($data['dismiss_event'])) {
             $day=\App\Support\ActivityDays::today($user);
-            $accessible=Decoration::whereNull('user_id')->where('is_active',true)->get()->filter(fn($item)=>$item->cosmeticAccess($user)['unlocked']);
-            $event=Decoration::automaticFor($accessible,$day,Decoration::birthdayToday($settings,$day));
-            abort_unless($event?->eventKey($day)===$data['dismiss_event'],422,'The event has ended or changed.');
-            $settings->decoration_event_responses=array_slice(array_values(array_unique([...($settings->decoration_event_responses??[]),$data['dismiss_event']])),-30);
+            $offers=\App\Support\EventAppearance::offers($user,$settings,$day,null,(bool)($data['reopen_event']??false));
+            $event=$offers->first(fn($item)=>$item->eventKey($day)===$data['dismiss_event']);
+            abort_unless($event,422,'The event has ended or changed.');
+            $choices=$data['event_choices']??['theme'=>false,'decoration'=>false,'pet'=>false];
+            if(!empty($choices['theme'])) abort_unless(\App\Support\EventAppearance::offerTheme($user,$settings,$event,$day),403,'This theme is not available.');
+            if($event->season==='birthday') {
+                $settings->birthday_mode=in_array(true,array_map('boolval',$choices),true);
+                $settings->birthday_greeted_year=$day->year;
+            } elseif($offers->contains(fn($item)=>$item->season==='birthday')) {
+                $settings->birthday_greeted_year=$day->year;
+            }
+            \App\Support\EventAppearance::remember($settings,$event,$day,$choices);
+            // One decision handles the overlapping offers. Other collections remain in Settings.
+            $keys=$offers->map(fn($item)=>$item->eventKey($day))->all();
+            $settings->decoration_event_responses=array_slice(array_values(array_unique([...($settings->decoration_event_responses??[]),...$keys])),-30);
         }
         if (array_key_exists('real_motion', $data)) $settings->decoration_real_motion = $data['real_motion'];
         if (array_key_exists('frame_animated', $data)) {
@@ -190,6 +233,7 @@ class DecorationController extends Controller
         $data = $request->validate($this->rules(true));
         if (($data['season'] ?? null) !== 'custom') { $data['starts_on'] = null; $data['ends_on'] = null; }
         if (($data['access_tier']??'free')!=='individual') $data['price_minor']=null;
+        if (!in_array($data['season'] ?? null, Decoration::LANDING_SEASONS, true)) $data['show_on_landing']=false;
         return ['decoration' => Decoration::create([...$data, 'user_id' => null])];
     }
 
@@ -199,6 +243,7 @@ class DecorationController extends Controller
         $data = $request->validate($this->rules(true));
         if (($data['season'] ?? null) !== 'custom') { $data['starts_on'] = null; $data['ends_on'] = null; }
         if (($data['access_tier']??$decoration->access_tier)!=='individual') $data['price_minor']=null;
+        if (!in_array($data['season'] ?? null, Decoration::LANDING_SEASONS, true)) $data['show_on_landing']=false;
         $decoration->update($data);
         return ['decoration' => $decoration];
     }
