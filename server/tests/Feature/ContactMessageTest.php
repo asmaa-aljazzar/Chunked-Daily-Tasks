@@ -46,6 +46,31 @@ class ContactMessageTest extends TestCase
         $this->getJson('/api/admin/feedback?status=new')->assertOk()->assertJsonPath('total',0);
     }
 
+    public function test_local_admin_can_review_feedback_without_email_but_hosted_admin_must_verify(): void
+    {
+        $admin = User::factory()->unverified()->create(['role'=>'admin']);
+        $this->actingAs($admin)->getJson('/api/admin/feedback')->assertStatus(409);
+        $this->app->instance('env', 'local');
+        try {
+            $this->getJson('/api/admin/feedback')->assertOk();
+            $this->getJson('/api/admin/beta-requests')->assertOk();
+            $this->assertNull($admin->fresh()->email_verified_at);
+            $regular = User::factory()->unverified()->create();
+            $this->actingAs($regular)->getJson('/api/admin/feedback')->assertForbidden();
+        } finally {
+            $this->app->instance('env', 'testing');
+        }
+    }
+
+    public function test_public_page_loads_do_not_consume_contact_submission_quota(): void
+    {
+        config(['app.beta_invite_only'=>true]);
+        for ($i=0;$i<8;$i++) $this->getJson('/api/public/beta-access')->assertOk();
+        $this->postJson('/api/public/contact',$this->payload())->assertCreated();
+        $this->postJson('/api/public/beta-access',['name'=>'Tester','email'=>'beta@example.com','sample_data'=>true])->assertAccepted();
+        $this->assertDatabaseCount('contact_messages',1);
+    }
+
     public function test_invalid_and_excessive_submissions_are_rejected(): void
     {
         $this->postJson('/api/public/contact',$this->payload(['email'=>'bad','message'=>'short','category'=>'invalid']))
