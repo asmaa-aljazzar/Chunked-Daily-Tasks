@@ -231,7 +231,7 @@
 .reflection-calendar { margin-bottom: .7rem; padding-bottom: .65rem; border-bottom: 1px solid var(--desk-edge); }
 .reflection-calendar-heading { display: flex; align-items: center; justify-content: space-between; font-size: .86rem; }
 .reflection-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .12rem; text-align: center; font-size: .76rem; }
-.reflection-calendar-grid abbr { color: var(--desk-muted); text-decoration: none; }
+.reflection-calendar-weekday { color: var(--desk-muted); white-space: nowrap; min-width: 0; line-height: 1.5; font-size: .68rem; font-weight: 600; }
 .reflection-calendar-grid button { min-width: 0; padding: .24rem 0; font-variant-numeric: tabular-nums; }
 .reflection-calendar-grid button[data-saved] {
   background: color-mix(in srgb, var(--primary) 24%, var(--desk-paper)); color: var(--desk-text); font-weight: 750;
@@ -291,9 +291,7 @@
 .reflection-history-header { display: flex; align-items: center; gap: .2rem; margin-bottom: .3rem; padding-inline-start: .25rem; }
 .reflection-history-header strong { margin-inline-end: auto; white-space: nowrap; }
 .reflection-history-heading { display: grid; place-items: center; }
-.reflection-history-heading[aria-expanded="true"] svg,
 .reflections:has(.reflection-history-popover:popover-open) .reflection-drawer-trigger svg { rotate: 180deg; }
-.reflection-history-sidebar:has(.reflection-history-heading[aria-expanded="false"]) { justify-self: stretch; }
 .reflections .reflection-drawer-trigger { display: none; }
 .reflection-history-popover:popover-open { display: none; }
 .reflection-calendar-toggle { display: inline-grid; place-items: center; background: var(--desk-sage); }
@@ -680,3 +678,55 @@
   background-color:color-mix(in srgb,var(--theme-surface,#fffefb) var(--workspace-card-opacity,100%),transparent);
 }
 .chunked-user-shell .main-canvas .reflection-desk-tools .reflection-toolbar{background:transparent}
+/* Saved days are independent from the optional month filter. */
+.reflection-history-header { min-width: 0; gap: .3rem; padding-inline-start: .15rem; }
+.reflection-history-header strong { font-size: .88rem; white-space: nowrap; }
+.reflections :is(.reflection-history-heading, .reflection-calendar-toggle) {
+  display: inline-grid; place-items: center; flex: 0 0 2rem;
+  width: 2rem; height: 2rem; padding: 0; border-radius: .55rem;
+  color: var(--desk-text); background: var(--desk-sage);
+}
+.reflections .reflection-calendar-toggle[aria-expanded="true"] { color: var(--desk-green); outline: 1px solid var(--desk-green); }
+@media (min-width: 64.01rem) {
+  .reflection-writing-layout { grid-template-columns: minmax(0, 1fr) minmax(13rem, 15.5rem); }
+  .reflection-writing-layout[data-history-expanded="false"] { grid-template-columns: minmax(0, 1fr) 3rem; }
+  .chunked-user-shell .main-canvas .reflection-writing-layout[data-history-expanded="false"] .reflection-history-sidebar {
+    width: 3rem; min-width: 0; padding: .3rem; box-sizing: border-box;
+  }
+  .reflection-writing-layout[data-history-expanded="false"] .reflection-history-header {
+    justify-content: center; margin: 0; padding: 0;
+  }
+  .reflection-writing-layout[data-history-expanded="false"] .reflection-history-heading {
+    flex-basis: 2.25rem; width: 2.25rem; height: 2.25rem;
+  }
+}
+.reflection-calendar-heading { margin-bottom: .35rem; gap: .25rem; }
+.reflection-calendar-heading strong { white-space: nowrap; font-size: .8rem; min-width: 0; }
+.reflections .reflection-calendar-heading button {
+  display: grid; place-items: center; width: 1.8rem; height: 1.8rem; padding: 0; flex: none;
+}
+.reflection-calendar-grid { gap: .18rem; align-items: center; }
+.reflection-calendar-grid .reflection-calendar-weekday { display: block; padding-block: .3rem; }
+.reflections .reflection-calendar-grid button {
+  display: grid; place-items: center; min-width: 0; min-height: 1.65rem;
+  padding: .15rem 0; border-radius: .48rem; line-height: 1.25;
+}
+.reflection-day-list {
+  overflow-x: hidden; scrollbar-gutter: stable; padding-inline-end: .25rem;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--primary) 55%, transparent) transparent;
+}
+@supports selector(::-webkit-scrollbar) {
+  .reflections :is(.reflection-day-list, .reflection-history-popover) { scrollbar-width: auto; scrollbar-color: auto; }
+  .reflections :is(.reflection-day-list, .reflection-history-popover)::-webkit-scrollbar { width: 6px; }
+  .reflections :is(.reflection-day-list, .reflection-history-popover)::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  .reflections :is(.reflection-day-list, .reflection-history-popover)::-webkit-scrollbar-track { background: transparent; }
+  .reflections :is(.reflection-day-list, .reflection-history-popover)::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
+  .reflections :is(.reflection-day-list, .reflection-history-popover):is(:hover, :focus-within)::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--primary) 55%, transparent);
+  }
+  .reflections :is(.reflection-day-list, .reflection-history-popover)::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+}
+@media (pointer: coarse) {
+  .reflections .reflection-day-list { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--primary) 55%, transparent) transparent; }
+}
