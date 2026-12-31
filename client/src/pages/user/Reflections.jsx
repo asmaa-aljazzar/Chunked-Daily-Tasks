@@ -435,7 +435,6 @@ export default function Reflections() {
     return <button type="button" className="reflection-calendar-toggle" aria-label={uiT("Filter saved days by calendar")}
         aria-expanded={open} aria-controls={`reflection-calendar-${surface}`}
         disabled={!index} onClick={() => {
-          if (surface === 'desktop') setHistoryExpanded(true)
           setCalendarSurface(open ? null : surface)
         }}>
         <Icon name="calendar" size={17} />
@@ -497,23 +496,21 @@ export default function Reflections() {
         {historyContent('mobile')}
       </div>
     </header>
-    <div className={`reflection-writing-layout ${historyExpanded ? '' : 'min-[64.01rem]:grid-cols-[minmax(0,1fr)_3rem]!'}`}>
+    <div className="reflection-writing-layout" data-history-expanded={historyExpanded}>
         <div className="reflection-notebook">
           <ReflectionToolbar {...{ locked, activeText, notebook, selectionStyle, styleSelection, colorSelection, swatch, insertListMarker, appendText, addImage, cursor, setCursor, mode, edit, textSettings }} />
           <ReflectionBook {...{ spread, rightPage, turn, paper, canSwitchFromBlankPaper, switchFromBlankPaper, continueWriting, notebook, cursor, locked, activeText, setDictating, appendText, lastWritingField, setSelectedInk, playWriting, typingStyle, edit, setActiveBlock, changeBlock, activeBlock, dictating, canCreateRightPage, visibleFacingPage, facingId, openPage, facingPage, date, location, previousDraftPage, canCreateNextPage, dayPageCount, setTurn, setSpread, playSound }} />
           {error && <p className="reflection-feedback" role="alert">{error}</p>}
         </div>
         <aside className="reflection-history reflection-history-sidebar">
-          {!historyExpanded ? <button type="button" aria-label={uiT("Expand saved days")} aria-expanded="false" aria-controls="reflection-desktop-days" onClick={() => { setHistoryExpanded(true); setCalendarSurface('desktop') }} className="grid w-full place-items-center"><Icon name="calendar" size={18} /></button> :
           <div className="reflection-history-header">
-            <strong>{t("Saved days")}</strong>
-            {calendarButton('desktop')}
+            {historyExpanded && <><strong>{t("Saved days")}</strong>{calendarButton('desktop')}</>}
             <button type="button" className="reflection-history-heading" aria-label={historyExpanded ? uiT("Collapse saved days") : uiT("Expand saved days")}
               aria-expanded={historyExpanded} aria-controls="reflection-desktop-days"
-              onClick={() => { setHistoryExpanded((value) => !value); if (historyExpanded) setCalendarSurface(null) }}>
-              <Icon name="chevron-down" />
+              onClick={() => { setHistoryExpanded((value) => !value); setCalendarSurface(null) }}>
+              <Icon name={historyExpanded ? "chevron-up" : "calendar"} size={18} />
             </button>
-          </div>}
+          </div>
           <div id="reflection-desktop-days" hidden={!historyExpanded}>{historyContent('desktop')}</div>
         </aside>
     </div>
