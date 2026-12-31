@@ -31,8 +31,8 @@ function MenuEntries({ items, close }) {
   {expanded && <div ref={childMenu} role="menu" aria-label={expanded.label} style={{ left: expanded.left, top: expanded.top, width: expanded.width, maxHeight: 'min(360px, calc(100dvh - 24px))' }} className="surface fixed z-[125] overflow-y-auto rounded-xl border border-soft p-1.5 shadow-lg" onKeyDown={(event) => { if (event.key === 'Escape' || event.key === (document.dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft')) { event.preventDefault(); event.stopPropagation(); closeChild() } }}><MenuEntries items={expanded.items} close={close} /></div>}
   </>
 }
-export default function DropdownMenu({ label, items, portal = false, portalScope = 'user', portalAlign = 'end', trigger, triggerClassName, summary, quickActions, menuClassName = '' }) {
-  const {t:uiT} = useI18n()
+export default function DropdownMenu({ label, items, portal = false, portalScope = 'user', portalAlign = 'end', trigger, triggerClassName, summary, quickActions, menuClassName = '', keepOpenOnScroll = false }) {
+  const {t:uiT, direction} = useI18n()
 
   const visible = useContext(SurfaceVisibilityContext)
   const themeVariables=useThemeVariables()
@@ -42,6 +42,7 @@ export default function DropdownMenu({ label, items, portal = false, portalScope
   const triggerRef = useRef(null)
   const menuRef = useRef(null)
   const focusEdge = useRef('first')
+  const touchTrigger = useRef(false)
 
   useEffect(() => {
     if (!open || !visible) return
@@ -49,6 +50,7 @@ export default function DropdownMenu({ label, items, portal = false, portalScope
       if (!portal || !menuRef.current || !triggerRef.current) return
       const menu = menuRef.current
       const anchor = triggerRef.current.getBoundingClientRect()
+      if (!anchor.width || !anchor.height) { setOpen(false); return }
       if (portalScope === 'admin') {
         const adminRoot = triggerRef.current.closest('.chunked-admin')
         if (adminRoot) {
@@ -72,10 +74,15 @@ export default function DropdownMenu({ label, items, portal = false, portalScope
     positionMenu()
     const buttons = menuRef.current?.querySelectorAll('button[role^="menuitem"]:not(:disabled)')
     const initial = focusEdge.current === 'last' ? buttons?.[buttons.length - 1] : buttons?.[0]
-    initial?.focus({ preventScroll: true })
+    // Touch activation must not force focus or scroll the viewport.
+    if (!touchTrigger.current) initial?.focus({ preventScroll: true })
 
     function dismissOutside(event) {
       if (!containerRef.current?.contains(event.target) && !menuRef.current?.contains(event.target)) setOpen(false)
+    }
+    function dismissFocusOutside(event) {
+      // A touch can blur a button without moving focus to another control.
+      if (event.target !== document.body && event.target !== document.documentElement) dismissOutside(event)
     }
     function dismissEscape(event) {
       if (event.key !== 'Escape' || (event.target.closest?.('[role=menu]') && event.target.closest('[role=menu]') !== menuRef.current)) return
@@ -87,18 +94,28 @@ export default function DropdownMenu({ label, items, portal = false, portalScope
 
     document.addEventListener('pointerdown', dismissOutside, true)
     document.addEventListener('keydown', dismissEscape, true)
+    document.addEventListener('focusin', dismissFocusOutside, true)
     function dismissOnScroll(event) {
-      if (portal && !menuRef.current?.contains(event.target)) setOpen(false)
+      if (!portal || menuRef.current?.contains(event.target)) return
+      if (keepOpenOnScroll) positionMenu()
+      else setOpen(false)
     }
     window.addEventListener('resize', positionMenu)
+    if (keepOpenOnScroll) window.visualViewport?.addEventListener('resize', positionMenu)
+    // Account details can grow after toggling testing or changing language.
+    const observer = keepOpenOnScroll && portal && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(positionMenu) : null
+    if (observer && menuRef.current) observer.observe(menuRef.current)
     window.addEventListener('scroll', dismissOnScroll, true)
     return () => {
       document.removeEventListener('pointerdown', dismissOutside, true)
       document.removeEventListener('keydown', dismissEscape, true)
+      document.removeEventListener('focusin', dismissFocusOutside, true)
       window.removeEventListener('resize', positionMenu)
+      if (keepOpenOnScroll) window.visualViewport?.removeEventListener('resize', positionMenu)
+      observer?.disconnect()
       window.removeEventListener('scroll', dismissOnScroll, true)
     }
-  }, [open, portal, portalScope, portalAlign, visible])
+  }, [open, portal, portalScope, portalAlign, visible, keepOpenOnScroll, direction])
 
   function navigateMenu(event) {
     const owner = event.target.closest('[role=menu]') || menuRef.current
@@ -129,9 +146,7 @@ export default function DropdownMenu({ label, items, portal = false, portalScope
   </div>
 
   return (
-    <div ref={containerRef} className={`relative ${triggerClassName ? 'inline-block align-middle' : trigger ? 'min-w-0' : 'shrink-0'}`} onBlur={(event) => {
-      if (!event.currentTarget.contains(event.relatedTarget) && !menuRef.current?.contains(event.relatedTarget)) setOpen(false)
-    }}>
+    <div ref={containerRef} className={`relative ${triggerClassName ? 'inline-block align-middle' : trigger ? 'min-w-0' : 'shrink-0'}`}>
       <button
         ref={triggerRef}
         type="button"
@@ -139,10 +154,12 @@ export default function DropdownMenu({ label, items, portal = false, portalScope
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        onClick={() => { focusEdge.current = 'first'; setOpen((value) => !value) }}
+        onPointerDown={(event) => { touchTrigger.current = event.pointerType === 'touch' || event.pointerType === 'pen' }}
+        onClick={(event) => { if (event.detail === 0) touchTrigger.current = false; focusEdge.current = 'first'; setOpen((value) => !value) }}
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault()
+            touchTrigger.current = false
             focusEdge.current = event.key === 'ArrowUp' ? 'last' : 'first'
             setOpen(true)
           }
@@ -151,7 +168,7 @@ export default function DropdownMenu({ label, items, portal = false, portalScope
       >
         {trigger ?? <Icon name="more" size={16} />}
       </button>
-      {portal ? createPortal(<div className={portalScope === 'admin' ? 'contents' : 'chunked-user-shell contents'} style={portalScope==='user'?themeVariables:undefined}>{menu}</div>, document.fullscreenElement || document.body) : menu}
+      {portal ? createPortal(<div dir={direction} className={portalScope === 'admin' ? 'contents' : 'chunked-user-shell contents'} style={portalScope==='user'?themeVariables:undefined}>{menu}</div>, document.fullscreenElement || document.body) : menu}
     </div>
   )
 }

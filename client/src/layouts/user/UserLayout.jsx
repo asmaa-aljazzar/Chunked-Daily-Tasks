@@ -262,7 +262,7 @@ function UserWorkspace({ status, user }) {
   const languageIndicator = <span dir={direction} className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted" aria-label={user?.language === 'ar' ? 'اللغة: العربية' : uiT("Language: English")}>
     <Icon name="globe" size={13} />{user?.language === 'ar' ? 'العربية' : 'English'}
   </span>
-  const profileMenu = (showName = false) => <DropdownMenu label={t("Account menu")} portal
+  const profileMenu = (showName = false) => <DropdownMenu label={t("Account menu")} portal keepOpenOnScroll
     trigger={<span className="flex items-center gap-2">
       <DecorationFrame decoration={activeDecoration} motion={decorationMotion} className="rounded-full"><UserAvatar user={user} className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--theme-accent)] text-xs font-semibold text-[var(--theme-text)]"/></DecorationFrame>
       {showName && <bdi dir="auto" className="max-w-40 truncate text-xs font-semibold">{user.name || t('Account')}</bdi>}

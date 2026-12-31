@@ -4,6 +4,8 @@
   gap: .25rem;
   padding: .5rem;
   scrollbar-width: none;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
 }
 .chunked-account-menu::-webkit-scrollbar { display: none; }
 .chunked-account-menu > [role="presentation"] { padding-bottom: .35rem; }
