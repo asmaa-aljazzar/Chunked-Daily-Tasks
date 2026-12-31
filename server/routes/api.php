@@ -4,6 +4,8 @@ use App\Http\Controllers\AiUsageController;
 use App\Http\Controllers\Reflections\ReflectionController;
 use App\Http\Controllers\Auth\SessionUserController;
 
+Route::post('/public/contact', [\App\Http\Controllers\ContactMessageController::class,'store'])->middleware('throttle:5,1');
+
 Route::get('/public/beta-access', [\App\Http\Controllers\BetaAccessController::class,'settings'])->middleware('throttle:60,1');
 Route::post('/public/beta-access', [\App\Http\Controllers\BetaAccessController::class,'requestAccess'])->middleware('throttle:5,1');
 
