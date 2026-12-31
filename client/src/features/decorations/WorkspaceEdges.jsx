@@ -159,6 +159,7 @@ export default memo(function WorkspaceEdges({ decoration, motion, quiet = false,
     let frame = 0
     let last = null
     let active = null
+    let geometry = [], sampledAt = -Infinity, lastUpdate = -Infinity
     function reset() {
       if (!active) return
       active.style.removeProperty('--react-x')
@@ -166,17 +167,21 @@ export default memo(function WorkspaceEdges({ decoration, motion, quiet = false,
       active.style.removeProperty('--react-scale')
       active = null
     }
-    function update() {
+    function update(now) {
       frame = 0
       if (!last) return reset()
+      if(now-lastUpdate<32)return
+      lastUpdate=now
+      // Sample the moving decorations in one read phase; use cached centers
+      // between frames rather than measuring every animated SVG on every mouse move.
+      if(now-sampledAt>=140){
+        geometry=candidates.map(element=>{const rect=element.getBoundingClientRect();return {element,x:rect.left+rect.width/2,y:rect.top+rect.height/2,visible:rect.width>0&&rect.height>0&&rect.bottom>=0&&rect.top<=innerHeight}}).filter(item=>item.visible)
+        sampledAt=now
+      }
       let closest = null
       let distance = 58
       let center = null
-      for (const element of candidates) {
-        const rect = element.getBoundingClientRect()
-        if (rect.width === 0 || rect.height === 0) continue
-        const x = rect.left + rect.width / 2
-        const y = rect.top + rect.height / 2
+      for (const {element,x,y} of geometry) {
         const offset = Math.hypot(last.clientX-x, last.clientY-y)
         if (offset < distance) { closest = element; distance = offset; center = {x,y} }
       }
@@ -192,10 +197,12 @@ export default memo(function WorkspaceEdges({ decoration, motion, quiet = false,
       active.style.setProperty('--react-scale', String(1+.16*strength))
     }
     function move(event) { if(event.pointerType==='touch') return; last=event; if(!frame) frame=requestAnimationFrame(update) }
-    function leave(){ last=null; if(frame) cancelAnimationFrame(frame); frame=0; reset() }
+    function leave(){ last=null; if(frame) cancelAnimationFrame(frame); frame=0; sampledAt=-Infinity; reset() }
+    function invalidate(){sampledAt=-Infinity}
     workspace.addEventListener('pointermove',move,{passive:true})
     workspace.addEventListener('pointerleave',leave)
-    return () => { workspace.removeEventListener('pointermove',move);workspace.removeEventListener('pointerleave',leave);leave() }
+    window.addEventListener('resize',invalidate,{passive:true})
+    return () => { workspace.removeEventListener('pointermove',move);workspace.removeEventListener('pointerleave',leave);window.removeEventListener('resize',invalidate);leave() }
   }, [hasDecoration, decoration?.id, decoration?.motif, motion, quiet, fallingStyle])
 
   if (!decoration) return null

@@ -17,7 +17,12 @@ class AuthenticatedSessionController extends Controller
     public function store(LoginRequest $request, SessionUserController $sessionUser): Response|JsonResponse
     {
         $request->authenticate();
-
+        if (!\App\Support\BetaAdmission::canSignIn($request->user())) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            throw \Illuminate\Validation\ValidationException::withMessages(['email'=>'A beta invitation is required.']);
+        }
         $request->session()->regenerate();
 
         if ($request->expectsJson()) {

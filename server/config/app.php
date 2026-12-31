@@ -41,6 +41,11 @@ return [
 
     'debug' => (bool) env('APP_DEBUG', false),
     'appearance_testing' => (bool) env('APPEARANCE_TESTING_ENABLED', false),
+    'beta_testing' => (bool) env('BETA_TESTING_ENABLED', false),
+    'beta_invite_only' => (bool) env('BETA_INVITE_ONLY', false),
+    'serve_spa' => (bool) env('CHUNKED_SERVE_SPA', false),
+    'beta_access_user_ids' => env('BETA_ACCESS_USER_IDS',''),
+    'beta_testing_user_ids' => env('BETA_TESTING_USER_IDS', ''),
 
     /*
     |--------------------------------------------------------------------------

@@ -1,3 +1,4 @@
+import { hasPremiumFeatureAccess } from '../../billing/featureAccess'
 import UpgradeButton from '../../billing/UpgradeButton'
 import { useI18n } from '../../locale/useI18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -13,7 +14,7 @@ export default function TaskAiSuggestion({ task, chunks, onApply, isSaving = fal
   const [requestError, setRequestError] = useState(null)
   const [pendingSignature, setPendingSignature] = useState(null)
   const { usage } = useSelector((state) => state.aiUsage)
-  const isPremium = useSelector((state) => Boolean(state.auth.user?.is_premium))
+  const isPremium = useSelector((state) => hasPremiumFeatureAccess(state.auth.user))
   const requestRef = useRef(null)
   const autoRequested = useRef(null)
   // Keep the advice visible while the user creates its suggested next steps.

@@ -63,6 +63,14 @@ class PlanEntitlements
             $result['watch']['playlists'] = $result['watch']['playlists'] || $features['watch']['playlists'];
             $result['watch']['max_videos'] = max($result['watch']['max_videos'], $features['watch']['max_videos']);
         }
+        if ($user->hasBetaTestAccess()) {
+            // Temporary capability floor, never a paid plan or ownership record.
+            $result['ai']['daily_requests'] = max(50, $result['ai']['daily_requests']);
+            $result['rooms'] = ['create'=>true, 'max_participants'=>max(10, $result['rooms']['max_participants'])];
+            $result['watch'] = ['playlists'=>true, 'max_videos'=>50];
+            $result['decorations'] = ['custom'=>true, 'animated_frame'=>true, 'sprout_accessories'=>true];
+            $result['camera'] = ['custom_backgrounds'=>true];
+        }
         return $result;
     }
 

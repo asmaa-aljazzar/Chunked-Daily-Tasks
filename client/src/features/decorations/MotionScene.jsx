@@ -79,8 +79,8 @@ export default function MotionScene({ motif, decoration, motion='full', quiet=fa
     const petal=confetti.shapeFromPath({path:'M12 0 C29 2 28 18 12 28 C-1 18 -3 2 12 0Z'})
     const shapes=motif==='snow'?['circle']:['petals','leaves'].includes(motif)?[petal]:['stars','sparkles','lanterns','fireworks'].includes(motif)?['star','circle']:['square','circle']
     const emission=fallingEmission(fallingStyle,motion,quiet)
-    let step=0
-    function sprinkle(){if(document.hidden)return
+    let step=0, visible=true
+    function sprinkle(){if(document.hidden||!visible)return
       step++
       const largeCount=largeParticleCount(emission,step)
       const smallPhysics=emission.continuous?flowingPhysics('small',quiet,motif==='snow'):{spread:44,startVelocity:quiet?7:13,decay:.94,gravity:motif==='snow'?.18:.4}
@@ -90,11 +90,16 @@ export default function MotionScene({ motif, decoration, motion='full', quiet=fa
         if (largeCount>0) fire({particleCount:largeCount,angle:270,...bigPhysics,ticks:330,scalar:1.9+Math.random()*.8,shapes:isParty?[ribbon,'circle','square']:shapes,colors:emission.continuous?[palette[Math.floor(Math.random()*palette.length)]]:palette,origin:{x:x+(Math.random()-.5)*.1,y:-.04},drift:(Math.random()-.5)*.55})
       }
     }
+    // Hidden room/preview canvases should not keep emitting or drawing particles.
+    const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(!visible)fire.reset()})
+    if(sceneRef.current)observer?.observe(sceneRef.current)
+    const stopHidden=()=>{if(document.hidden)fire.reset()}
+    document.addEventListener('visibilitychange',stopHidden)
     sprinkle();const id=setInterval(sprinkle,emission.interval)
     const scope=sceneRef.current?.closest('main,.focus-room__desk')
     let lastHover=0
     const hover=event=>{
-      if(quiet||event.pointerType==='touch'||document.hidden||performance.now()-lastHover<850) return
+      if(quiet||event.pointerType==='touch'||document.hidden||!visible||performance.now()-lastHover<850) return
       const box=sceneRef.current?.getBoundingClientRect()
       if(!box?.width||!box.height)return
       const x=event.clientX-box.left,y=event.clientY-box.top
@@ -103,7 +108,7 @@ export default function MotionScene({ motif, decoration, motion='full', quiet=fa
       fire({particleCount:emission.continuous?1:3,angle: x<box.width/2?30:150,...(emission.continuous?flowingPhysics('small',quiet,motif==='snow'):{spread:44,startVelocity:7,decay:.88,gravity:.26}),ticks:90,scalar:.8,shapes,colors:emission.continuous?[palette[Math.floor(Math.random()*palette.length)]]:palette,origin:{x:x/box.width,y:y/box.height}})
     }
     scope?.addEventListener('pointermove',hover,{passive:true})
-    return()=>{clearInterval(id);scope?.removeEventListener('pointermove',hover);fire.reset()}
+    return()=>{clearInterval(id);observer?.disconnect();document.removeEventListener('visibilitychange',stopHidden);scope?.removeEventListener('pointermove',hover);fire.reset()}
   },[isParticle,isParty,motif,decoration?.primary_color,decoration?.secondary_color,motion,quiet,fallingStyle])
   if(motif==='fireworks')return <FireworksScene decoration={decoration} motion={motion} quiet={quiet}/>
   if(!isFlame&&!isWater&&!isParticle)return null

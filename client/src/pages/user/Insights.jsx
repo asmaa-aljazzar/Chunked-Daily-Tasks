@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Link } from 'react-router'
 import { useSelector } from 'react-redux'
-import { isPremiumMember } from '../../features/billing/premiumPresentation'
+import { hasPremiumFeatureAccess } from '../../features/billing/featureAccess'
 import LockedInsights from './LockedInsights'
 import { insightsPreviewData } from '../../features/dashboard/insightsPreviewData'
 import api from '../../api'
@@ -127,7 +127,7 @@ function LockedInsightsPreview() {
 
 export default function Insights() {
   const user = useSelector(state => state.auth.user)
-  return isPremiumMember(user) ? <PremiumInsights key={user.id}/> : <LockedInsightsPreview/>
+  return hasPremiumFeatureAccess(user) ? <PremiumInsights key={user.id}/> : <LockedInsightsPreview/>
 }
 
 function PremiumInsights(){

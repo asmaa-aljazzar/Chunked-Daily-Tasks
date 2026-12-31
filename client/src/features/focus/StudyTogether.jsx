@@ -1,3 +1,4 @@
+import { hasPremiumFeatureAccess } from '../billing/featureAccess'
 import { useSelector } from 'react-redux'
 import { modalDraftKey, useModalDraft } from '../../hooks/useModalDraft'
 import UpgradeButton from '../billing/UpgradeButton'
@@ -26,7 +27,7 @@ export default function StudyTogether({ settings, onClose }) {
 
   const { t } = useI18n()
   const userId = useSelector((state) => state.auth.user?.id)
-  const premiumMember = useSelector((state) => state.auth.user?.is_premium === true)
+  const premiumMember = useSelector((state) => hasPremiumFeatureAccess(state.auth.user))
   const draftKey = modalDraftKey(userId, 'study-entry')
   const navigate = useNavigate()
   const [mode, setMode] = useModalDraft(draftKey, 'mode', null)
@@ -56,7 +57,7 @@ export default function StudyTogether({ settings, onClose }) {
       .then(({ data }) => { if (!request.signal.aborted) { setCapabilities(data); setConfigError('') } })
       .catch(() => { if (!request.signal.aborted) setConfigError('Could not load room allowances.') })
     return () => request.abort()
-  }, [configRetry])
+  }, [configRetry, premiumMember])
 
   useEffect(() => {
     if (mode !== 'public') return

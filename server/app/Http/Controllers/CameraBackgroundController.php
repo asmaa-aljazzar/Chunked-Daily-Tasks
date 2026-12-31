@@ -37,10 +37,10 @@ class CameraBackgroundController extends Controller
         DB::transaction(function () use ($request, $id, $path, $bytes) {
             DB::table('users')->where('id', $request->user()->id)->lockForUpdate()->firstOrFail();
             abort_if(DB::table('focus_camera_backgrounds')->where('user_id', $request->user()->id)->count() >= 20, 422, 'Remove a saved background before uploading another.');
-            abort_unless(Storage::disk('local')->put($path, $bytes), 503, 'Could not store the background.');
+            abort_unless(\App\Support\PrivateUploadStorage::disk()->put($path, $bytes), 503, 'Could not store the background.');
             try {
                 DB::table('focus_camera_backgrounds')->insert(['id' => $id, 'user_id' => $request->user()->id, 'path' => $path, 'mime_type' => 'image/png', 'bytes' => strlen($bytes), 'created_at' => now(), 'updated_at' => now()]);
-            } catch (\Throwable $exception) { Storage::disk('local')->delete($path); throw $exception; }
+            } catch (\Throwable $exception) { \App\Support\PrivateUploadStorage::disk()->delete($path); throw $exception; }
         });
         return response()->json(['id' => $id], 201)->header('Cache-Control', 'private, no-store');
     }
@@ -49,8 +49,8 @@ class CameraBackgroundController extends Controller
     {
         $this->authorizeUpload($request);
         $row = DB::table('focus_camera_backgrounds')->where('id', $id)->where('user_id', $request->user()->id)->first();
-        abort_unless($row && Storage::disk('local')->exists($row->path), 404);
-        return response(Storage::disk('local')->get($row->path))->header('Content-Type', 'image/png')
+        abort_unless($row && \App\Support\PrivateUploadStorage::disk()->exists($row->path), 404);
+        return response(\App\Support\PrivateUploadStorage::disk()->get($row->path))->header('Content-Type', 'image/png')
             ->header('Cache-Control', 'private, no-store')->header('X-Content-Type-Options', 'nosniff');
     }
 
@@ -58,7 +58,7 @@ class CameraBackgroundController extends Controller
     {
         $row = DB::table('focus_camera_backgrounds')->where('id', $id)->where('user_id', $request->user()->id)->first();
         abort_unless($row, 404);
-        Storage::disk('local')->delete($row->path);
+        \App\Support\PrivateUploadStorage::disk()->delete($row->path);
         DB::table('focus_camera_backgrounds')->where('id', $id)->delete();
         return response()->noContent();
     }

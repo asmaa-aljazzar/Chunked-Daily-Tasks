@@ -30,3 +30,29 @@ Stripe's [test card documentation](https://docs.stripe.com/testing) lists `4242 
 | Study Pro Monthly | USD 6.99/month | `price_1UrW5TEVHzQE91ZKxYxvNx4X` |
 | Study Pro Yearly | USD 69.99/year | `price_1UrW5UEVHzQE91ZK3pwyzk3Q` |
 | Premium Yearly | USD 39.05/year | `price_1UrW5QEVHzQE91ZKznKRGwVg` |
+
+## PayPal sandbox test payments
+
+PayPal Checkout supports Chunked's local sandbox-only USD purchases and test subscriptions. Real PayPal payments are not enabled.
+
+### What testers can enter
+
+1. Visit the [PayPal Developer sandbox accounts page](https://developer.paypal.com/dashboard/accounts). Sign in to your own developer account.
+2. Select or create a **Personal** sandbox test account (buyer). Use the account's generated email and password from **View/Edit Account**, not your real PayPal login. Its sandbox balance is simulated.
+3. In Chunked, choose a paid item or subscription and select **Continue to PayPal**. Verify the amount on the sandbox checkout page before approving the simulated payment.
+4. If PayPal offers a guest card option, use the official [PayPal test card generator](https://developer.paypal.com/credit-card-number-generator). PayPal also publishes test Visa number `4012000033330026` for sandbox card integrations; use a future expiry (e.g. `12/34`) and three-digit CVV (e.g. `123`). Guest card availability varies; use a Personal sandbox account for normal PayPal Checkout and subscriptions.
+
+### Stripe quick test card
+
+| Field | Test value |
+| --- | --- |
+| Number | 4242 4242 4242 4242 |
+| Expiry | 12/34 |
+| CVC | 123 |
+| Cardholder | Any test name |
+
+These are public, fictitious test values; do not use them in a live payment form. Never enter a real payment card during sandbox testing.
+
+### Developer setup
+
+For local development, only an explicitly enabled loopback sandbox configuration can test checkout without a public webhook. For a deployed beta, the backend needs a registered, signature-verified HTTPS webhook and matching sandbox subscription plan IDs. Follow [PayPal sandbox setup](docs/PAYPAL_SANDBOX.md). Each developer keeps their own sandbox API credentials, webhook secrets, and buyer passwords outside Git. For group testing, share dedicated sandbox buyer credentials privately, not in this public document.

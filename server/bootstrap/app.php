@@ -24,7 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'verified' => \App\Http\Middleware\EnsureEmailIsVerified::class,
             'adminOnly' => \App\Http\Middleware\AdminOnly::class,
-            'userOnly' => \App\Http\Middleware\UserOnly::class
+            'userOnly' => \App\Http\Middleware\UserOnly::class,
+            'betaAccess' => \App\Http\Middleware\BetaAccess::class
         ]);
 
         $middleware->redirectGuestsTo(

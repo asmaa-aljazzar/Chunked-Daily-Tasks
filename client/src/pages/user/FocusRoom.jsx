@@ -1,3 +1,4 @@
+import { hasPremiumFeatureAccess } from '../../features/billing/featureAccess'
 import { useI18n } from '../../features/locale/useI18n'
 
 import { useState } from 'react'
@@ -26,7 +27,7 @@ import './focusRoom.css'
 export default function FocusRoom({ invite }) {
 
   const user = useSelector((state) => state.auth.user)
-  return <FocusMedia key={user.id} userId={user.id} premium={Boolean(user.is_premium)} roomMode={Boolean(invite)}>
+  return <FocusMedia key={user.id} userId={user.id} premium={hasPremiumFeatureAccess(user)} roomMode={Boolean(invite)}>
     {(media) => invite ? <SharedFocusRoom key={invite} invite={invite} {...media} /> : <SoloFocusRoom {...media} />}
   </FocusMedia>
 }

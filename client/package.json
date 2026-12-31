@@ -14,7 +14,7 @@
     "@reduxjs/toolkit": "^2.16.0",
     "@rive-app/canvas": "^2.59.0",
     "@tailwindcss/vite": "^4.3.5",
-    "axios": "^1.21.1",
+    "axios": "^1.23.0",
     "canvas-confetti": "1.9.3",
     "lucide-react": "^1.96.0",
     "page-flip": "^2.0.7",

@@ -8,7 +8,7 @@ class FocusSoundController extends Controller
 {
     public function index(Request $request): array
     {
-        $premium = $request->user()->hasPremiumSubscription();
+        $premium = $request->user()->hasPremiumFeatureAccess();
         return ['sounds' => [
             ['id' => 'window-rain', 'label' => 'Soft window rain', 'type' => 'audio', 'premium' => false, 'path' => '/api/focus-sounds/window-rain'],
             ['id' => 'forest-wind', 'label' => 'Forest breeze', 'type' => 'audio', 'premium' => true,
@@ -24,7 +24,7 @@ class FocusSoundController extends Controller
 
     public function play(Request $request, string $sound)
     {
-        abort_if($sound === 'forest-wind' && !$request->user()->hasPremiumSubscription(), 403);
+        abort_if($sound === 'forest-wind' && !$request->user()->hasPremiumFeatureAccess(), 403);
         return response()->file(resource_path("focus-sounds/{$sound}.wav"), [
             'Content-Type' => 'audio/wav',
             'Cache-Control' => 'private, no-store',

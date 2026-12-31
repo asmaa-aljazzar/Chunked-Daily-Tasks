@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import PasswordInput, { PasswordRules } from "../../components/auth/PasswordInput";
 
 
-export default function Register({ submitAuth, isSubmitting, emailMascot }) {
+export default function Register({ submitAuth, isSubmitting, emailMascot, betaInvite }) {
   const {t:uiT} = useUiI18n()
 
   const [errors, setErrors] = useState({});
@@ -15,6 +15,7 @@ export default function Register({ submitAuth, isSubmitting, emailMascot }) {
     setErrors({});
 
     const formData = Object.fromEntries(new FormData(event.currentTarget));
+    if(formData.email)formData.email=formData.email.trim().toLowerCase();
 
     try {
       await submitAuth('/register', formData)
@@ -28,6 +29,7 @@ export default function Register({ submitAuth, isSubmitting, emailMascot }) {
   return (
     <section className="chunked-auth__fields">
       <h2>{uiT("Create account")}</h2>
+      {betaInvite&&<p className="mt-2 text-xs">{uiT("You are invited to the private beta. Use your approved email for the first signup.")}</p>}
 
       <form noValidate onSubmit={handleSubmit} className="mt-5 space-y-3">
         <label className="block">{uiT("Name")}<input className={inputClass} name="name" autoComplete="name" required />
@@ -63,6 +65,7 @@ export default function Register({ submitAuth, isSubmitting, emailMascot }) {
           />
           <PasswordRules id={rulesId} />
         </div>
+        {errors.invite_token?.[0]&&<p role="alert" className="text-sm text-red-600">{uiT(errors.invite_token[0])}</p>}
         {errors.form && <p role="alert" className="text-sm text-red-600">{uiT(errors.form)}</p>}
         <button type="submit" className="chunked-auth__submit disabled:opacity-60" disabled={isSubmitting} aria-busy={isSubmitting}>
           {isSubmitting ? uiT("Creating account…") : uiT("Create account")}

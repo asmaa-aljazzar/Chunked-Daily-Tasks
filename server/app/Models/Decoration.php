@@ -36,7 +36,7 @@ class Decoration extends Model
     {
         $tier=$this->user_id!==null?'premium':($this->access_tier??'free');
         $owned=$this->user_id===null && in_array('decoration:'.$this->id,$ownedKeys??self::ownedKeys($user),true);
-        $premium=$premium??($user->role==='admin'||$user->hasPremiumSubscription());
+        $premium=$premium??($user->role==='admin'||$user->hasPremiumFeatureAccess());
         $unlocked=$this->user_id!==null?((int)$this->user_id===(int)$user->id && self::canCustomize($user)):($owned||$tier==='free'||($tier==='premium'&&$premium));
         $price=$tier==='individual'?(int)$this->price_minor:null;
         return ['access_tier'=>$tier,'owned'=>$owned,'unlocked'=>$unlocked,'price_minor'=>$price,'currency'=>$price?'USD':null,'jod_reference_minor'=>$price?(int)round($price*7.09):null];

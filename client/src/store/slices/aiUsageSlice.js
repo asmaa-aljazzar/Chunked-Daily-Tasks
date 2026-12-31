@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import api from '../../api'
-import { clearSessionUser, setSessionUser } from './authSlice.js'
+import { clearSessionUser, setSessionUser, updateBetaTestAccess } from './authSlice.js'
 
 export const fetchAiUsage = createAsyncThunk('aiUsage/fetch', async (_, { rejectWithValue }) => {
   try {
@@ -31,6 +31,7 @@ const aiUsageSlice = createSlice({
     builder
       .addCase(clearSessionUser, () => initialState)
       .addCase(setSessionUser, () => initialState)
+      .addCase(updateBetaTestAccess, (state) => { state.requestId = null; state.status = 'idle' })
       .addCase(fetchAiUsage.pending, (state, action) => { state.status = 'loading'; state.requestId = action.meta.requestId })
       .addCase(fetchAiUsage.fulfilled, (state, action) => {
         if (state.requestId !== action.meta.requestId) return

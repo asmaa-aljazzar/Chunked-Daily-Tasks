@@ -126,6 +126,18 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->activePaidSubscriptions()->exists();
     }
 
+    // Feature access only. Purchase and subscription checks must continue
+    // using hasPremiumSubscription() and activePaidPlanIds().
+    public function hasPremiumFeatureAccess(): bool
+    {
+        return $this->hasBetaTestAccess() || $this->hasPremiumSubscription();
+    }
+
+    public function hasBetaTestAccess(): bool
+    {
+        return \App\Support\AppearanceTesting::enabled($this);
+    }
+
     public function activePaidPlanIds(): array
     {
         return $this->activePaidSubscriptions()->pluck('plan_id')->all();

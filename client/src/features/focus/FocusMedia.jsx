@@ -1,4 +1,4 @@
-import { modalDraftKey, useModalDraft } from '../../hooks/useModalDraft'
+import { matchingMusicRequest, musicSourceKey } from './musicPlayback'
 import { useUpgrade } from '../billing/UpgradeContext'
 import { useI18n } from '../locale/useI18n'
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -137,7 +137,11 @@ export default function FocusMedia({ userId, premium, children }) {
   const surfaceVisible = useContext(SurfaceVisibilityContext)
   const [selection, setSelection] = useState(defaults)
   const selectionRef = useRef(defaults)
-  const [open, setOpen] = useModalDraft(modalDraftKey(userId, 'focus-media'), 'panel', null)
+  // Only an explicit click opens the media picker; text drafts remain separate.
+  const [open, setOpen] = useState(null)
+  const [playRequest,setPlayRequest] = useState(null)
+  const playSequence=useRef(0)
+  useEffect(()=>{if(!surfaceVisible){setOpen(null);setPlayRequest(null)}},[surfaceVisible])
   const [catalog, refreshCatalog, checkCatalogFreshness] = useFocusSoundCatalog(userId,premium)
   useEffect(() => { if (open) checkCatalogFreshness() }, [open,checkCatalogFreshness])
   const [storageError, setStorageError] = useState(false)
@@ -198,7 +202,7 @@ export default function FocusMedia({ userId, premium, children }) {
   if (visible.sound.source === 'site' && visible.sound.type !== 'silent') {
     const savedId = visible.sound.id ?? visible.sound.url?.match(/\/(window-rain|forest-wind)\.wav$/)?.[1]
     const track = catalog.tracks.find(({ id }) => id === savedId)
-    visible.sound = track?.url && (!track.premium || premium) ? { ...track, autoplay: visible.sound.autoplay } : defaults.sound
+    visible.sound = track?.url && (!track.premium || premium) ? track : defaults.sound
   }
 
   async function choose(kind, media) {
@@ -207,6 +211,12 @@ export default function FocusMedia({ userId, premium, children }) {
       const items = premium ? [...(watchState?.items || []), media] : [media]
       await saveWatch({ items, index: Math.max(0, items.length - 1), playing: true, position: 0 })
       return
+    }
+    if (kind === 'sound') {
+      const source=musicSourceKey(media)
+      setPlayRequest(media.autoplay&&source?{source,id:++playSequence.current}:null)
+      const {autoplay,...preference}=media
+      media=preference
     }
     if (kind === 'sound' && media.type === 'silent') {
       layerPlayers.current.forEach((player) => player.pause()); setPlayingLayers([]); saveSelection({ sound: media, playingLayers: [] }); return
@@ -268,7 +278,7 @@ export default function FocusMedia({ userId, premium, children }) {
       backdropActive: ['image', 'video'].includes(visible.background.type),
     })}
     <div hidden={!surfaceVisible || !soundPosition} className="fixed z-[85] max-w-[calc(100vw-2rem)]" style={soundPosition || undefined}>
-      <MusicPlayer key={visible.sound.url ?? `${visible.sound.label}:${visible.sound.file?.lastModified || ''}`} media={visible.sound} tracks={catalog.tracks}
+      <MusicPlayer key={visible.sound.url ?? `${visible.sound.label}:${visible.sound.file?.lastModified || ''}`} media={visible.sound} tracks={catalog.tracks} surfaceVisible={surfaceVisible} playRequest={matchingMusicRequest(playRequest,visible.sound)} onConsumePlayRequest={id=>setPlayRequest(current=>current?.id===id?null:current)}
         playingLayers={activeLayers} layersPlaying={layersPlaying} onToggleLayer={toggleLayer} onSelect={(track) => choose('sound', track)} onPicker={() => setOpen('sound')}
         onLayerVolume={(volume) => layerPlayers.current.forEach((player) => { player.volume = volume })} onToggleLayersPlayback={toggleLayersPlayback} onMuteLayers={(muted) => layerPlayers.current.forEach((player) => { player.muted = muted })} />
     </div>

@@ -22,7 +22,7 @@ class ReflectionController extends Controller
             'latest_today' => ReflectionPage::whereBelongsToUser($user)
                 ->where('written_on', ActivityDays::today($user)->toDateString())->latest('id')->value('id'),
             'mode' => $user->settings()->value('reflection_ai_mode') ?? 'ask',
-            'automatic_energy' => $user->hasPremiumSubscription(),
+            'automatic_energy' => $user->hasPremiumFeatureAccess(),
             'days' => ReflectionPage::whereBelongsToUser($user)
                 ->selectRaw('written_on, count(*) as page_count')->groupBy('written_on')
                 ->orderByDesc('written_on')->simplePaginate(8),
@@ -202,7 +202,7 @@ class ReflectionController extends Controller
     public function energy(Request $request, GeminiSuggestionClient $gemini, AiUsageService $usage)
     {
         $user = $request->user();
-        abort_if($request->boolean('automatic') && !$user->hasPremiumSubscription(), 403);
+        abort_if($request->boolean('automatic') && !$user->hasPremiumFeatureAccess(), 403);
         $pages = ReflectionPage::readableContext($user, ActivityDays::today($user)->toDateString());
         abort_if($pages === [], 422, 'Allow AI on a written page from today and save it first.');
         $key = config('services.gemini.key');

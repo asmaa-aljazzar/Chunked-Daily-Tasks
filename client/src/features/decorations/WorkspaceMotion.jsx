@@ -7,7 +7,7 @@ export default function WorkspaceMotion({ decoration, motion, fallingStyle }) {
   useLayoutEffect(()=>{
     const parent=ref.current?.parentElement
     if(!parent||!viewport.current)return
-    const resize=()=>{ if(viewport.current)viewport.current.style.height=parent.clientHeight+'px' }
+    const resize=()=>{ if(viewport.current){const height=Math.min(parent.clientHeight,window.innerHeight)+'px';if(viewport.current.style.height!==height)viewport.current.style.height=height} }
     const observer=new ResizeObserver(resize)
     observer.observe(parent);resize()
     return()=>observer.disconnect()

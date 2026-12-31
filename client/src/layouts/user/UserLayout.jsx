@@ -25,6 +25,7 @@ import WorkspaceEdges from '../../features/decorations/WorkspaceEdges'
 import { DecorationProvider, DecorationFrame, ProfileCard, useDecoration } from '../../features/decorations/DecorationProvider'
 import { LocationPreferencesProvider } from '../../features/day/components/LocationPreferences'
 import useSoundEffects from '../../hooks/useSoundEffects'
+import { scheduleIdleWork } from '../../hooks/scheduleIdleWork'
 import useActivityStreak from '../../hooks/useActivityStreak'
 import usePageScrollbar from '../../hooks/usePageScrollbar'
 import CompletionConfetti from '../../components/user/CompletionConfetti'
@@ -36,6 +37,7 @@ import { FocusDestinationContext } from '../../features/focus/FocusSessionContex
 import { resolveThemePalette,workspaceThemeVariables } from '../../components/user/themePalettes'
 import UpgradeProvider from '../../features/billing/UpgradeProvider'
 import { isPremiumMember } from '../../features/billing/premiumPresentation'
+import { hasPremiumFeatureAccess } from '../../features/billing/featureAccess'
 import SiteFooter from '../../components/user/SiteFooter'
 import { useI18n } from '../../features/locale/useI18n'
 import { rememberBootTheme } from '../../features/theme/themeBoot'
@@ -93,9 +95,10 @@ function UserWorkspace({ status, user }) {
   const right = navPosition === 'right'
   const colors = useMemo(() => resolveThemePalette(activeTheme, themeMode), [activeTheme, themeMode])
   const premium = isPremiumMember(user)
+  const premiumFeatures = hasPremiumFeatureAccess(user)
   useEffect(() => {
-    if(user?.id && user.email_verified_at) prefetchFocusSoundCatalog(user.id,Boolean(user.is_premium))
-  },[user?.id,user?.email_verified_at,user?.is_premium])
+    if(user?.id && user.email_verified_at) return scheduleIdleWork(()=>prefetchFocusSoundCatalog(user.id,premiumFeatures))
+  },[user?.id,user?.email_verified_at,premiumFeatures])
   // The shell itself owns the current palette, not whichever page loaded last.
   // Root values are also mirrored for portals such as birthday/purchase dialogs.
   const paletteVariables = useMemo(() => workspaceThemeVariables(colors,themeMode),[colors,themeMode])
@@ -266,7 +269,7 @@ function UserWorkspace({ status, user }) {
     </span>}
     menuClassName="w-72 max-w-[calc(100vw-2rem)]" summary={<div className="grid gap-2">
       <ProfileCard user={user} decoration={activeDecoration} motion={decorationMotion} compact />
-      {testing?.enabled&&<span className="text-xs font-semibold text-[var(--primary)]">{uiT("Appearance testing · changes not saved")}</span>}
+      {testing?.betaEnabled&&<span className="text-xs font-semibold text-[var(--primary)]">{uiT("Beta testing: temporary Premium access. Appearance previews are not saved.")}</span>}
       {testing?.error&&<span role="alert" className="text-xs text-[var(--theme-danger)]">{testing.error}</span>}
       <div className="flex flex-wrap items-center justify-between gap-2"><AiUsageIndicator compact showIcon /></div>
         <button type="button" role="menuitemcheckbox" aria-checked={language === 'ar'} aria-label={t('Switch language')} aria-disabled={languageSaving || undefined}
@@ -283,7 +286,7 @@ function UserWorkspace({ status, user }) {
       ...(!autoMode?[{ id: 'theme', label: themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
         icon: themeMode === 'dark' ? 'sun' : 'moon',
         onSelect: () => changeThemeMode(themeMode === 'dark' ? 'light' : 'dark') }]:[]),
-      ...(testing?.available?[{id:'appearance-testing',label:testing.enabled?'Disable appearance testing':'Enable appearance testing',icon:'flask',checked:testing.enabled,disabled:testing.busy,onSelect:testing.toggle}]:[]),
+      ...(testing?.available?[{id:'appearance-testing',label:testing.betaEnabled?'Disable beta testing':'Enable beta testing',icon:'flask',checked:testing.betaEnabled,disabled:testing.busy,onSelect:testing.toggle}]:[]),
     ]}
     items={[
       { label: t('My profile'), icon: 'image', disabled: sessionReviewMode, onSelect: () => { setEdgeOpen(false); setMobileOpen(false); navigate('/profile') } },
