@@ -35,7 +35,7 @@ export function DecorationProvider({ user, children }) {
       if (!controller.signal.aborted && epoch===generation.current && !pending.current && store.getState().auth.user?.id===user.id) { setState(data); setError('') }
     }).catch(() => { if (!controller.signal.aborted && epoch===generation.current && !pending.current) setError('Could not load decorations.') })
     return () => controller.abort()
-  }, [user?.id, user?.email_verified_at, user?.is_premium, user?.timezone, profile?.mode, profile?.birthday, theme?.activeTheme?.id, reload, store])
+  }, [user?.id, user?.email_verified_at, user?.is_premium, user?.beta_test_access, user?.timezone, profile?.mode, profile?.birthday, theme?.activeTheme?.id, reload, store])
 
   useEffect(() => {
     if (!user?.email_verified_at) return
@@ -72,9 +72,9 @@ export function DecorationProvider({ user, children }) {
   const testingEnabled=testing?.enabled, testingDecoration=testing?.decoration, testingCatalog=testing?.catalog, userId=user?.id
   const effective=useMemo(()=>{
     if(!testingEnabled||!state)return state
-    const o=testingDecoration??{},catalog=testingCatalog.decorations??[]
+    const o=testingDecoration??{},catalog=[...(testingCatalog.decorations??[]),...(o.custom_items??[])]
     const mode=o.mode??state.mode, selected=Object.hasOwn(o,'selected_id')?o.selected_id:state.selected_id
-    return {...state,...o,mode,selected_id:selected,active:!Object.hasOwn(o,'mode')&&!Object.hasOwn(o,'selected_id')?state.active:mode==='off'?null:mode==='manual'?(catalog.find(x=>String(x.id)===String(selected))??null):state.active,presets:catalog.filter(x=>!x.user_id),custom:catalog.filter(x=>x.user_id===userId),sprout_catalog:testingCatalog.sprout_catalog,sprout_style:{...state.sprout_style,...o.sprout_style},birthday_mode:Object.hasOwn(o,'selected_id')||Object.hasOwn(o,'mode')?false:state.birthday_mode,animated_frame_allowed:true,card_transparency_allowed:true,event_invitation:null,event_invitations:[],appearance_testing:true,cosmetic_checkout_ready:false,sprout_checkout_ready:false}
+    return {...state,...o,mode,selected_id:selected,active:!Object.hasOwn(o,'mode')&&!Object.hasOwn(o,'selected_id')?state.active:mode==='off'?null:mode==='manual'?(catalog.find(x=>String(x.id)===String(selected))??null):state.active,presets:catalog.filter(x=>!x.user_id),custom:catalog.filter(x=>x.user_id===userId),sprout_catalog:testingCatalog.sprout_catalog,sprout_style:{...state.sprout_style,...o.sprout_style},premium:true,birthday_mode:Object.hasOwn(o,'selected_id')||Object.hasOwn(o,'mode')?false:state.birthday_mode,animated_frame_allowed:true,card_transparency_allowed:true,event_invitation:null,event_invitations:[],appearance_testing:true,cosmetic_checkout_ready:false,sprout_checkout_ready:false}
   },[state,testingEnabled,testingDecoration,testingCatalog,userId])
   const bundleEnabled=effective?.special_decoration_enabled!==false
   const bundle=effective&&bundleEnabled&&!effective.event_decoration_active?theme?.bundledDecoration:null
@@ -84,9 +84,9 @@ export function DecorationProvider({ user, children }) {
   return <DecorationContext.Provider value={{ state:decoratedState, active, motion, busy, error, bundleActive:Boolean(bundle), bundleAvailable:Boolean(theme?.bundledDecoration),
     refresh: () => setReload((value) => value + 1),
     setPreference: (value) => testing?.enabled?testing.setDecoration(value):request('patch', '/api/decorations/preference', value),
-    create: (value) => testing?.enabled?Promise.resolve(null):request('post', '/api/decorations', value),
-    update: (id, value) => testing?.enabled?Promise.resolve(null):request('put', `/api/decorations/${id}`, value),
-    remove: (id) => testing?.enabled?Promise.resolve(null):request('delete', `/api/decorations/${id}`),
+    create: (value) => testing?.enabled?testing.changeCustom('create',null,value):request('post', '/api/decorations', value),
+    update: (id, value) => testing?.enabled?testing.changeCustom('update',id,value):request('put', `/api/decorations/${id}`, value),
+    remove: (id) => testing?.enabled?testing.changeCustom('remove',id):request('delete', `/api/decorations/${id}`),
   }}><SproutStyleContext.Provider value={{style:effective?.sprout_style??user?.sprout_style,motif:effective?.appearance_testing?active?.motif:effective?.pet_motif,birthdayActive:effective?.appearance_testing?effective?.birthday_mode:effective?.pet_birthday}}>{children}</SproutStyleContext.Provider></DecorationContext.Provider>
 }
 

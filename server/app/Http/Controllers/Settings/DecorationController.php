@@ -32,7 +32,7 @@ class DecorationController extends Controller
         $user = $request->user();
         $settings = $user->settings()->firstOrCreate([]);
         $premium = Decoration::canCustomize($user);
-        $canCustomizeCards=$user->hasPremiumSubscription() || $user->role==="admin";
+        $canCustomizeCards=$user->hasPremiumFeatureAccess() || $user->role==="admin";
         $canAnimate = Decoration::canAnimateFrame($user);
         $sproutCatalog=\App\Support\SproutStyle::catalog($user);
         $presets = Decoration::query()->whereNull('user_id')->where('is_active', true)->orderBy('name')->get();
@@ -41,7 +41,7 @@ class DecorationController extends Controller
         $today = \App\Support\ActivityDays::today($user);
         $birthdayMode = Decoration::birthdayToday($settings, $today);
         $ownedKeys=Decoration::ownedKeys($user);
-        $premiumCollections=$user->role==='admin'||$user->hasPremiumSubscription();
+        $premiumCollections=$user->role==='admin'||$user->hasPremiumFeatureAccess();
         $accessible=$presets->filter(fn($item)=>$item->cosmeticAccess($user,$ownedKeys,$premiumCollections)['unlocked']);
         $presets->each(function ($item) use ($today,$birthdayMode,$user,$ownedKeys,$premiumCollections) {
             foreach($item->cosmeticAccess($user,$ownedKeys,$premiumCollections) as $key=>$value)$item->setAttribute($key,$value);
@@ -162,7 +162,7 @@ class DecorationController extends Controller
         if (array_key_exists('workspace_edges', $data)) $settings->decoration_edges = $data['workspace_edges'];
         if (array_key_exists('cover_backdrop', $data)) $settings->decoration_cover_backdrop = $data['cover_backdrop'];
         if(isset($data['card_opacity'])) {
-            abort_if($data['card_opacity']<100 && !$user->hasPremiumSubscription() && $user->role!=='admin',403,'Card transparency requires Premium.');
+            abort_if($data['card_opacity']<100 && !$user->hasPremiumFeatureAccess() && $user->role!=='admin',403,'Card transparency requires Premium.');
             $settings->workspace_card_opacity=$data['card_opacity'];
         }
         if (array_key_exists('profile_enabled', $data)) $settings->decoration_profile_enabled = $data['profile_enabled'];

@@ -74,6 +74,7 @@ export default function useEmbeddedPlayer(media, hostRef, enabled, scene = false
       if (type === 'youtube') {
         const src = new URL(url)
         src.searchParams.set('enablejsapi', '1')
+        src.searchParams.set('autoplay','0') // Playback is commanded only after player readiness.
         src.searchParams.set('origin', window.location.origin)
         if (scene) {
           src.searchParams.set('playsinline', '1')

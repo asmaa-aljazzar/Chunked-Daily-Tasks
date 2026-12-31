@@ -9,11 +9,14 @@ import { useThemeBoot } from './features/theme/themeBoot'
 
 import SproutStory, { VerificationLinks } from './components/user/SproutStory'
 import './App.css'
+import { workspaceRoutes } from './config/workspaceRoutes'
 
 const AdminLayout = lazy(() => import('./layouts/admin/AdminLayout'))
 const Overview = lazy(() => import('./pages/admin/Overview'))
 const Users = lazy(() => import('./pages/admin/Users'))
 const LandingPage = lazy(() => import('./pages/public/LandingPage'))
+const BetaAccess = lazy(() => import('./pages/public/BetaAccess'))
+const BetaRequests = lazy(() => import('./pages/admin/BetaRequests'))
 const PasswordRecovery = lazy(() => import('./pages/auth/PasswordRecovery'))
 const AdminRooms = lazy(() => import('./pages/admin/Rooms'))
 const AdminSystem = lazy(() => import('./pages/admin/System'))
@@ -24,19 +27,19 @@ const Plans = lazy(() => import('./pages/admin/Plans'))
 const Themes = lazy(() => import('./pages/admin/Themes'))
 const Decorations = lazy(() => import('./pages/admin/Decorations'))
 const UserLayout = lazy(() => import('./layouts/user/UserLayout'))
-const Dashboard = lazy(() => import('./pages/user/Dashboard'))
-const Insights = lazy(() => import('./pages/user/Insights'))
-const Day = lazy(() => import('./pages/user/Day'))
+const Dashboard = lazy(workspaceRoutes['/overview'])
+const Insights = lazy(workspaceRoutes['/insights'])
+const Day = lazy(workspaceRoutes['/day'])
 const RhythmsPage = lazy(() => import('./features/day/RhythmsPage'))
 const OverdueTasks = lazy(() => import('./features/day/OverdueTasks'))
-const Settings = lazy(() => import('./pages/user/Settings'))
-const Profile = lazy(() => import('./pages/user/Profile'))
-const PetSettings = lazy(() => import('./pages/user/PetSettings'))
-const Goals = lazy(() => import('./pages/user/Goals'))
+const Settings = lazy(workspaceRoutes['/settings'])
+const Profile = lazy(workspaceRoutes['/profile'])
+const PetSettings = lazy(workspaceRoutes['/pet-settings'])
+const Goals = lazy(workspaceRoutes['/goals'])
 const GoalsIndex = lazy(() => import('./pages/user/GoalsIndex'))
 const GoalHistory = lazy(() => import('./features/goals/GoalHistory'))
-const Habits = lazy(() => import('./pages/user/Habits'))
-const Reflections = lazy(() => import('./pages/user/Reflections'))
+const Habits = lazy(workspaceRoutes['/habits'])
+const Reflections = lazy(workspaceRoutes['/reflections'])
 const PrivacyPolicy = lazy(() => import('./pages/public/PrivacyPolicy'))
 const TermsOfUse = lazy(() => import('./pages/public/TermsOfUse'))
 export default function App() {
@@ -54,6 +57,7 @@ export default function App() {
     <Suspense fallback={<SessionStatus />}>
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/beta-access" element={<BetaAccess />} />
       <Route path="/forgot-password" element={<PasswordRecovery />} />
       <Route path="/password-reset/:token" element={<PasswordRecovery reset />} />
       <Route path="/reset-password/:token" element={<PasswordRecovery reset />} />
@@ -111,6 +115,7 @@ export default function App() {
       >
         <Route index element={<Overview />} />
         <Route path="users" element={<Users />} />
+        <Route path="beta-requests" element={<BetaRequests />} />
         <Route path="rooms" element={<AdminRooms />} />
         <Route path="system" element={<AdminSystem />} />
         <Route path="plans" element={<Plans />} />

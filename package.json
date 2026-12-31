@@ -19,6 +19,7 @@
     "stripe:webhook": "powershell.exe -NoProfile -File scripts/stripe-webhook.ps1",
     "test": "npm run test:client && npm run test:server",
     "test:client": "node --test scripts/chunked.test.mjs \"client/src/**/*.test.js\"",
-    "test:server": "node scripts/chunked.mjs test-server"
+    "test:server": "node scripts/chunked.mjs test-server",
+    "build:deploy": "npm --prefix client run build -- --base=/chunked-ui/ --outDir=../server/public/chunked-ui --emptyOutDir"
   }
 }

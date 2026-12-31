@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { scheduleIdleWork } from './scheduleIdleWork'
 
 const files = import.meta.glob('../assets/sounds/*.{mp3,ogg,wav}', { eager: true, query: '?url', import: 'default' })
 const storageKey = 'chunked:sounds-muted'
@@ -89,29 +90,33 @@ export default function useSoundEffects() {
 
   useEffect(() => {
     const clips = new Map()
-    for (const cue of Object.keys(completionCues)) {
-      const source = cueSource(cue)
-      if (!source) continue
-      const audio = new Audio(source)
-      audio.preload = 'auto'
-      audio.load()
-      clips.set(cue, audio)
-    }
     prepared.current = clips
     const controller = new AbortController()
     const buffers = decodedChecks.current
-    if (typeof window.OfflineAudioContext === 'function') {
-      const decoder = new OfflineAudioContext(1, 1, 44100)
+    // Prepare the frequently used, small click cues only after the page
+    // becomes interactive. Other sounds load on first use.
+    const cancelWarmup = scheduleIdleWork(() => {
+      if (mutedRef.current || controller.signal.aborted) return
+      const canDecode = typeof window.OfflineAudioContext === 'function'
+      const decoder = canDecode ? new OfflineAudioContext(1, 1, 44100) : null
       for (const cue of immediateCheckCues) {
-        fetch(cueSource(cue), { signal: controller.signal })
-          .then((response) => response.arrayBuffer())
-          .then((data) => decoder.decodeAudioData(data))
-          .then((buffer) => { if (!controller.signal.aborted) buffers.set(cue, buffer) })
+        const url = cueSource(cue)
+        if (!url) continue
+        if (!clips.has(cue)) {
+          const audio = new Audio()
+          audio.preload = decoder ? 'none' : 'auto'
+          audio.src = url
+          clips.set(cue, audio)
+        }
+        if (decoder) fetch(url, { signal: controller.signal })
+          .then(response => response.arrayBuffer())
+          .then(data => decoder.decodeAudioData(data))
+          .then(buffer => { if (!controller.signal.aborted) buffers.set(cue, buffer) })
           .catch(() => {})
       }
-    }
+    })
     return () => {
-      controller.abort()
+      cancelWarmup();controller.abort()
       stopSounds()
       clips.clear()
       buffers.clear()
@@ -207,7 +212,8 @@ export default function useSoundEffects() {
       if (category && !soundPreferencesRef.current[category]) continue
       const source = cueSource(cue)
       if (!source) continue
-      const audio = prepared.current.get(cue) ?? new Audio(source)
+      let audio = prepared.current.get(cue)
+      if (!audio) { audio = new Audio(source); prepared.current.set(cue,audio) }
       const level = completionCues[cue] ?? 0.5
       const buffer = checkContext && decodedChecks.current.get(cue)
       if (buffer) {

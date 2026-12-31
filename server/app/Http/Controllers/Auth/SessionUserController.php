@@ -23,7 +23,7 @@ class SessionUserController extends Controller
         abort_unless($extension, 422, 'Choose a JPEG, PNG or WebP image.');
         $userId = $request->user()->id;
         $path = "avatars/{$userId}/".Str::uuid().'.'.$extension;
-        $disk=Storage::disk('local');
+        $disk=\App\Support\PrivateUploadStorage::disk();
         abort_unless($disk->putFileAs("avatars/{$userId}", $file, basename($path)), 500, 'Could not save your image.');
         try {
             [$old, $user] = DB::transaction(function () use ($userId, $path) {
@@ -46,7 +46,7 @@ class SessionUserController extends Controller
             $user->forceFill(['avatar_path'=>null])->save();
             return $old;
         });
-        if ($this->ownedPath($userId, $old)) Storage::disk('local')->delete($old);
+        if ($this->ownedPath($userId, $old)) \App\Support\PrivateUploadStorage::disk()->delete($old);
         return response()->json(['avatar_url'=>null])->header('Cache-Control','private, no-store');
     }
 
@@ -65,10 +65,10 @@ class SessionUserController extends Controller
                 ->whereHas('memberships',fn($q)=>$active($q,$user->id))->exists(),404);
         }
         $path=$user->avatar_path;
-        $disk=Storage::disk('local');
+        $disk=\App\Support\PrivateUploadStorage::disk();
         abort_unless($this->ownedPath($user->id, $path) && $disk->exists($path), 404);
         $mime=match(pathinfo($path,PATHINFO_EXTENSION)) {'jpg'=>'image/jpeg','png'=>'image/png','webp'=>'image/webp'};
-        return response()->file($disk->path($path), ['Content-Type'=>$mime,'Content-Disposition'=>'inline','Cache-Control'=>'private, no-store','X-Content-Type-Options'=>'nosniff']);
+        return \App\Support\PrivateUploadStorage::response($path, ['Content-Type'=>$mime,'Content-Disposition'=>'inline','Cache-Control'=>'private, no-store','X-Content-Type-Options'=>'nosniff']);
     }
     
     public function updateProfile(Request $request): JsonResponse
@@ -83,7 +83,7 @@ class SessionUserController extends Controller
     {
         $user = $request->user();
         $isPremium = $user->hasPremiumSubscription();
-        $payload = [...$user->toArray(), 'is_premium' => $isPremium];
+        $payload = [...$user->toArray(), 'is_premium' => $isPremium, 'beta_test_access' => $user->hasBetaTestAccess()];
 
         if ($user->role === 'user' && $user->hasVerifiedEmail()) {
             $settings = $user->settings()->first();

@@ -9,12 +9,12 @@ import Wordmark from '../../components/user/Wordmark'
 import SproutMascot from '../../components/user/SproutMascot'
 import './AuthLayout.css'
 
-export default function AuthLayout({ login, register, focusInvite }) {
+export default function AuthLayout({ login, register, focusInvite, beta=false }) {
   const { mode, toggle } = usePublicTheme()
   const {t,direction,language}=useI18n()
   const { pathname } = useLocation()
   const isLogin = pathname === '/login'
-  const nextPath = isLogin ? '/register' : '/login'
+  const nextPath = isLogin ? (beta ? '/beta-access' : '/register') : '/login'
   const [focusedField, setFocusedField] = useState(null)
   const field = focusedField?.path === pathname ? focusedField.kind : null
   const emailMascot = <SproutMascot className="chunked-auth__sprout" mood={field === 'password' ? 'sleep' : 'idle'} gaze={field === 'text' ? -1 : 0} />
@@ -43,12 +43,12 @@ export default function AuthLayout({ login, register, focusInvite }) {
             <h1>{t("One chunk at a time.")}</h1>
             <p>{t(isLogin ? 'New to Chunked?' : 'Already have an account?')}</p>
             <Link to={nextPath} state={{ focusInvite }}>
-              {t(isLogin ? 'Sign up' : 'Sign in')}
+              {t(isLogin ? (beta?'Request beta access':'Sign up') : 'Sign in')}
             </Link>
           </div>
         </aside>
       </div>
-      <SiteFooter publicPage />
+      <SiteFooter publicPage betaInviteOnly={beta} />
     </main>
   )
 }

@@ -1,0 +1,17 @@
+.payment-method-actions{display:grid;gap:.55rem;width:100%;min-width:0}
+.payment-method-button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.65rem;width:100%;min-width:0;padding:.55rem .65rem;min-height:3rem;border:1px solid var(--theme-control-border);border-radius:.75rem;background:var(--theme-surface);color:var(--theme-text);text-align:start;font-size:.82rem;font-weight:650;transition:border-color .18s,background-color .18s,box-shadow .18s;cursor:pointer}
+.payment-method-button:not(:disabled):hover{border-color:var(--primary);background:var(--theme-tint);box-shadow:0 0 0 1px var(--primary)}
+.payment-method-button:focus-visible,.payment-method-cancel:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.payment-method-button:disabled{opacity:.55;cursor:not-allowed}
+.payment-method-brand{display:grid;place-items:center;width:3.8rem;min-height:1.85rem;border-radius:.36rem;background:#fff;line-height:1;white-space:nowrap}
+.payment-brand-stripe{color:#635bff;font-size:1.12rem;font-weight:850;letter-spacing:-.065em}
+.payment-brand-paypal{color:#003087;font-size:.94rem;font-style:italic;font-weight:800;letter-spacing:-.065em}
+.payment-brand-paypal span+span{color:#0070ba}
+.payment-method-label{min-width:0;line-height:1.25;overflow-wrap:normal}
+.payment-method-price{white-space:nowrap;font-size:.8rem;font-variant-numeric:tabular-nums;color:var(--theme-text)}
+.payment-method-note{margin:0!important;font-size:.72rem;line-height:1.4;color:color-mix(in srgb,var(--theme-text) 68%,transparent)}
+.payment-method-footer{display:flex;justify-content:flex-end;border-top:1px solid var(--theme-control-border);margin-top:.2rem;padding-top:.65rem}
+.payment-method-cancel{border:1px solid var(--theme-control-border);border-radius:.65rem;padding:.48rem .85rem;background:transparent;color:var(--theme-text);font-size:.8rem;font-weight:600}
+.payment-method-cancel:hover:not(:disabled){background:var(--theme-tint)}
+.payment-method-cancel:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:380px){.payment-method-button{gap:.4rem;padding:.45rem}.payment-method-brand{width:3.4rem}.payment-method-label,.payment-method-price{font-size:.73rem}}

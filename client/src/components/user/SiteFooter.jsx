@@ -11,7 +11,7 @@ import { isPlainLinkClick, scrollPageToTop } from './pageScroll'
 
 const linkClass = 'w-fit rounded-sm text-xs leading-6 text-muted no-underline transition-colors hover:text-[var(--primary)] focus-visible:text-[var(--primary)]'
 
-export default function SiteFooter({ publicPage = false, sidebarSide = null, bottomNav = false }) {
+export default function SiteFooter({ publicPage = false, sidebarSide = null, bottomNav = false, betaInviteOnly=false }) {
   const { t } = useI18n()
   const id = useId()
   const footerRef = useRef(null)
@@ -19,7 +19,7 @@ export default function SiteFooter({ publicPage = false, sidebarSide = null, bot
   const [year] = useState(() => new Date().getFullYear())
   const groups = [
     { title: publicPage ? 'Get started' : 'Explore Chunked', links: publicPage
-      ? [{ to: '/', label: 'Home' }, { to: '/login', label: 'Sign in' }, { to: '/register', label: 'Create account' }]
+      ? [{ to: '/', label: 'Home' }, { to: '/login', label: 'Sign in' }, { to: betaInviteOnly?'/beta-access':'/register', label: betaInviteOnly?'Request beta access':'Create account' }]
       : userNavigation.map(({ label, href }) => ({ label, to: href === '/focus-room' ? focusPath : href })) },
     { title: 'Help and contact', links: [
       ...(!publicPage ? [{ to: '/settings', label: 'Settings' }] : []),

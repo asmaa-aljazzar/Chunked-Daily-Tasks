@@ -1,3 +1,5 @@
+import { savedMediaSelection } from './musicPlayback.js'
+
 const supportedImages = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif']
 const supportedVideos = ['video/mp4', 'video/webm', 'video/ogg']
 const supportedAudio = ['audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/webm', 'audio/aac', 'audio/flac', 'audio/x-m4a']
@@ -88,9 +90,9 @@ async function withMediaStore(mode, operation) {
 }
 
 export function readMedia(userId) {
-  return withMediaStore('readonly', (store) => store.get(String(userId)))
+  return withMediaStore('readonly', (store) => store.get(String(userId))).then(savedMediaSelection)
 }
 
 export function saveMedia(userId, selection) {
-  return withMediaStore('readwrite', (store) => store.put(selection, String(userId)))
+  return withMediaStore('readwrite', (store) => store.put(savedMediaSelection(selection), String(userId)))
 }

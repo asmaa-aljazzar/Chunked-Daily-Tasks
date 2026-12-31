@@ -4,12 +4,16 @@ use App\Http\Controllers\AiUsageController;
 use App\Http\Controllers\Reflections\ReflectionController;
 use App\Http\Controllers\Auth\SessionUserController;
 
+Route::get('/public/beta-access', [\App\Http\Controllers\BetaAccessController::class,'settings'])->middleware('throttle:60,1');
+Route::post('/public/beta-access', [\App\Http\Controllers\BetaAccessController::class,'requestAccess'])->middleware('throttle:5,1');
+
 Route::get('/public/landing-decoration', [\App\Http\Controllers\Settings\LandingDecorationController::class, 'show'])->middleware('throttle:60,1');
 
 Route::post('/focus-room-media/webhook', [\App\Http\Controllers\RoomMediaController::class, 'webhook'])->middleware('throttle:600,1');
 Route::post('/billing/stripe/webhook', [\App\Http\Controllers\Billing\SubscriptionController::class, 'webhook'])->middleware('throttle:120,1');
+Route::post('/billing/paypal/webhook', [\App\Http\Controllers\Billing\PayPalController::class,'webhook'])->middleware('throttle:120,1');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum','betaAccess'])->group(function () {
     Route::get('/ai/usage', AiUsageController::class);
     Route::get('/user', SessionUserController::class);
     Route::post('/user/avatar', [SessionUserController::class,'uploadAvatar'])->middleware(['verified','throttle:10,1']);
@@ -17,6 +21,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/users/{user}/avatar', [SessionUserController::class,'avatar'])->middleware('verified')->whereNumber('user');
     Route::patch('/user/profile', [SessionUserController::class,'updateProfile'])->middleware(['verified','throttle:20,1']);
     Route::get('/user/appearance-testing', \App\Http\Controllers\Settings\AppearanceTestingController::class)->middleware(['verified','throttle:20,1']);
+    Route::patch('/user/appearance-testing', [\App\Http\Controllers\Settings\AppearanceTestingController::class,'update'])->middleware(['verified','throttle:20,1']);
     Route::get('/user/birthday', [\App\Http\Controllers\Settings\BirthdayController::class, 'show'])->middleware('verified');
     Route::patch('/user/birthday', [\App\Http\Controllers\Settings\BirthdayController::class, 'update'])->middleware('verified');
     Route::get('/decorations', [\App\Http\Controllers\Settings\DecorationController::class, 'index'])->middleware('verified');
@@ -28,14 +33,20 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 Route::prefix('admin')
-    ->middleware(['auth:sanctum', 'adminOnly'])
+    ->middleware(['auth:sanctum', 'betaAccess', 'adminOnly'])
     ->group(function () {
         require __DIR__.'/admin.php';
     });
 
-Route::middleware(['auth:sanctum', 'userOnly', 'verified'])->group(function () {
+Route::middleware(['auth:sanctum', 'betaAccess', 'userOnly', 'verified'])->group(function () {
     Route::get('/insights', \App\Http\Controllers\InsightsController::class);
     Route::get('/billing/plans', [\App\Http\Controllers\Billing\SubscriptionController::class, 'plans']);
+    Route::get('/billing/paypal/options', [\App\Http\Controllers\Billing\PayPalController::class,'options']);
+    Route::post('/billing/paypal/cosmetics/checkout', [\App\Http\Controllers\Billing\PayPalController::class,'cosmeticCheckout'])->middleware('throttle:6,1');
+    Route::post('/billing/paypal/cosmetics/status', [\App\Http\Controllers\Billing\PayPalController::class,'cosmeticStatus'])->middleware('throttle:30,1');
+    Route::post('/billing/paypal/subscription/checkout', [\App\Http\Controllers\Billing\PayPalController::class,'subscriptionCheckout'])->middleware('throttle:6,1');
+    Route::get('/billing/paypal/subscription/status', [\App\Http\Controllers\Billing\PayPalController::class,'subscriptionStatus'])->middleware('throttle:30,1');
+    Route::post('/billing/paypal/subscription/cancel', [\App\Http\Controllers\Billing\PayPalController::class,'cancelSubscription'])->middleware('throttle:6,1');
     Route::post('/billing/checkout', [\App\Http\Controllers\Billing\SubscriptionController::class, 'checkout'])->middleware('throttle:6,1');
     Route::post('/billing/cosmetics/checkout', [\App\Http\Controllers\Billing\CosmeticPurchaseController::class, 'checkout'])->middleware('throttle:6,1');
     Route::get('/billing/cosmetics/status', [\App\Http\Controllers\Billing\CosmeticPurchaseController::class, 'status'])->middleware('throttle:30,1');

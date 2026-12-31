@@ -23,7 +23,7 @@ class FocusRoom extends Model
         });
         static::deleted(function ($room) {
             $background = $room->background;
-            if (!empty($background['asset'])) \Illuminate\Support\Facades\DB::afterCommit(fn () => \Illuminate\Support\Facades\Storage::disk('local')->delete("room-backgrounds/{$room->id}/{$background['asset']}.{$background['extension']}"));
+            if (!empty($background['asset'])) \Illuminate\Support\Facades\DB::afterCommit(fn () => \App\Support\PrivateUploadStorage::disk()->delete("room-backgrounds/{$room->id}/{$background['asset']}.{$background['extension']}"));
         });
     }
 

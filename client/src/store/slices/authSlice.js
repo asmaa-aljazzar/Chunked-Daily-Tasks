@@ -48,6 +48,8 @@ const authSlice = createSlice({
     error: null,
     requestId: null,
     appearanceRevision: 0,
+    betaRevision: 0,
+    requestBetaRevision: 0,
     requestAppearanceRevision: 0,
   },
   reducers: {
@@ -56,6 +58,12 @@ const authSlice = createSlice({
       state.status = 'ready'
       state.user = action.payload
       state.error = null
+    },
+    updateBetaTestAccess(state, { payload: { userId, enabled } }) {
+      if (state.user?.id === userId) {
+        state.user.beta_test_access = enabled === true
+        state.betaRevision++
+      }
     },
     updateSavedLanguage(state, { payload: { userId, language } }) {
       if (state.user?.id === userId && ['en', 'ar'].includes(language)) state.user.language = language
@@ -95,6 +103,7 @@ const authSlice = createSlice({
       .addCase(fetchCurrentUser.pending, (state, action) => {
         state.requestId = action.meta.requestId
         state.requestAppearanceRevision = state.appearanceRevision
+        state.requestBetaRevision = state.betaRevision
         if (!state.user) state.status = 'checking'
         state.error = null
       })
@@ -103,7 +112,10 @@ const authSlice = createSlice({
         state.requestId = null
         state.status = 'ready'
         const preserveAppearance=state.user?.id===action.payload?.id&&state.appearanceRevision!==state.requestAppearanceRevision
+                const preserveBeta = state.user?.id === action.payload?.id && state.betaRevision !== state.requestBetaRevision
+        const beta = state.user?.beta_test_access
         state.user = preserveAppearance?{...action.payload,appearance:state.user.appearance}:action.payload
+        if (preserveBeta) state.user.beta_test_access = beta
       })
       .addCase(fetchCurrentUser.rejected, (state, action) => {
         if (state.requestId !== action.meta.requestId) return
@@ -125,5 +137,5 @@ const authSlice = createSlice({
   },
 })
 
-export const { setSessionUser, clearSessionUser, updateSavedLanguage, updateSavedPreferences, updateSavedAppearance, updateSavedProfile, updateSavedSproutStyle } = authSlice.actions
+export const { setSessionUser, clearSessionUser, updateBetaTestAccess, updateSavedLanguage, updateSavedPreferences, updateSavedAppearance, updateSavedProfile, updateSavedSproutStyle } = authSlice.actions
 export default authSlice.reducer

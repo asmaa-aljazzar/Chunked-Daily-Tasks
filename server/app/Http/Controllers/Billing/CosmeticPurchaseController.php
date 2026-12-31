@@ -22,6 +22,14 @@ final class CosmeticPurchaseController extends Controller
         $user=$request->user();
         return DB::transaction(function () use ($input,$item,$stripe,$purchases,$user,$kind) {
             DB::table('users')->where('id',$user->id)->lockForUpdate()->first();
+            $paypalOrder=DB::table('paypal_checkouts')->where('user_id',$user->id)->where('item_key',$input['item_key'])->where('status','pending')->latest('created_at')->first();
+            if ($paypalOrder) {
+                $paypal=app(\App\Services\PayPalSandboxGateway::class);
+                abort_unless($paypal->ready(),409,'Resolve your previous PayPal checkout first.');
+                $status=app(\App\Services\PayPalCheckoutSync::class)->cosmetic($paypalOrder->request_key,$paypal);
+                if ($status==='paid') return ['status'=>'paid'];
+                abort_unless($status==='expired',409,'Resolve your previous PayPal checkout first.');
+            }
             $existing=DB::table('cosmetic_checkouts')->where('request_key',$input['request_key'])->first();
             if ($existing) abort_unless((int)$existing->user_id===(int)$user->id && $existing->item_key===$input['item_key'],409);
             abort_if(DB::table('cosmetic_owned_items')->where('user_id',$user->id)->where('item_key',$input['item_key'])->exists(),409,'You already own this accessory.');

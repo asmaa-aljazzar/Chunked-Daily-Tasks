@@ -50,6 +50,8 @@ class HabitFreezeQuota
         $saved = DB::table('habit_freeze_allowances')->where($key);
         (clone $saved)->where('allowance', '<', $allowance)->update(['allowance' => $allowance]);
 
-        return (int) $saved->value('allowance');
+        $ordinary = (int) $saved->value('allowance');
+        return $this->user->hasBetaTestAccess()
+            ? max($ordinary, 4) : $ordinary;
     }
 }

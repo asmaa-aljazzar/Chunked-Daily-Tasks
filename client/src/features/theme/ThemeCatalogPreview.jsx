@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { LockKeyhole, Tag, Crown, Check, Sparkles, Play, Pause } from 'lucide-react'
 import Modal from '../../components/ui/Modal'
 import UpgradeButton from '../billing/UpgradeButton'
+import PaymentActions from '../billing/PaymentActions'
 import { cosmeticPrice } from '../billing/useCosmeticCheckout'
 import { resolveThemePalette, workspaceThemeVariables } from '../../components/user/themePalettes'
 import { useI18n } from '../locale/useI18n'
@@ -81,10 +82,9 @@ export default function ThemeCatalogPreview({theme,mode,ready,checkout,onClose,o
     <p className="mt-3 text-sm text-muted">{t('This is a preview. Your saved appearance stays unchanged until you choose the theme.')}</p>
     {locked&&tier==='individual'&&<p className="mt-2 text-xs font-medium">{t('One-time purchase. Keep this theme permanently, even without Premium.')}</p>}
     {checkout.error&&<p role="alert" className="mt-2 text-xs text-[var(--theme-danger)]">{t(checkout.error)}</p>}
-    {locked&&tier==='individual'&&!ready&&<p role="status" className="mt-2 text-xs text-muted">{t('Card checkout is not configured yet.')}</p>}
     <div className="mt-4 flex flex-wrap justify-end gap-2">
-      <button type="button" className="focus-room__secondary" disabled={checkout.paying} onClick={onClose}>{t('Close')}</button>
-      {!locked?<button type="button" className="focus-room__primary" onClick={()=>onUse(theme.id)}>{t('Use theme')}</button>:tier==='premium'?<UpgradeButton feature="More themes and personalization" featureUnavailable/>:tier==='individual'?<button type="button" className="focus-room__primary" disabled={!ready||checkout.paying||!price} onClick={async()=>{if(await checkout.buy('theme:'+theme.id))onClose()}}>{t(checkout.paying?'Opening checkout...':'Continue to Stripe')}{!checkout.paying&&price?' · '+price:''}</button>:null}
+      {!(locked&&tier==='individual')&&<button type="button" className="focus-room__secondary" disabled={checkout.paying} onClick={onClose}>{t('Close')}</button>}
+      {!locked?<button type="button" className="focus-room__primary" onClick={()=>onUse(theme.id)}>{t('Use theme')}</button>:tier==='premium'?<UpgradeButton feature="More themes and personalization" featureUnavailable/>:tier==='individual'?<PaymentActions stripeReady={ready} paypalOptions={checkout.paypalOptions} currency={theme.currency} price={price} busy={checkout.paying} disabled={!price} onCancel={onClose} cancelLabel="Close" onPay={async provider=>{if(await checkout.buy('theme:'+theme.id,provider))onClose()}}/>:null}
     </div>
   </Modal>
 }

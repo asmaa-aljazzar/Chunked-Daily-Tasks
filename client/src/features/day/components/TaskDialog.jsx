@@ -1,3 +1,4 @@
+import { hasPremiumFeatureAccess } from '../../billing/featureAccess'
 import UpgradeButton from '../../billing/UpgradeButton'
 import { useI18n } from '../../locale/useI18n'
 import { clearModalDraft, useModalDraft } from '../../../hooks/useModalDraft'
@@ -31,7 +32,7 @@ export default function TaskDialog({ draftKey, chunks, date, task, initialChunkI
   const [closeConfirm, setCloseConfirm] = useState(false)
   const [titleError, setTitleError] = useState('')
   const userId = useSelector((state) => state.auth.user?.id)
-  const premium = useSelector((state) => state.auth.user?.is_premium === true)
+  const premium = useSelector((state) => hasPremiumFeatureAccess(state.auth.user))
   const [aiEnabled, setAiEnabled] = useState(() => {
     try {
       const legacy = Boolean(draftKey && sessionStorage.getItem(draftKey + ':aiEnabled') === 'true')

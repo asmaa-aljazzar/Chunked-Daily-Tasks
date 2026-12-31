@@ -42,6 +42,16 @@ return [
         'sprout_currency' => env('STRIPE_SPROUT_CURRENCY', 'USD'),
     ],
 
+    // PayPal is deliberately sandbox-only. Live endpoints are not enabled.
+    'paypal_sandbox' => [
+        'enabled' => env('PAYPAL_SANDBOX_ENABLED', false),
+        'client_id' => env('PAYPAL_SANDBOX_CLIENT_ID'),
+        'secret' => env('PAYPAL_SANDBOX_SECRET'),
+        'webhook_id' => env('PAYPAL_SANDBOX_WEBHOOK_ID'),
+        'local_callback_only' => env('PAYPAL_SANDBOX_LOCAL_CALLBACK_ONLY', false),
+        'plan_ids' => env('PAYPAL_SANDBOX_PLAN_IDS', '{}'),
+    ],
+
     'youtube' => [
         'key' => env('YOUTUBE_API_KEY'),
     ],

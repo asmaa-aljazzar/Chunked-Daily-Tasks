@@ -22,11 +22,11 @@ class SpecialThemeCollectionTest extends TestCase {
         $user=User::factory()->create(['role'=>'user']);
         $theme=Theme::where('special_key','daytime')->firstOrFail();
         $this->assertCount(3,Theme::whereNotNull('special_key')->get());
-        $this->actingAs($user)->getJson('/api/user/themes')->assertOk()->assertJsonFragment(['special_key'=>'daytime','price_minor'=>1500,'unlocked'=>false]);
+        $this->actingAs($user)->getJson('/api/user/themes')->assertOk()->assertJsonFragment(['special_key'=>'daytime','price_minor'=>1699,'unlocked'=>false]);
         $this->patchJson('/api/user/settings/theme',['theme_id'=>$theme->id])->assertForbidden();
         $subscription=$this->subscription($user);
         $this->patchJson('/api/user/settings/theme',['theme_id'=>$theme->id])->assertForbidden();
-        $this->assertSame(1500,Theme::individualItem('theme:'.$theme->id,$user)['stripe_amount']);
+        $this->assertSame(1699,Theme::individualItem('theme:'.$theme->id,$user)['stripe_amount']);
         DB::table('cosmetic_owned_items')->insert(['user_id'=>$user->id,'item_key'=>'theme:'.$theme->id,'created_at'=>now(),'updated_at'=>now()]);
         $this->patchJson('/api/user/settings/theme',['theme_id'=>$theme->id])->assertOk()->assertJsonPath('theme_id',$theme->id);
         $this->getJson('/api/user')->assertOk()->assertJsonPath('appearance.theme.special_key','daytime');

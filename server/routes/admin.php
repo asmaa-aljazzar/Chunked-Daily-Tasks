@@ -7,6 +7,12 @@ use App\Http\Controllers\Admin\ThemePaletteController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
+Route::middleware(['verified','throttle:30,1'])->group(function () {
+    Route::get('/beta-requests',[\App\Http\Controllers\BetaAccessController::class,'index']);
+    Route::post('/beta-requests/{id}/approve',[\App\Http\Controllers\BetaAccessController::class,'approve'])->whereNumber('id');
+    Route::post('/beta-requests/{id}/decline',[\App\Http\Controllers\BetaAccessController::class,'decline'])->whereNumber('id');
+});
+
 Route::get('/overview', [OverviewController::class, 'index']);
 Route::get('/users', [UserController::class, 'index']);
 Route::get('plans/options', [PlanController::class, 'options']);

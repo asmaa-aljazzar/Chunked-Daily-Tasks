@@ -29,6 +29,7 @@ class VerifyEmailController extends Controller
 
         if (
             Auth::guest()
+            && \App\Support\BetaAdmission::canSignIn($user)
             && ($pending['user_id'] ?? null) === $user->getKey()
             && ($pending['expires_at'] ?? 0) > now()->timestamp
         ) {

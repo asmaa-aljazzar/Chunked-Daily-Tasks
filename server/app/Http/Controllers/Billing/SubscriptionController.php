@@ -26,6 +26,13 @@ class SubscriptionController extends Controller
             $plan = Plan::where('is_active', true)->where('price', '>', 0)->findOrFail($input['plan_id']);
             abort_unless($plan->stripe_price_id && in_array($plan->billing_interval, ['month', 'year'], true), 422, 'This plan is not available through checkout yet.');
             abort_if($user->hasPremiumSubscription(), 409, 'Manage your existing subscription before starting another one.');
+            $paypalOrder=DB::table('paypal_checkouts')->where('user_id',$user->id)->whereNotNull('plan_id')->whereIn('status',['pending','active','past_due'])->latest('created_at')->first();
+            if ($paypalOrder) {
+                $paypal=app(\App\Services\PayPalSandboxGateway::class);
+                abort_unless($paypal->ready(),409,'Manage your previous PayPal subscription first.');
+                $status=app(\App\Services\PayPalCheckoutSync::class)->subscription($paypalOrder->request_key,$paypal);
+                abort_unless(in_array($status,['canceled','expired'],true),409,'Manage your previous PayPal subscription first.');
+            }
             $prior = DB::table('billing_checkouts')->where('request_key', $input['request_key'])->first();
             if ($prior) { abort_unless($prior->user_id === $user->id && $prior->plan_id === $plan->id, 409); if ($prior->url && $prior->expires_at > now()) return ['url' => $prior->url]; abort(409, 'Start a fresh checkout attempt.'); }
             $price = $stripe->price($plan->stripe_price_id);

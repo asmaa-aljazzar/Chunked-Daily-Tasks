@@ -23,7 +23,7 @@ class TaskSuggestionController extends Controller
             'goal_id' => ['nullable', 'integer', Rule::exists('goals', 'id')->where('user_id', $request->user()->id)],
         ]);
 
-        abort_if(($data['include_journal'] ?? false) && !$request->user()->hasPremiumSubscription(), 403, 'Reflection context is available with paid AI suggestions.');
+        abort_if(($data['include_journal'] ?? false) && !$request->user()->hasPremiumFeatureAccess(), 403, 'Reflection context is available with paid AI suggestions.');
         return response()->json($service->suggest($request->user(), $data));
     }
 }

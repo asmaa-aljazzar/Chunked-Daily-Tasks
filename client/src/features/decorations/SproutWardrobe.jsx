@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import api from '../../api'
+import { useId, useState } from 'react'
+import PaymentActions from '../billing/PaymentActions'
+import useCosmeticCheckout from '../billing/useCosmeticCheckout'
 import Modal from '../../components/ui/Modal'
 import { Shirt, Hand, Check, Crown, Lock, Tag, Info } from 'lucide-react'
 import UpgradeButton from '../billing/UpgradeButton'
@@ -29,55 +30,16 @@ export default function SproutWardrobe({initialOpen=false,standalone=false}) {
   const [slot,setSlot]=useState('hat')
   const [reaction,setReaction]=useState({mood:'idle',id:0})
   const [trial,setTrial]=useState(null)
-  const [paying,setPaying]=useState(false)
-  const [purchaseMessage,setPurchaseMessage]=useState('')
-  const [purchaseError,setPurchaseError]=useState('')
-  const checkoutKeys=useRef({})
-  const refreshRef=useRef(refresh)
-  useEffect(()=>{refreshRef.current=refresh},[refresh])
-  useEffect(()=>{
-    const session=new URLSearchParams(window.location.search).get('sprout_checkout')
-    if(!session)return
-    const clear=()=>{const next=new URL(window.location.href);next.searchParams.delete('sprout_checkout');window.history.replaceState(window.history.state,'',next)}
-    if(session==='canceled'){setPurchaseMessage('Checkout canceled. Your saved outfit is unchanged.');clear();return}
-    if(!session.startsWith('cs_')){clear();return}
-    let active=true,timer,attempt=0
-    const controller=new AbortController()
-    const check=async()=>{
-      try{
-        const {data}=await api.get('/api/billing/sprout/status',{params:{session_id:session},signal:controller.signal})
-        if(!active)return
-        if(data.status==='paid'){setPurchaseMessage('Purchase confirmed! Your item is now unlocked.');refreshRef.current();setTrial(null);clear();return}
-        if(data.status==='expired'){setPurchaseMessage('This checkout expired. You can try again.');clear();return}
-        setPurchaseMessage('Confirming your payment...')
-        if(++attempt<8)timer=setTimeout(check,1800)
-        else setPurchaseMessage('Payment is still being confirmed. Refresh to check again.')
-      }catch(e){if(active){setPurchaseError(e.response?.data?.message||'Could not confirm your payment. Refresh to try again.')}}
-    }
-    check()
-    return()=>{active=false;controller.abort();clearTimeout(timer)}
-  },[])
+  const checkout=useCosmeticCheckout({refresh,kind:'sprout'})
+  const {paying,message:purchaseMessage,error:purchaseError,clearError:setPurchaseError}=checkout
   const savedStyle=normalizeSproutStyle(state?.sprout_style)
   const style=effectiveSproutStyle(savedStyle,state?.appearance_testing?state?.birthday_mode:state?.pet_birthday,state?.appearance_testing?active?.motif:state?.pet_motif)
   const previewStyle=trial?{...style,[trial.slot]:trial.item}:style
   const purchaseTrial=trial?.tier==='individual'
   const formatPrice=(minor,currency)=>new Intl.NumberFormat(language==="ar"?"ar-JO":"en-JO",{style:"currency",currency,currencyDisplay:"code",minimumFractionDigits:2,maximumFractionDigits:2}).format(minor/(currency==='JOD'?1000:100))
   const priceLabel=meta=>['JOD','USD'].includes(meta?.currency)&&Number.isInteger(meta.price_minor)?formatPrice(meta.price_minor,meta.currency):null
-  async function buyItem(){
-    if(paying||!trial||trial.tier!=='individual')return
-    setPaying(true);setPurchaseError('');setPurchaseMessage('')
-    const key=trial.slot+':'+trial.item
-    checkoutKeys.current[key]??=crypto.randomUUID()
-    try{
-      const {data}=await api.post('/api/billing/sprout/checkout',{item_key:key,request_key:checkoutKeys.current[key]})
-      if(data.status==='paid'){refresh();setTrial(null);setPurchaseMessage('Purchase confirmed! Your item is now unlocked.');return}
-      const url=new URL(data.url)
-      if(url.protocol!=='https:'||url.hostname!=='checkout.stripe.com')throw new Error('Invalid checkout destination.')
-      window.location.assign(url.href)
-    }catch(e){if(e.response?.status===409)delete checkoutKeys.current[key];setPurchaseError(e.response?.data?.message||e.message||'Could not open checkout. Please try again.')}
-    finally{setPaying(false)}
-  }
-  function choose(value,meta){if(!meta.unlocked){setTrial({slot,item:value,tier:meta.tier,price:priceLabel(meta)});return}setTrial(null);setPreference({sprout_style:{[slot]:value,seasonal:false}})}
+  async function buyItem(provider){if(!trial||trial.tier!=='individual')return;if(await checkout.buy(trial.slot+':'+trial.item,provider))setTrial(null)}
+  function choose(value,meta){if(!meta.unlocked){setTrial({slot,item:value,tier:meta.tier,price:priceLabel(meta),currency:meta.currency});return}setTrial(null);setPreference({sprout_style:{[slot]:value,seasonal:false}})}
   const content=<div className="sprout-wardrobe__layout">
       <div className="sprout-wardrobe__preview">
         <span className="sprout-wardrobe__live"><span/>{t(trial&&!purchaseTrial?'Preview only':'Live preview')}</span>
@@ -113,9 +75,8 @@ export default function SproutWardrobe({initialOpen=false,standalone=false}) {
       <div className="sprout-purchase-modal__name"><strong>{t(SPROUT_OPTIONS[trial.slot][trial.item])}</strong><span><Tag size={15}/>{trial.price}</span></div>
       <p>{t('One-time purchase. Keep this accessory permanently, even without Premium.')}</p>
 
-      {!state?.sprout_checkout_ready&&<p role="status" className="sprout-purchase-modal__info">{t('Card checkout is not configured yet.')}</p>}
       {purchaseError&&<p role="alert" className="decoration-settings__error">{t(purchaseError)}</p>}
-      <div className="sprout-purchase-modal__actions"><button type="button" className="sprout-purchase-modal__cancel" disabled={paying} onClick={()=>{setTrial(null);setPurchaseError('')}}>{t('Cancel')}</button><button type="button" className="sprout-wardrobe__buy" disabled={paying||!state?.sprout_checkout_ready} onClick={buyItem}>{t(paying?'Opening checkout...':'Continue to Stripe')} · {trial.price}</button></div>
+      <div className="sprout-purchase-modal__actions"><PaymentActions stripeReady={state?.sprout_checkout_ready} paypalOptions={checkout.paypalOptions} currency={trial.currency} price={trial.price} busy={paying} onPay={buyItem} onCancel={()=>{setTrial(null);setPurchaseError('')}}/></div>
     </div>
   </Modal>
   if(standalone)return <div className="surface sprout-wardrobe sprout-wardrobe--standalone">{content}{purchaseModal}</div>

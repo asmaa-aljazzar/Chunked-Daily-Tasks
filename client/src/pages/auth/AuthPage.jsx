@@ -7,6 +7,7 @@ import SessionStatus from '../../components/auth/SessionStatus'
 import AuthLayout from '../../layouts/auth/AuthLayout'
 import Login from './Login'
 import Register from './Register'
+import useBetaAccess,{betaToken} from '../../features/beta/useBetaAccess'
 
 export default function AuthPage() {
   const dispatch = useDispatch()
@@ -15,7 +16,9 @@ export default function AuthPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const navigate = useNavigate()
-  const { state } = useLocation()
+  const { state,pathname,hash } = useLocation()
+  const beta=useBetaAccess()
+  const token=betaToken(hash)
   const [invite] = useState(() => {
     const supplied = state?.focusInvite
     try { return supplied || sessionStorage.getItem('chunked:pending-focus-invite') } catch { return supplied }
@@ -31,7 +34,7 @@ export default function AuthPage() {
 
     try {
       await ensureCsrfCookie()
-      const { data } = await api.post(path, fields)
+      const { data } = await api.post(path, path==='/register' && token ? {...fields,invite_token:token} : fields)
 
       if (path === '/register') {
         navigate('/check-inbox', { replace: true, state: { focusInvite: validInvite ? invite : null } })
@@ -50,12 +53,15 @@ export default function AuthPage() {
   if (user?.role === 'admin') return <Navigate to='/admin' replace />
   if (user && !user.email_verified_at) return <Navigate to="/check-inbox" replace />
   if (user) return <Navigate to={validInvite ? invite : '/day'} replace />
+  if(pathname==='/register'&&beta.loading)return <SessionStatus/>
+  if(pathname==='/register'&&beta.enabled&&!token)return <Navigate to="/beta-access" replace/>
 
   return (
     <AuthLayout
       focusInvite={validInvite ? invite : null}
+      beta={beta.enabled}
       login={<Login submitAuth={submitAuth} isSubmitting={isSubmitting} />}
-      register={<Register submitAuth={submitAuth} isSubmitting={isSubmitting} />}
+      register={<Register submitAuth={submitAuth} isSubmitting={isSubmitting} betaInvite={Boolean(token)} />}
     />
   )
 }

@@ -5,13 +5,15 @@ import DropdownMenu from '../../components/ui/DropdownMenu'
 import useEmbeddedPlayer from './useEmbeddedPlayer'
 import useMediaUrl from './useMediaUrl'
 
-export default function MusicPlayer({ media, tracks, playingLayers, layersPlaying, onToggleLayersPlayback, onMuteLayers, onLayerVolume, onToggleLayer, onSelect, onPicker }) {
+export default function MusicPlayer({ media, tracks, playingLayers, layersPlaying, onToggleLayersPlayback, onMuteLayers, onLayerVolume, onToggleLayer, onSelect, onPicker, playRequest, onConsumePlayRequest, surfaceVisible=true }) {
   const {t:uiT} = useUiI18n()
 
   const url = useMediaUrl(media)
   const external = ['youtube', 'spotify'].includes(media.type)
-  const [showEmbed, setShowEmbed] = useState(external && Boolean(media.autoplay))
-  const [activated, setActivated] = useState(Boolean(media.autoplay))
+  const [showEmbed, setShowEmbed] = useState(false)
+  const [activated, setActivated] = useState(false)
+  const [pendingPlay,setPendingPlay]=useState(false)
+  const consumed=useRef(null)
   const [compact, setCompact] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
@@ -20,19 +22,33 @@ export default function MusicPlayer({ media, tracks, playingLayers, layersPlayin
   const host = useRef(null)
   const controls = useRef(null)
   const embed = useRef(null)
-  const player = useEmbeddedPlayer(media, host, external && activated)
+  const player = useEmbeddedPlayer({ ...media, autoplay:false }, host, external && activated)
   const { ready, play } = player
   const isMuted = external ? player.muted : muted
   const isPlaying = external ? player.playing : url ? playing : layersPlaying
   const activeName = media.type === 'silent' && playingLayers.length ? `${playingLayers.length} sounds` : media.label
 
+  useEffect(()=>{if(!surfaceVisible){setShowEmbed(false);setPendingPlay(false)}},[surfaceVisible])
   useEffect(() => {
     if (!showEmbed) return
     const outside = (event) => { if (!embed.current?.contains(event.target) && !controls.current?.contains(event.target)) setShowEmbed(false) }
     document.addEventListener('pointerdown', outside, true)
     return () => document.removeEventListener('pointerdown', outside, true)
   }, [showEmbed])
-  useEffect(() => { if (ready && media.autoplay) play() }, [media.autoplay, ready, play])
+  useEffect(() => {
+    if(!surfaceVisible||playRequest==null||consumed.current===playRequest)return
+    if(!external&&!audio.current)return
+    consumed.current=playRequest
+    onConsumePlayRequest?.(playRequest)
+    if(external){setActivated(true);setShowEmbed(true);setPendingPlay(true)}
+    else {audio.current.volume=volume/100;audio.current.muted=muted;audio.current.play().catch(()=>{})}
+  },[playRequest,external,url,onConsumePlayRequest,surfaceVisible,volume,muted])
+  useEffect(()=>{
+    if(!surfaceVisible||!external||!ready||!pendingPlay)return
+    setPendingPlay(false)
+    if(media.type==='spotify'){if(!player.playing)player.togglePlayback()}
+    else play()
+  },[external,ready,pendingPlay,media.type,player.playing,play,surfaceVisible])
   useEffect(() => {
     if (!audio.current) return
     audio.current.volume = volume / 100; audio.current.muted = muted
@@ -41,7 +57,7 @@ export default function MusicPlayer({ media, tracks, playingLayers, layersPlayin
   function toggle() {
     if (!url) return onToggleLayersPlayback()
     if (external) {
-      if (!activated || player.unavailable) { setActivated(true); setShowEmbed(true); return }
+      if (!activated || !ready || player.unavailable) { setActivated(true); setShowEmbed(true); setPendingPlay(true); return }
       player.togglePlayback(); return
     }
     if (!audio.current) return
@@ -53,7 +69,7 @@ export default function MusicPlayer({ media, tracks, playingLayers, layersPlayin
     const choices = tracks.filter((item) => item.url && (media.category === 'music' ? item.category === 'music' : true))
     if (!choices.length) return
     const index = choices.findIndex((item) => item.id === media.id || item.url === media.url)
-    onSelect({ ...choices[(Math.max(0, index) + direction + choices.length) % choices.length], autoplay: true })
+    onSelect({ ...choices[(Math.max(0, index) + direction + choices.length) % choices.length], autoplay: isPlaying })
   }
   const options = [
     ...(external ? [{ label: 'Open player', icon: 'play', onSelect: () => { setActivated(true); setShowEmbed(true) } }] : []),
@@ -63,7 +79,7 @@ export default function MusicPlayer({ media, tracks, playingLayers, layersPlayin
   ]
   return <section className="focus-media__music" aria-label={uiT("Focus music player")}>
     {external && url && <div ref={embed} className="focus-media__music-embed" hidden={!showEmbed}><div ref={host} />{!player.ready && <p className="m-0 p-2 text-xs" role="status">{player.unavailable ? uiT("This player is unavailable.") : uiT("Loading player…")}</p>}</div>}
-    {!external && url && <audio ref={audio} src={url} loop autoPlay={Boolean(media.autoplay)} preload={media.source === 'site' && media.category === 'music' ? 'auto' : 'metadata'} hidden onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />}
+    {!external && url && <audio ref={audio} src={url} loop preload="metadata" hidden onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />}
     <div ref={controls} className="focus-media__music-bar flex-nowrap! gap-1! [&>button]:shrink-0">
       <button type="button" className="focus-room__secondary focus-room__icon" aria-label={compact ? uiT("Expand music controls") : uiT("Music")} onClick={() => setCompact((value) => !value)}><Icon name={media.icon || 'music'} size={18} /></button>
       {!compact && <button type="button" title={activeName} className="hidden w-44 shrink-0 truncate rounded-lg px-2 py-1 text-xs font-medium sm:block" onClick={() => external ? (setActivated(true), setShowEmbed((value) => !value)) : onPicker()}>{activeName}</button>}

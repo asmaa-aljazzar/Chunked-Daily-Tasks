@@ -11,6 +11,13 @@ use Illuminate\Http\Request;
 
 final class AppearanceTestingController extends Controller
 {
+    public function update(Request $request)
+    {
+        $data = $request->validate(['enabled'=>['required','boolean']]);
+        $enabled = AppearanceTesting::set($request->user(), $request, (bool)$data['enabled']);
+        return response()->json(['beta_test_access'=>$enabled, 'usage'=>app(\App\Services\AiUsageService::class)->status($request->user())])->header('Cache-Control','private, no-store');
+    }
+
     public function __invoke(Request $request)
     {
         $user=$request->user();
@@ -26,6 +33,6 @@ final class AppearanceTestingController extends Controller
         $sprout=SproutStyle::catalog($user);
         foreach($sprout as &$slots)foreach($slots as &$item){$item['unlocked']=true;$item['testing_only']=true;}
         unset($item,$slots);
-        return response()->json(['themes'=>$themes,'decorations'=>$decorations,'sprout_catalog'=>$sprout])->header('Cache-Control','private, no-store');
+        return response()->json(['beta_test_access'=>AppearanceTesting::enabled($user),'usage'=>app(\App\Services\AiUsageService::class)->status($user),'themes'=>$themes,'decorations'=>$decorations,'sprout_catalog'=>$sprout])->header('Cache-Control','private, no-store');
     }
 }

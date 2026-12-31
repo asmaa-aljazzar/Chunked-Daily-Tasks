@@ -21,10 +21,11 @@ export const store = configureStore({
 // Every AI response updates the same allowance shown across the app.
 api.interceptors.request.use((config) => {
   config.sessionUserId = store.getState().auth.user?.id
+  config.betaRevision = store.getState().auth.betaRevision
   return config
 })
 function syncAiUsage(response) {
-  if (!response || response.config?.sessionUserId !== store.getState().auth.user?.id) return
+  if (!response || response.config?.sessionUserId !== store.getState().auth.user?.id || response.config?.betaRevision !== store.getState().auth.betaRevision) return
   if (response.data?.usage) store.dispatch(setAiUsage(response.data.usage))
   if (response.config?.method === 'post' && /\/api\/(tasks\/(suggestions|ideas|placement-suggestions)|habits\/advice|day-structures\/(suggestions|\d+\/chunks\/suggestions)|admin\/themes\/suggest-palette)$/.test(response.config.url)) {
     store.dispatch(fetchAiUsage())

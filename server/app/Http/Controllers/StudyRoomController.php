@@ -67,7 +67,7 @@ class StudyRoomController extends FocusRoomController
     {
         return $this->withRoom($invite, function ($room) use ($request) {
             $this->backgroundOwner($room, $request);
-            abort_unless($request->user()->hasPremiumSubscription(), 403, 'Uploading room background files requires a paid subscription.');
+            abort_unless($request->user()->hasPremiumFeatureAccess(), 403, 'Uploading room background files requires a paid subscription.');
             $input = $request->validate(['file' => 'required|file|mimetypes:image/jpeg,image/png,image/webp,video/mp4,video/webm|max:102400']);
             $file = $input['file'];
             $image = str_starts_with($file->getMimeType(), 'image/');
@@ -80,10 +80,10 @@ class StudyRoomController extends FocusRoomController
                 $source = imagecreatefromstring(file_get_contents($file->getRealPath()));
                 abort_unless($source, 422, 'Choose a readable image.');
                 ob_start(); imagepng($source); $bytes = ob_get_clean(); imagedestroy($source);
-                abort_unless(Storage::disk('local')->put($path, $bytes), 503, 'Could not save the background.');
-            } else abort_unless(Storage::disk('local')->putFileAs("room-backgrounds/{$room->id}", $file, "{$asset}.{$extension}"), 503, 'Could not save the background.');
+                abort_unless(\App\Support\PrivateUploadStorage::disk()->put($path, $bytes), 503, 'Could not save the background.');
+            } else abort_unless(\App\Support\PrivateUploadStorage::disk()->putFileAs("room-backgrounds/{$room->id}", $file, "{$asset}.{$extension}"), 503, 'Could not save the background.');
             try { $this->replaceBackground($room, ['type' => $image ? 'image' : 'video', 'asset' => $asset, 'extension' => $extension, 'label' => 'Room background']); }
-            catch (\Throwable $error) { Storage::disk('local')->delete($path); throw $error; }
+            catch (\Throwable $error) { \App\Support\PrivateUploadStorage::disk()->delete($path); throw $error; }
             return $this->state($room);
         });
     }
@@ -95,8 +95,8 @@ class StudyRoomController extends FocusRoomController
             abort_unless(($room->background['asset'] ?? null) === $asset, 404);
             $extension = $room->background['extension'];
             $path = "room-backgrounds/{$room->id}/{$asset}.{$extension}";
-            abort_unless(Storage::disk('local')->exists($path), 404);
-            return response()->file(Storage::disk('local')->path($path), ['Content-Type' => match ($extension) { 'png' => 'image/png', 'mp4' => 'video/mp4', default => 'video/webm' }, 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'])->setPrivate();
+            abort_unless(\App\Support\PrivateUploadStorage::disk()->exists($path), 404);
+            return \App\Support\PrivateUploadStorage::response($path, ['Content-Type' => match ($extension) { 'png' => 'image/png', 'mp4' => 'video/mp4', default => 'video/webm' }, 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'])->setPrivate();
         });
     }
 
@@ -111,7 +111,7 @@ class StudyRoomController extends FocusRoomController
         $old = $room->background;
         $room->background = $background;
         $room->save();
-        if (!empty($old['asset'])) DB::afterCommit(fn () => Storage::disk('local')->delete("room-backgrounds/{$room->id}/{$old['asset']}.{$old['extension']}"));
+        if (!empty($old['asset'])) DB::afterCommit(fn () => \App\Support\PrivateUploadStorage::disk()->delete("room-backgrounds/{$room->id}/{$old['asset']}.{$old['extension']}"));
     }
     public function capabilities(Request $request, PlanEntitlements $entitlements): array
     {
@@ -366,7 +366,7 @@ class StudyRoomController extends FocusRoomController
             $today = \App\Support\ActivityDays::today($dayUser);
             $birthdayMode = \App\Models\Decoration::birthdayToday($settings, $today);
             $owned=\App\Models\Decoration::ownedKeys($user);
-            $premium=$user->role==='admin'||$user->hasPremiumSubscription();
+            $premium=$user->role==='admin'||$user->hasPremiumFeatureAccess();
             $allowed=$decorations->filter(fn($item)=>$item->cosmeticAccess($user,$owned,$premium)['unlocked']);
             $automatic = \App\Models\Decoration::automaticFor($allowed, $today, $birthdayMode);
             $selected = $settings?->decoration_id ? $allowed->get($settings->decoration_id) : null;
