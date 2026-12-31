@@ -4,9 +4,10 @@ import Skeleton from '../../components/ui/Skeleton'
 import TaskStepCheckbox from '../day/components/TaskStepCheckbox'
 import { timeRange } from '../day/dayData'
 import { rhythmLabel } from '../day/dayLabels'
+import { needsRhythmSetup } from '../day/rhythmLibrary'
 import { useI18n } from '../locale/useI18n'
 import { nextTasks } from './dashboardData'
-import { card, subtleLink, secondaryButton } from './dashboardStyles'
+import { card, subtleLink, secondaryButton, primaryButton } from './dashboardStyles'
 import { DashboardError, DashboardSkeleton } from './DashboardParts'
 
 export default function DashboardToday({ data, onComplete, onEdit, onAdd }) {
@@ -14,6 +15,7 @@ export default function DashboardToday({ data, onComplete, onEdit, onAdd }) {
 
   const { t, language } = useI18n()
   const { chunk, upcoming, tasks, today, rhythm, loadingTasks, loadingRhythm, tasksError, mutationBusy, retryTasks } = data
+  const offerRhythmSetup = needsRhythmSetup({ ready: !loadingRhythm, rhythm, error: tasksError })
   const pending = nextTasks(tasks, chunk?.id)
   const completed = tasks.filter((task) => task.completedAt).length
   const progress = tasks.length ? Math.round(completed / tasks.length * 100) : 0
@@ -58,6 +60,7 @@ export default function DashboardToday({ data, onComplete, onEdit, onAdd }) {
     </div>
     <footer className="mt-auto flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-soft pt-3">
       <Link to={dayPath} className={secondaryButton}>{t('Open my day')}<Icon name="chevron-right" size={13} className="rtl:rotate-180" /></Link>
+      {offerRhythmSetup && <Link to="/day/rhythms" className={primaryButton + ' no-underline'}><Icon name="clock" size={15} />{t('Set your rhythm')}</Link>}
       {data.overdueCount > 0 && <Link to="/day?review=overdue" className="rounded-lg px-2 py-1.5 text-[11px] font-medium text-muted no-underline hover:text-[var(--primary)]">{t('Review {count} overdue tasks', { count: data.overdueCount })}</Link>}
     </footer>
   </section>

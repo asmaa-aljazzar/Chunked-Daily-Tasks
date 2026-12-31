@@ -12,3 +12,7 @@ export function matchingRhythms(items, query, t, activeId) {
   if (activeId == null) return result
   return result.sort((a, b) => Number(b.id === activeId) - Number(a.id === activeId))
 }
+
+export function needsRhythmSetup({ ready, rhythm, error = null }) {
+  return Boolean(ready && !error && !rhythm)
+}
