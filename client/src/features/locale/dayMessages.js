@@ -7,6 +7,8 @@ export const englishPlurals = {
 }
 
 export const dayArabic = {
+  'Set your rhythm': '\u0627\u0636\u0628\u0637 \u0646\u0645\u0637 \u064a\u0648\u0645\u0643',
+  'Choose a ready-made rhythm or create your own to organize your day.': '\u0627\u062e\u062a\u0631 \u0646\u0645\u0637\u064b\u0627 \u062c\u0627\u0647\u0632\u064b\u0627 \u0623\u0648 \u0623\u0646\u0634\u0626 \u0646\u0645\u0637\u0643 \u0627\u0644\u062e\u0627\u0635 \u0644\u062a\u0646\u0638\u064a\u0645 \u064a\u0648\u0645\u0643.',
   '{count} tasks': { zero: 'لا توجد مهام', one: 'مهمة واحدة', two: 'مهمتان', few: '{count} مهام', many: '{count} مهمة', other: '{count} مهمة' },
   '{count} habits': { zero: 'لا توجد عادات', one: 'عادة واحدة', two: 'عادتان', few: '{count} عادات', many: '{count} عادة', other: '{count} عادة' },
   '{count} chunks': { zero: 'لا توجد فترات', one: 'فترة واحدة', two: 'فترتان', few: '{count} فترات', many: '{count} فترة', other: '{count} فترة' },

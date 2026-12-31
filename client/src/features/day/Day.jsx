@@ -33,6 +33,7 @@ import { readDateKey, shiftedDate } from './dayData'
 import { chunkAtTime } from './chunkTimes'
 import { chooseDayStructure, clearDayMutationError, deleteDayRhythm, deleteDayTask, fetchDay, reviewDayTasks, updateDayOrder, saveDayTask, saveDayChunks, saveRhythmColor, selectCachedDay, setDayTaskCompletion, setTaskChecklistCompletion, invalidateDay } from '../../store/slices/daySlice.js'
 import { loadRhythmTemplates } from './dayApi'
+import { needsRhythmSetup } from './rhythmLibrary'
 import useCurrentChunk from './hooks/useCurrentChunk'
 
 const empty = []
@@ -473,6 +474,15 @@ export default function Day() {
         </div>}
         <DayDateNavigation date={selectedDate} onChange={changeDate} today={today} onToday={() => { setCelebration(null); setSproutReaction(null); setSearchParams((params) => { const next = new URLSearchParams(params); next.delete("date"); return next }) }} />
       </div>
+
+      {isToday && needsRhythmSetup({ ready: initialized, rhythm: displayedRhythm, error: tasksStatus === 'failed' }) && <section className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-soft bg-[var(--theme-surface)] p-4 sm:p-5" aria-label={t('Set your rhythm')}>
+        <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-xl bg-[var(--theme-tint)] text-[var(--primary)]"><Icon name="clock" size={22} /></span>
+        <div className="min-w-0 flex-1">
+          <h2 className="m-0 text-lg font-semibold">{t('Set your rhythm')}</h2>
+          <p className="mb-0 mt-1 text-xs text-muted">{t('Choose a ready-made rhythm or create your own to organize your day.')}</p>
+        </div>
+        <button type="button" onClick={() => openRhythms()} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-[var(--theme-on-primary)] hover:brightness-95 focus-visible:ring-2 focus-visible:ring-[var(--primary)]"><Icon name="clock" size={15} />{t('Choose a rhythm')}</button>
+      </section>}
 
       <DayHero date={selectedDate} completedCount={completedCount} taskCount={todayTasks.length} loading={tasksLoading}
         plannerNote={navPosition === 'top'}
