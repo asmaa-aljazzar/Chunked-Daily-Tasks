@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import MotionScene from './MotionScene'
+import { DARK_COLLECTION_MOTIFS, DarkCollectionCover, DarkAvatarFrame } from './DarkCollectionArt'
 
 const points = [[48,38],[106,72],[156,29],[224,57],[283,19],[355,66],[422,33],[480,85],[530,28]]
 const star = 'M0 -10 Q2 -2 10 0 Q2 2 0 10 Q-2 2 -10 0 Q-2 -2 0 -10Z'
@@ -30,6 +31,7 @@ export function ProfileCover({ decoration, motion = 'subtle', className = '' }) 
   const warm = ['balloons','sparkles','leaves','petals','default'].includes(motif)
   const sky = motif==='summer' ? '#79d8f2' : motif==='eid' ? '#b7e2d7' : night ? '#182b49' : warm ? '#f0d7bd' : '#dce9f3'
   const deep = motif==='summer' ? '#42b0b9' : motif==='eid' ? '#76b3a5' : night ? '#354967' : warm ? '#b1c3af' : '#94b9cd'
+  if(DARK_COLLECTION_MOTIFS.includes(motif)) return <DarkCollectionCover decoration={decoration} motion={motion} className={className}/>
   if(motif==='fire'||motif==='water') return <NatureVideoCover motif={motif} motion={motion} className={className} decoration={decoration}/>
   return <div className={`profile-cover ${className}`} data-motion={motion} data-motif={motif} aria-hidden="true">
     <svg viewBox="0 0 600 210" preserveAspectRatio="xMidYMid slice" role="presentation">
@@ -76,6 +78,7 @@ export function ProfileCover({ decoration, motion = 'subtle', className = '' }) 
 export function AvatarArt({ decoration, motion = 'subtle' }) {
   if (!decoration) return null
   const motif = decoration.motif
+  if(DARK_COLLECTION_MOTIFS.includes(motif)) return <DarkAvatarFrame decoration={decoration} motion={motion}/>
   const p = decoration.season==='birthday'?'#f26d8c':decoration.primary_color, s = decoration.season==='birthday'?'#ffcf69':decoration.secondary_color
   const flowers = motif==='petals' || motif==='leaves'
   return <svg className="profile-avatar-art" data-motion={motion} viewBox="0 0 120 120" aria-hidden="true">

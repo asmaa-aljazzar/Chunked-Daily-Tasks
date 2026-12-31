@@ -21,7 +21,7 @@ class SpecialThemeCollectionTest extends TestCase {
         $this->freezeTime();
         $user=User::factory()->create(['role'=>'user']);
         $theme=Theme::where('special_key','daytime')->firstOrFail();
-        $this->assertCount(3,Theme::whereNotNull('special_key')->get());
+        $this->assertCount(5,Theme::whereNotNull('special_key')->get());
         $this->actingAs($user)->getJson('/api/user/themes')->assertOk()->assertJsonFragment(['special_key'=>'daytime','price_minor'=>1699,'unlocked'=>false]);
         $this->patchJson('/api/user/settings/theme',['theme_id'=>$theme->id])->assertForbidden();
         $subscription=$this->subscription($user);

@@ -43,7 +43,7 @@ function animateExit(backdrop) {
     if (panel?.firstElementChild) panel.firstElementChild.scrollTop = scrollTop
     const drawer = panel?.classList.contains('focus-media__drawer')
     panel?.animate(drawer
-      ? [{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }]
+      ? [{ transform: 'translateX(0)' }, { transform: theme.direction === 'rtl' ? 'translateX(-100%)' : 'translateX(100%)' }]
       : [{ transform: 'translateY(0)' }, { transform: 'translateY(-12px)' }], exitTiming)
     snapshot.animate([{ opacity: 1 }, { opacity: 0 }], exitTiming).finished
       .then(() => shell.remove(), () => shell.remove())

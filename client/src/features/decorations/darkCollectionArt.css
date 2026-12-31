@@ -1,0 +1,12 @@
+/* Slow individual movements; the user can turn them off through existing settings. */
+.dark-art__glow{animation:dark-art-breathe 6s ease-in-out infinite alternate;transform-origin:center;transform-box:fill-box}
+.dark-art__flame{animation:dark-art-candle 3.8s ease-in-out infinite alternate;transform-origin:50% 90%;transform-box:fill-box}
+.dark-art__bat{animation:dark-art-wings 3.5s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+.dark-art__flight{animation:dark-art-fly 6.5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.dark-art__mist{animation:dark-art-mist 14s ease-in-out infinite alternate}
+@keyframes dark-art-breathe{from{opacity:.55}to{opacity:1}}
+@keyframes dark-art-candle{from{transform:rotate(-3deg) scaleY(.92);opacity:.8}to{transform:rotate(3deg) scaleY(1.04);opacity:1}}
+@keyframes dark-art-wings{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.8)}}
+@keyframes dark-art-fly{from{translate:-4px 2px}to{translate:7px -4px}}
+@keyframes dark-art-mist{from{translate:-12px 0;opacity:.68}to{translate:12px -3px;opacity:1}}
+@media(prefers-reduced-motion:reduce){[class*="dark-art__"]{animation:none!important}}

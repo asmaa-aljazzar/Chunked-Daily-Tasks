@@ -1,9 +1,10 @@
 import UpgradeButton from '../billing/UpgradeButton'
 import PaymentActions from '../billing/PaymentActions'
 import {Link} from 'react-router'
-import { Plus, Pencil, Trash2, Crown, Tag, Check, Lock } from 'lucide-react'
+import { Plus, Pencil, Trash2, Crown, Tag, Check, Lock, SlidersHorizontal } from 'lucide-react'
 import useCosmeticCheckout,{cosmeticPrice} from '../billing/useCosmeticCheckout'
 import Modal from '../../components/ui/Modal'
+import SidePanel from '../../components/ui/SidePanel'
 import GalleryPanel from '../../components/user/GalleryPanel'
 import DecorationAiDesigner from './DecorationAiDesigner'
 import Select from '../../components/ui/Select'
@@ -13,7 +14,7 @@ import { useState } from 'react'
 import { DecorationAmbient, DecorationFrame, ProfileCard, useDecoration } from './DecorationProvider'
 
 const initial = { name: '', motif: 'stars', frame: 'orbit', primary_color: '#9ab3dc', secondary_color: '#f2dca5' }
-const motifs = { stars: 'Moonlit sky', balloons: 'Birthday party', petals: 'Spring bloom', snow: 'Winter village', lanterns: 'Ramadan lanterns', sparkles: 'Golden hour', leaves: 'Autumn woodland', bats: 'Midnight flight', fireworks: 'New Year fireworks', fire: 'Living flame', water: 'Flowing water', summer: 'Sunny seaside', eid: 'Eid celebration' }
+const motifs = { stars: 'Moonlit sky', balloons: 'Birthday party', petals: 'Spring bloom', snow: 'Winter village', lanterns: 'Ramadan lanterns', sparkles: 'Golden hour', leaves: 'Autumn woodland', bats: 'Midnight flight', fireworks: 'New Year fireworks', fire: 'Living flame', water: 'Flowing water', summer: 'Sunny seaside', eid: 'Eid celebration', gothic: 'Gothic', vampire: 'Vampire' }
 const frames = { glow: 'Soft glow', garland: 'Garland', orbit: 'Orbit', confetti: 'Confetti' }
 
 export function DecorationEditor({ value, onChange, onSave, onCancel, busy, admin = false, themes = [] }) {
@@ -83,6 +84,7 @@ export default function DecorationSettings({showProfileCard=true}){
   const {t,language}=useI18n()
   const [purchase,setPurchase]=useState(null)
   const [chooseEvent,setChooseEvent]=useState(false)
+  const [displayOpen,setDisplayOpen]=useState(false)
   const {mode:themeMode}=useTheme()
   const [collectionFilter,setCollectionFilter]=useState('all')
   const checkout=useCosmeticCheckout({refresh,kind:'decoration'})
@@ -101,6 +103,7 @@ export default function DecorationSettings({showProfileCard=true}){
     <div className="decoration-choice-row">
       <div className="decoration-choice-block"><strong>{t('Collection mode')}</strong><div className="decoration-settings__controls"><div role="group" aria-label={t('Decoration choice')}>{Object.entries({auto:'Seasonal',manual:'My choice',off:'Off'}).map(([key,label])=><button type="button" key={key} aria-pressed={state.mode===key} disabled={busy} onClick={()=>setPreference({mode:key})}>{t(label)}</button>)}</div></div></div>
       <div className="decoration-choice-block"><strong>{t('Movement')}</strong><Select aria-label={t('Movement')} value={state.motion} disabled={busy} onChange={e=>setPreference({motion:e.target.value})}><option value="off">{t('Still')}</option><option value="subtle">{t('Subtle')}</option><option value="full">{t('Full')}</option></Select></div>
+      <button type="button" className="decoration-display-button" aria-haspopup="dialog" aria-expanded={displayOpen} onClick={()=>setDisplayOpen(true)}><SlidersHorizontal size={18}/><span>{t('Display options')}</span></button>
     </div>
     <p className="decoration-settings__hint">{t('Choose a seasonal collection when an event arrives. Your usual appearance is preserved.')}</p>
     {!state.appearance_testing&&Boolean(state.available_events?.length)&&<button type="button" disabled={busy} className="rounded-xl border border-soft px-4 py-2.5 text-sm font-semibold text-[var(--primary)] hover:bg-[var(--theme-tint)]" onClick={()=>setChooseEvent(true)}>{t('Choose event look')}</button>}
@@ -122,7 +125,9 @@ export default function DecorationSettings({showProfileCard=true}){
       </div>
     </Modal>}
     {editing&&<Modal title={t(editing==='new'?'Create decoration':'Edit decoration')} className="max-w-2xl" mascot={null} onClose={()=>{if(!busy)setEditing(null)}}>{error&&<p role="alert" className="decoration-settings__error">{error}</p>}<DecorationEditor key={editing} value={form} onChange={setForm} busy={busy} onCancel={()=>{if(!busy)setEditing(null)}} onSave={async value=>{const saved=editing==='new'?await create(value):await update(editing,value);if(saved){setEditing(null);if(editing==='new')await setPreference({mode:'manual',selected_id:saved.decoration.id,...(['fire','water'].includes(saved.decoration.motif)?{real_motion:true}:{})})}}}/></Modal>}
-    <GalleryPanel className="decoration-display-options" title={t('Display options')} description={t('Choose where your selected collection appears.')} defaultOpen={false} scroll={false}>
+    {displayOpen&&<SidePanel title={t('Display options')} busy={busy} onClose={()=>setDisplayOpen(false)} className="decoration-display-drawer">
+      <p className="decoration-display-description">{t('Choose where your selected collection appears.')}</p>
+      {error&&<p role="alert" className="decoration-settings__error">{error}</p>}
       <div className="decoration-options-grid">
         <div className="decoration-option-group"><h3>{t('Profile')}</h3>
           {option('profile_enabled','Profile decoration','Show the chosen cover and frame on your profile.')}
@@ -135,6 +140,7 @@ export default function DecorationSettings({showProfileCard=true}){
           {option('real_motion','Realistic motion effects','Add real flames, flowing water or falling particles. This is separate from illustrated decorations.')}
         </div>
       </div>
-    </GalleryPanel>
+      <button type="button" disabled={busy} className="decoration-display-done focus-room__secondary" onClick={()=>setDisplayOpen(false)}>{t('Done')}</button>
+    </SidePanel>}
   </div>
 }

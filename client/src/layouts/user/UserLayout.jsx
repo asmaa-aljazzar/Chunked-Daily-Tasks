@@ -30,6 +30,7 @@ import useActivityStreak from '../../hooks/useActivityStreak'
 import usePageScrollbar from '../../hooks/usePageScrollbar'
 import CompletionConfetti from '../../components/user/CompletionConfetti'
 import DropdownMenu from '../../components/ui/DropdownMenu'
+import './accountMenu.css'
 import PersistentFocusSession from '../../features/focus/PersistentFocusSession'
 import { prefetchFocusSoundCatalog } from '../../features/focus/useFocusSoundCatalog'
 import { disconnectSpotify } from '../../features/focus/spotifySearch'
@@ -267,7 +268,7 @@ function UserWorkspace({ status, user }) {
       {showName && <bdi dir="auto" className="max-w-40 truncate text-xs font-semibold">{user.name || t('Account')}</bdi>}
       <Icon name="chevron-down" size={13} className="shrink-0 text-muted" />
     </span>}
-    menuClassName="w-72 max-w-[calc(100vw-2rem)]" summary={<div className="grid gap-2">
+    menuClassName="chunked-account-menu w-72 max-w-[calc(100vw-2rem)]" summary={<div className="grid gap-2">
       <ProfileCard user={user} decoration={activeDecoration} motion={decorationMotion} compact />
       {testing?.betaEnabled&&<span className="text-xs font-semibold text-[var(--primary)]">{uiT("Beta testing: temporary Premium access. Appearance previews are not saved.")}</span>}
       {testing?.error&&<span role="alert" className="text-xs text-[var(--theme-danger)]">{testing.error}</span>}

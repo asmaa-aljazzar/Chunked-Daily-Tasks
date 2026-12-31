@@ -1,0 +1,25 @@
+/* The account menu should fit normal laptop and zoomed viewports without a scrollbar.
+   At very short heights keep keyboard/touch access instead of clipping actions. */
+.chunked-account-menu {
+  gap: .25rem;
+  padding: .5rem;
+  scrollbar-width: none;
+}
+.chunked-account-menu::-webkit-scrollbar { display: none; }
+.chunked-account-menu > [role="presentation"] { padding-bottom: .35rem; }
+.chunked-account-menu > [role="presentation"] > div { gap: .35rem; }
+.chunked-account-menu > [role="group"] { padding-block: .35rem; }
+.chunked-account-menu > button[role="menuitem"] { padding-block: .3rem; }
+.chunked-account-menu .chunked-profile-card--compact .profile-cover {
+  aspect-ratio: auto;
+  height: clamp(3rem, 9dvh, 5rem);
+}
+.chunked-account-menu .chunked-profile-card--compact .chunked-profile-card__body {
+  padding-bottom: .45rem;
+}
+@media (max-height: 500px) {
+  .chunked-account-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: .35rem; gap: .15rem; }
+  .chunked-account-menu > [role="presentation"],
+  .chunked-account-menu > [role="group"] { grid-column: 1 / -1; }
+  .chunked-account-menu > button[role="menuitem"] { min-width: 0; padding-inline: .45rem; }
+}

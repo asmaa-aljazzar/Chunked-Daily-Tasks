@@ -1,5 +1,6 @@
 import api from '../../api'
 import { chunkLabel } from './dayLabels'
+import { quickTaskInput } from './quickTask'
 import { sameDayChunkTasks } from './dayReviews'
 import { useI18n } from '../locale/useI18n'
 import { clearModalDraft, modalDraftKey, useModalDraft } from '../../hooks/useModalDraft'
@@ -387,6 +388,18 @@ export default function Day() {
     }))
   }
 
+  async function quickAddTask(title) {
+    const task = quickTaskInput(title, selectedDate, focusChunk?.id)
+    if (!task || showingUnassigned || showingAll) return null
+    const result = await dispatch(saveDayTask(task))
+    if (saveDayTask.fulfilled.match(result)) {
+      toast.success(t('Task saved.'))
+      return result.payload
+    }
+    if (!result.meta.condition) toast.error(t(result.payload?.message || 'Could not save this task. Try again.'))
+    return null
+  }
+
   async function saveTask(task) {
     const result = await dispatch(saveDayTask(task))
     if (saveDayTask.fulfilled.match(result)) {
@@ -493,7 +506,7 @@ export default function Day() {
               showingUnassigned={showingUnassigned} onSelectUnassigned={selectUnassigned}
               showingAll={showingAll} onSelectAll={() => selectChunk(allTasksView)} />
           </DayChunkRail>
-          <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">
+          <div className="flex min-w-0 flex-col lg:col-start-1 lg:row-start-1">
           <FocusChunkPanel
             loading={tasksLoading}
             actionsDisabled={!initialized}
@@ -509,6 +522,7 @@ export default function Day() {
             date={selectedDate}
             habitToday={habitToday}
             onAddTask={() => openTaskForm(null, showingUnassigned || showingAll ? null : undefined)}
+            onQuickAddTask={!showingUnassigned && !showingAll && focusChunk ? quickAddTask : undefined}
             onToggleTask={toggleTask}
             onToggleChecklist={toggleChecklist}
             shiningTaskId={shiningTaskId}
