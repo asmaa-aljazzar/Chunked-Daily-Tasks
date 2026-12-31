@@ -4,12 +4,12 @@ use App\Http\Controllers\AiUsageController;
 use App\Http\Controllers\Reflections\ReflectionController;
 use App\Http\Controllers\Auth\SessionUserController;
 
-Route::post('/public/contact', [\App\Http\Controllers\ContactMessageController::class,'store'])->middleware('throttle:5,1');
+Route::post('/public/contact', [\App\Http\Controllers\ContactMessageController::class,'store'])->middleware('throttle:5,1,contact-submit');
 
-Route::get('/public/beta-access', [\App\Http\Controllers\BetaAccessController::class,'settings'])->middleware('throttle:60,1');
-Route::post('/public/beta-access', [\App\Http\Controllers\BetaAccessController::class,'requestAccess'])->middleware('throttle:5,1');
+Route::get('/public/beta-access', [\App\Http\Controllers\BetaAccessController::class,'settings'])->middleware('throttle:60,1,beta-access-read');
+Route::post('/public/beta-access', [\App\Http\Controllers\BetaAccessController::class,'requestAccess'])->middleware('throttle:5,1,beta-access-submit');
 
-Route::get('/public/landing-decoration', [\App\Http\Controllers\Settings\LandingDecorationController::class, 'show'])->middleware('throttle:60,1');
+Route::get('/public/landing-decoration', [\App\Http\Controllers\Settings\LandingDecorationController::class, 'show'])->middleware('throttle:60,1,landing-decoration-read');
 
 Route::post('/focus-room-media/webhook', [\App\Http\Controllers\RoomMediaController::class, 'webhook'])->middleware('throttle:600,1');
 Route::post('/billing/stripe/webhook', [\App\Http\Controllers\Billing\SubscriptionController::class, 'webhook'])->middleware('throttle:120,1');

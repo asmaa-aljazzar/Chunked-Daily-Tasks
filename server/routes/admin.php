@@ -7,12 +7,12 @@ use App\Http\Controllers\Admin\ThemePaletteController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['verified','throttle:30,1'])->group(function () {
-    Route::get('/feedback',[\App\Http\Controllers\ContactMessageController::class,'index']);
-    Route::patch('/feedback/{contactMessage}',[\App\Http\Controllers\ContactMessageController::class,'update'])->whereNumber('contactMessage');
-    Route::get('/beta-requests',[\App\Http\Controllers\BetaAccessController::class,'index']);
-    Route::post('/beta-requests/{id}/approve',[\App\Http\Controllers\BetaAccessController::class,'approve'])->whereNumber('id');
-    Route::post('/beta-requests/{id}/decline',[\App\Http\Controllers\BetaAccessController::class,'decline'])->whereNumber('id');
+Route::middleware([\App\Http\Middleware\VerifyAdminReviewAccess::class])->group(function () {
+    Route::get('/feedback',[\App\Http\Controllers\ContactMessageController::class,'index'])->middleware('throttle:60,1,admin-feedback-read');
+    Route::patch('/feedback/{contactMessage}',[\App\Http\Controllers\ContactMessageController::class,'update'])->whereNumber('contactMessage')->middleware('throttle:30,1,admin-feedback-review');
+    Route::get('/beta-requests',[\App\Http\Controllers\BetaAccessController::class,'index'])->middleware('throttle:60,1,admin-beta-read');
+    Route::post('/beta-requests/{id}/approve',[\App\Http\Controllers\BetaAccessController::class,'approve'])->whereNumber('id')->middleware('throttle:30,1,admin-beta-review');
+    Route::post('/beta-requests/{id}/decline',[\App\Http\Controllers\BetaAccessController::class,'decline'])->whereNumber('id')->middleware('throttle:30,1,admin-beta-review');
 });
 
 Route::get('/overview', [OverviewController::class, 'index']);
