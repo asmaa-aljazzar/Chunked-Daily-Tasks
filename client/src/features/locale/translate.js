@@ -10,9 +10,10 @@ import { themeCatalogMessages } from './themeCatalogMessages.js'
 import { cosmeticMessages } from './cosmeticMessages.js'
 import { workspaceArabicMessages } from './workspaceArabicMessages.js'
 import { betaMessages } from './betaMessages.js'
+import { contactMessages } from './contactMessages.js'
 
 const normalize = (text) => text.replace(/…/g, '.').replace(/[‘’]/g, "'")
-const dictionaries = { ar: Object.fromEntries(Object.entries({ ...arabic, ...dayArabic, ...dayExtraMessages, ...rhythmMessages, ...petMessages, ...themeCatalogMessages, ...cosmeticMessages, ...dashboardMessages, ...publicMessages, ...insightsMessages, ...workspaceArabicMessages, ...betaMessages }).map(([key, value]) => [normalize(key), value])), en: englishPlurals }
+const dictionaries = { ar: Object.fromEntries(Object.entries({ ...arabic, ...dayArabic, ...dayExtraMessages, ...rhythmMessages, ...petMessages, ...themeCatalogMessages, ...cosmeticMessages, ...dashboardMessages, ...publicMessages, ...insightsMessages, ...workspaceArabicMessages, ...betaMessages, ...contactMessages }).map(([key, value]) => [normalize(key), value])), en: englishPlurals }
 const numbers = { ar: new Intl.NumberFormat('ar-JO'), en: new Intl.NumberFormat('en') }
 const plurals = { ar: new Intl.PluralRules('ar'), en: new Intl.PluralRules('en') }
 

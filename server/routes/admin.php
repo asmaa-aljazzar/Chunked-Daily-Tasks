@@ -8,6 +8,8 @@ use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['verified','throttle:30,1'])->group(function () {
+    Route::get('/feedback',[\App\Http\Controllers\ContactMessageController::class,'index']);
+    Route::patch('/feedback/{contactMessage}',[\App\Http\Controllers\ContactMessageController::class,'update'])->whereNumber('contactMessage');
     Route::get('/beta-requests',[\App\Http\Controllers\BetaAccessController::class,'index']);
     Route::post('/beta-requests/{id}/approve',[\App\Http\Controllers\BetaAccessController::class,'approve'])->whereNumber('id');
     Route::post('/beta-requests/{id}/decline',[\App\Http\Controllers\BetaAccessController::class,'decline'])->whereNumber('id');

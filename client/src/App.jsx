@@ -16,6 +16,8 @@ const Overview = lazy(() => import('./pages/admin/Overview'))
 const Users = lazy(() => import('./pages/admin/Users'))
 const LandingPage = lazy(() => import('./pages/public/LandingPage'))
 const BetaAccess = lazy(() => import('./pages/public/BetaAccess'))
+const Contact = lazy(() => import('./pages/public/Contact'))
+const Feedback = lazy(() => import('./pages/admin/Feedback'))
 const BetaRequests = lazy(() => import('./pages/admin/BetaRequests'))
 const PasswordRecovery = lazy(() => import('./pages/auth/PasswordRecovery'))
 const AdminRooms = lazy(() => import('./pages/admin/Rooms'))
@@ -58,6 +60,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/beta-access" element={<BetaAccess />} />
+      <Route path="/contact" element={<Contact />} />
       <Route path="/forgot-password" element={<PasswordRecovery />} />
       <Route path="/password-reset/:token" element={<PasswordRecovery reset />} />
       <Route path="/reset-password/:token" element={<PasswordRecovery reset />} />
@@ -85,6 +88,7 @@ export default function App() {
         <Route path="/privacy" element={<PrivacyPolicy />} />
         <Route path="/terms" element={<TermsOfUse />} />
         <Route path="/overview" element={<Dashboard />} />
+        <Route path="/support" element={<Contact workspace />} />
         <Route path="/insights" element={<Insights />} />
         <Route path="/dashboard" element={<Navigate to="/overview" replace />} />
         <Route path="/day" element={<Day />} />
@@ -116,6 +120,7 @@ export default function App() {
         <Route index element={<Overview />} />
         <Route path="users" element={<Users />} />
         <Route path="beta-requests" element={<BetaRequests />} />
+        <Route path="feedback" element={<Feedback />} />
         <Route path="rooms" element={<AdminRooms />} />
         <Route path="system" element={<AdminSystem />} />
         <Route path="plans" element={<Plans />} />

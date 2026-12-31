@@ -23,7 +23,7 @@ export default function SiteFooter({ publicPage = false, sidebarSide = null, bot
       : userNavigation.map(({ label, href }) => ({ label, to: href === '/focus-room' ? focusPath : href })) },
     { title: 'Help and contact', links: [
       ...(!publicPage ? [{ to: '/settings', label: 'Settings' }] : []),
-      ...(footerLinks.support ? [{ href: footerLinks.support, label: 'Contact us' }] : []),
+      { to: publicPage ? '/contact' : '/support', label: 'Contact us' },
       ...footerLinks.social.map(({ label, url }) => ({ href: url, label, external: true })),
     ] },
     { title: 'Legal', links: [

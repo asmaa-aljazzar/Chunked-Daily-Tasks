@@ -23,6 +23,7 @@ function AdminWorkspace() {
     '/admin': 'Overview',
     '/admin/users': 'Users',
     '/admin/beta-requests': 'Beta requests',
+    '/admin/feedback': 'Feedback',
     '/admin/rooms': 'Rooms',
     '/admin/system': 'System',
     '/admin/plans': 'Plans',

@@ -22,3 +22,7 @@ The normal landing page is shareable. When `BETA_INVITE_ONLY=true`, new visitors
 - Set up real test-environment email delivery before inviting testers; email verification is still required.
 - Keep payment providers in sandbox mode. Do not share actual credentials or raw invitations publicly.
 - Turn `BETA_INVITE_ONLY=false` when opening normal registration, after completing launch readiness review. Disable temporary beta entitlement separately.
+
+## Feedback
+
+Testers can send feedback through Contact us in the footer (public /contact or signed-in /support). The admin-only Feedback inbox supports search, filtering and New / In review / Resolved status. Guests can report sign-in problems; submissions are rate-limited. Feedback is stored privately in the deployment database, not forwarded by email. Do not include sensitive data.

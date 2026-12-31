@@ -1,5 +1,6 @@
 const paths = {
   brand: 'M4 5h16v4H4z M4 11h11v4H4z M4 17h6v3H4z',
+  message: 'M4 4h16v13H9l-5 4V4Z M8 8h8m-8 4h6',
   overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M22 21v-2a4 4 0 0 0-3-4 M16 3a4 4 0 0 1 0 8',
   analytics: 'M4 4v16h16 M9 15v-3 M14 15V8 M19 15V5',

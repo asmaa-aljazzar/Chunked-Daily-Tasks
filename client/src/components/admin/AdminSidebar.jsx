@@ -15,6 +15,7 @@ const navigation = [
       { label: 'Overview', icon: 'overview', href: '/admin' },
       { label: 'Users', icon: 'users', href: '/admin/users' },
       { label: 'Beta requests', icon: 'users', href: '/admin/beta-requests' },
+      { label: 'Feedback', icon: 'message', href: '/admin/feedback' },
       { label: 'Plans', icon: 'analytics', href: '/admin/plans' },
       { label: 'Themes', icon: 'sun', href: '/admin/themes' },
       { label: 'Decorations', icon: 'sun', href: '/admin/decorations' },
