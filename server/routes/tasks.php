@@ -13,6 +13,9 @@ Route::post('tasks/ideas', GoalTaskSuggestionController::class)->middleware('thr
 Route::post('tasks/placement-suggestions', TaskPlacementSuggestionController::class)->middleware('throttle:10,1');
 Route::post('tasks/carry-pinned', [TaskController::class, 'carryPinned']);
 Route::patch('tasks/review', [TaskController::class, 'review']);
+Route::patch('tasks/reorder', [TaskController::class, 'reorder']);
+Route::patch('tasks/restore', [TaskController::class, 'restoreRecent']);
+Route::patch('tasks/{task}/checklist/reorder', [TaskController::class, 'reorderChecklist'])->whereNumber('task');
 Route::patch('tasks/{task}/checklist/{item}', [TaskChecklistItemController::class, 'update'])->whereNumber('task')->whereNumber('item');
 
 Route::apiResource('tasks', TaskController::class)

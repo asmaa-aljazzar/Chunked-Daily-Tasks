@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import api from '../api'
 
-export default function useActivityStreak(userId) {
+export default function useActivityStreak(userId,timezone) {
   const [activity, setActivity] = useState(null)
 
   useEffect(() => {
@@ -28,8 +28,9 @@ export default function useActivityStreak(userId) {
     const interceptor = api.interceptors.response.use((response) => {
       const { url, method } = response.config
       const taskChange = /^\/api\/tasks(?:\/(?:\d+|review))?$/.test(url) && ['post', 'patch', 'delete'].includes(method)
+      const checklistChange = /^\/api\/tasks\/\d+\/checklist\/\d+$/.test(url) && method === 'patch'
       const habitCheckIn = /^\/api\/habits\/\d+\/check-in$/.test(url) && method === 'put'
-      if (taskChange || habitCheckIn) refresh()
+      if (taskChange || checklistChange || habitCheckIn) refresh()
       return response
     })
     refresh()
@@ -42,7 +43,7 @@ export default function useActivityStreak(userId) {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', checkDate)
     }
-  }, [userId])
+  }, [userId,timezone])
 
   return activity?.userId === userId ? activity : null
 }

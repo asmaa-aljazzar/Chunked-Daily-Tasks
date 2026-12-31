@@ -22,6 +22,10 @@
   background: linear-gradient(135deg, color-mix(in srgb, var(--theme-surface) 82%, var(--theme-accent)), var(--piece-color) 46%);
 }
 .habit-celebration-paper:nth-child(3n) { width: .24rem; height: .4rem; }
+.habit-celebration-gold .habit-celebration-paper {
+  background: linear-gradient(145deg, #fff5bd, var(--piece-color) 44%, #dc9b14);
+  box-shadow: 0 0 3px #ffd54a80;
+}
 
 .habit-party-popper {
   position: absolute;

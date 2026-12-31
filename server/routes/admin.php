@@ -14,5 +14,14 @@ Route::apiResource('plans', PlanController::class)
     ->only(['index', 'store', 'show', 'update']);
 Route::patch('themes/bulk', [ThemeController::class, 'bulk']);
 Route::apiResource('themes', ThemeController::class)
-    ->only(['index', 'store', 'show', 'update']);
+    ->only(['index', 'store', 'show', 'update', 'destroy']);
 Route::post('themes/suggest-palette', ThemePaletteController::class);
+Route::get('decorations', [\App\Http\Controllers\Settings\DecorationController::class, 'adminIndex']);
+Route::post('decorations', [\App\Http\Controllers\Settings\DecorationController::class, 'adminStore']);
+Route::put('decorations/{decoration}', [\App\Http\Controllers\Settings\DecorationController::class, 'adminUpdate']);
+Route::patch('decorations/{decoration}/landing', [\App\Http\Controllers\Settings\LandingDecorationController::class, 'update']);
+
+Route::get('/rooms', [\App\Http\Controllers\Admin\OperationsController::class, 'rooms']);
+Route::delete('/rooms/{room}', [\App\Http\Controllers\Admin\OperationsController::class, 'closeRoom'])->middleware('throttle:10,1');
+Route::get('/users/{user}', [\App\Http\Controllers\Admin\OperationsController::class, 'user']);
+Route::get('/system', [\App\Http\Controllers\Admin\OperationsController::class, 'system']);

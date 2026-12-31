@@ -133,7 +133,7 @@ class ChunkedDemoSeeder extends Seeder
         foreach ($plans as [$name, $price, $interval, $isActive]) {
             Plan::firstOrCreate(['name' => $name], [
                 'price' => $price,
-                'currency' => 'JOD',
+                'currency' => 'USD',
                 'billing_interval' => $interval,
                 'is_active' => $isActive,
             ]);

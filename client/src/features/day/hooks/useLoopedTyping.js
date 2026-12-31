@@ -13,10 +13,7 @@ export default function useLoopedTyping(text) {
   }, [])
 
   useEffect(() => {
-    if (reducedMotion) {
-      setTypedText(text)
-      return
-    }
+    if (reducedMotion) return
 
     let position = 0
     let deleting = false
@@ -43,5 +40,5 @@ export default function useLoopedTyping(text) {
     return () => window.clearTimeout(timer)
   }, [reducedMotion, text])
 
-  return typedText
+  return reducedMotion ? text : typedText
 }

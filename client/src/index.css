@@ -82,7 +82,7 @@ body {
   margin: 0;
   display: block;
   border: 0;
-  text-align: left;
+  text-align: start;
 }
 
 body:has(.chunked-user-shell) {
@@ -90,14 +90,14 @@ body:has(.chunked-user-shell) {
   color: #253a30;
 }
 
-#root:not(:has(.chunked-user-shell, .chunked-auth)) h1,
-#root:not(:has(.chunked-user-shell, .chunked-auth)) h2 {
+#root:not(:has(.chunked-user-shell, .chunked-auth, .public-page, .chunked-admin)) h1,
+#root:not(:has(.chunked-user-shell, .chunked-auth, .public-page, .chunked-admin)) h2 {
   font-family: var(--heading);
   font-weight: 500;
   color: var(--text-h);
 }
 
-#root:not(:has(.chunked-user-shell, .chunked-auth)) h1 {
+#root:not(:has(.chunked-user-shell, .chunked-auth, .public-page, .chunked-admin)) h1 {
   font-size: 56px;
   letter-spacing: -1.68px;
   margin: 32px 0;
@@ -106,7 +106,7 @@ body:has(.chunked-user-shell) {
     margin: 20px 0;
   }
 }
-#root:not(:has(.chunked-user-shell, .chunked-auth)) h2 {
+#root:not(:has(.chunked-user-shell, .chunked-auth, .public-page, .chunked-admin)) h2 {
   font-size: 24px;
   line-height: 118%;
   letter-spacing: -0.24px;
@@ -177,3 +177,18 @@ body:has(.chunked-user-shell) {
     border-radius: 999px;
   }
 }
+
+/* Arabic glyphs need room to join naturally; retain the Latin wordmark and numeric controls. */
+html[lang="ar"] {
+  --sans: 'Noto Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif;
+  --heading: var(--sans);
+  --mono: 'Segoe UI',Tahoma,Arial,sans-serif;
+  letter-spacing: normal;
+  font-synthesis: weight;
+}
+html[lang="ar"] :is(.chunked-user-shell,.public-page,.chunked-auth,.sprout-story) :is(h1,h2,h3,h4,h5,.mono,[class*="tracking-"]):not([dir="ltr"]) {
+  letter-spacing: normal;
+}
+html[lang="ar"] :is(.chunked-user-shell,.public-page,.chunked-auth,.sprout-story) :is(h1,h2,h3,h4) { line-height: 1.4; text-wrap: pretty; }
+html[lang="ar"] :is(input[type="email"],input[type="url"],input[type="tel"],input[type="password"]) { direction: ltr; text-align: start; }
+html[lang="ar"] .user-navigation-horizontal { scrollbar-width: thin; }

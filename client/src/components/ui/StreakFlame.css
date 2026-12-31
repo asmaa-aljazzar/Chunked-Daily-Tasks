@@ -1,56 +1,37 @@
 .streak-flame-wrap {
-  position: relative;
-  display: inline-flex;
+  display: inline-grid;
   flex: none;
+  place-items: center;
+  line-height: 1;
 }
 
-.streak-flame-burst {
-  animation: streak-flame-pop 820ms cubic-bezier(.2, .8, .25, 1) both;
+.streak-flame {
+  display: block;
+  transform-origin: 50% 58%;
 }
 
-.streak-flame-burst::after {
-  position: absolute;
-  inset: -35%;
-  border-radius: 999px;
-  background: radial-gradient(circle, #FDE68A 0, #F9731680 35%, transparent 70%);
-  content: '';
-  opacity: 0;
-  animation: streak-flame-shine 820ms ease-out both;
-  pointer-events: none;
+.streak-flame-static {
+  display: none;
 }
 
-.streak-flame :is(.streak-flame-outer, .streak-flame-inner) {
-  transform-box: view-box;
-  transform-origin: 12px 22px;
-  animation: streak-flicker 1.25s ease-in-out infinite alternate;
+@media (prefers-reduced-motion: no-preference) {
+  .streak-flame-turn .streak-flame {
+    animation: streak-turn 1.3s ease-in-out both;
+  }
 }
 
-.streak-flame .streak-flame-inner {
-  animation-duration: .8s;
-  animation-direction: alternate-reverse;
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .streak-flame-wrap:not(.streak-flame-turn):hover .streak-flame {
+    animation: streak-turn 1.3s ease-in-out both;
+  }
 }
 
-@keyframes streak-flicker {
-  0% { transform: scale(.96, .94) skewX(-4deg); }
-  42% { transform: scale(1, 1.02) skewX(3deg); }
-  68% { transform: scale(.98, .96) skewX(-2deg); }
-  100% { transform: scale(1.03, 1.04) skewX(4deg); }
-}
-
-@keyframes streak-flame-pop {
-  0%, 100% { transform: scale(1); }
-  22% { transform: scale(1.75) translateY(-2px); }
-  48% { transform: scale(1.35) translateY(-1px); }
-  70% { transform: scale(1.55); }
-}
-
-@keyframes streak-flame-shine {
-  0%, 55% { opacity: 0; transform: scale(.65); }
-  72% { opacity: .9; transform: scale(1.12); }
-  100% { opacity: 0; transform: scale(1.4); }
+@keyframes streak-turn {
+  0%, 100% { transform: perspective(90px) rotateY(0deg) scale(1); }
+  50% { transform: perspective(90px) rotateY(360deg) scale(1.16); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .streak-flame :is(.streak-flame-outer, .streak-flame-inner) { animation: none; }
-  .streak-flame-burst, .streak-flame-burst::after { animation: none; }
+  .streak-flame { display: none; }
+  .streak-flame-static { display: block; }
 }

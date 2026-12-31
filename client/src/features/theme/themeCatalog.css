@@ -1,0 +1,45 @@
+
+.theme-access-labels{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;margin-top:.45rem}
+.theme-access-badge{font-size:.62rem;font-weight:650;display:inline-flex;gap:3px;align-items:center;padding:.17rem .38rem;max-width:100%;border-radius:.4rem;background:var(--theme-tint);border:1px solid var(--theme-track);color:var(--theme-text);line-height:1.15}
+.theme-access-badge svg{flex:none}.theme-access--premium{color:var(--primary);border-color:color-mix(in srgb,var(--primary) 50%,transparent)}
+.theme-access--owned{color:var(--primary)}.theme-access-price{font-variant-numeric:tabular-nums;font-size:.75rem;font-weight:700;color:var(--primary);white-space:nowrap}
+.theme-filter-bar{display:flex;flex-wrap:wrap;gap:.25rem;margin-bottom:.65rem}
+.theme-filter-bar button,.theme-preview-modes button{min-height:2rem;padding:.35rem .65rem;border-radius:.5rem;font-size:.7rem;font-weight:550;border:1px solid var(--theme-track);background:var(--theme-surface);color:var(--theme-text)}
+.theme-filter-bar button[aria-pressed=true],.theme-preview-modes button[aria-pressed=true]{border-color:var(--primary);background:var(--theme-tint-strong);font-weight:650}
+.theme-preview-modes{display:flex;gap:.3rem}
+.theme-catalog-preview{overflow:hidden;border:1px solid var(--theme-track);border-radius:1rem;margin-top:1rem}
+.theme-preview-swatchbar{display:flex;gap:5px;border-bottom:1px solid var(--theme-accent);padding:.65rem .9rem}
+.theme-preview-swatchbar span{display:block;width:1.15rem;height:1.15rem;border-radius:100%;border:1px solid color-mix(in srgb,currentColor 20%,transparent)}
+.theme-preview-content{padding:1.1rem}.theme-preview-content>p{margin:0;font-size:.72rem;font-weight:650}
+.theme-preview-content>h3{margin:.3rem 0 .7rem;font-size:1.2rem;font-weight:650}
+.theme-preview-sample{display:flex;align-items:center;gap:.55rem;margin-top:.45rem;padding:.55rem;border:1px solid;border-radius:.6rem}
+.theme-preview-sample>span{width:.5rem;height:.5rem;border-radius:100%;flex:none}
+.theme-preview-sample>div{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex:1}
+.theme-preview-sample strong{font-size:.76rem;font-weight:600}.theme-preview-sample small{font-size:.65rem;opacity:.8}
+.theme-preview-sample-button{display:inline-flex;padding:.45rem .8rem;font-size:.73rem;font-weight:650;border-radius:.5rem;margin-top:.75rem}
+@media(max-width:400px){.theme-preview-sample>div{flex-wrap:wrap}}
+
+.theme-access--special{color:var(--theme-primary);border:1px solid currentColor;background:var(--theme-surface)}
+.special-phase-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;width:100%}.special-phase-picker button{display:flex;align-items:center;gap:.35rem;text-align:start;border:1px solid var(--theme-border);border-radius:.6rem;padding:.45rem;font-size:.7rem}.special-phase-picker button[aria-pressed=true]{border-color:var(--theme-primary);background:var(--theme-tint)}.special-phase-picker button span{width:.75rem;height:.75rem;border-radius:50%;flex-shrink:0}.special-preview-cover{position:absolute;inset:0;opacity:.16;pointer-events:none}.theme-catalog-preview{position:relative;isolation:isolate;overflow:hidden}.theme-catalog-preview>*:not(.special-preview-cover){position:relative;z-index:1}
+@media(prefers-reduced-motion:no-preference){.chunked-user-shell[data-special-theme],.chunked-user-shell[data-special-theme] .surface,.chunked-user-shell[data-special-theme] .theme-catalog-preview{transition:background-color .9s ease,color .9s ease,border-color .9s ease}}
+
+/* Daytime uses six mounted, same-size scenes. Opacity crossfades keep text contrast
+   and artwork intact during light/dark transitions without reloading the scene. */
+.daytime-preview-controls{width:100%;min-width:0;display:grid;gap:.55rem}
+.daytime-preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.daytime-preview-caption{font-size:.73rem;font-weight:650;color:var(--theme-text)}
+.daytime-preview-toggle{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;font-size:.7rem;padding:.35rem .5rem;border-radius:.6rem;border:1px solid var(--theme-track);color:var(--theme-text);background:var(--theme-surface);white-space:nowrap}
+.daytime-preview-toggle[aria-checked=true]{border-color:var(--primary);background:var(--theme-tint)}
+.daytime-preview-track{display:block;width:1.6rem;height:.9rem;border-radius:999px;background:var(--theme-track);padding:.12rem;position:relative}
+.daytime-preview-track>span{position:absolute;inset-inline-start:.12rem;top:.12rem;width:.66rem;height:.66rem;border-radius:50%;background:var(--theme-text);transition:inset-inline-start .2s ease,background-color .2s ease}
+.daytime-preview-toggle[aria-checked=true] .daytime-preview-track{background:var(--primary)}
+.daytime-preview-toggle[aria-checked=true] .daytime-preview-track>span{inset-inline-start:.82rem;background:var(--theme-on-primary)}
+.daytime-preview-stack{display:grid;isolation:isolate;margin-top:1rem;border:1px solid var(--theme-track);border-radius:1rem;overflow:hidden;position:relative}
+.daytime-preview-layer{grid-area:1/1;min-width:0;opacity:0;pointer-events:none;transition:opacity .65s ease-in-out;z-index:0}
+.daytime-preview-layer[data-active=true]{opacity:1;z-index:1}
+.daytime-preview-layer>.theme-catalog-preview{margin:0;border:0;border-radius:0;min-height:100%;width:100%}
+.special-phase-picker button{transition:background-color .35s ease,border-color .35s ease}
+@media(prefers-reduced-motion:reduce){.daytime-preview-layer,.daytime-preview-track>span,.special-phase-picker button{transition:none}}
+
+.daytime-preview-stack{transition:background-color .65s ease-in-out}
+@media(prefers-reduced-motion:reduce){.daytime-preview-stack{transition:none}}

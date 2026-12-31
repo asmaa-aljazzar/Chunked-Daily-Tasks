@@ -1,0 +1,18 @@
+@media (min-width: 64rem) {
+  /* The stretched grid column is the exact stopping boundary: both card
+     bottoms align, while the browser handles scrolling without JS delays. */
+  [data-day-chunk-rail] {
+    --rail-nav-height: 0px;
+  }
+  [data-day-chunk-rail][data-horizontal="true"] {
+    --rail-nav-height: 72px;
+  }
+  .day-chunk-rail-panel {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100dvh - 2rem - var(--rail-nav-height));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    z-index: 1;
+  }
+}

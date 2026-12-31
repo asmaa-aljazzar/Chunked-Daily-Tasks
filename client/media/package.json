@@ -1,0 +1,7 @@
+{
+  "name": "chunked-study-media",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node ../node_modules/vite/bin/vite.js build --config vite.config.js" },
+  "dependencies": { "livekit-client": "2.26.3", "@livekit/track-processors": "0.9.1" }
+}

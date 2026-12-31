@@ -1,5 +1,7 @@
+import { useI18n as useUiI18n } from '../../features/locale/useI18n'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useThemeVariables } from '../../features/theme/ThemeContext'
 
 const zones = [
   { position: 'top', label: 'top bar', key: 'ArrowUp', area: 'inset-x-0 top-0 h-24', contains: ({ y }) => y <= 96 },
@@ -9,6 +11,9 @@ const zones = [
 ]
 
 export default function NavigationGrip({ position, onDock }) {
+  const {t:uiT} = useUiI18n()
+
+  const themeVariables=useThemeVariables()
   const [drag, setDrag] = useState(null)
   const next = zones[(zones.findIndex((zone) => zone.position === position) + 1) % zones.length]
   const dropTarget = (point) => {
@@ -27,7 +32,7 @@ export default function NavigationGrip({ position, onDock }) {
   }
 
   return <>
-    <button type="button" data-navigation-grip aria-label="Move navigation" title={`Drag to an edge or click to move to the ${next.label}`}
+    <button type="button" data-navigation-grip aria-label={uiT("Move navigation")} title={uiT("Drag to an edge or click to move to the {value1}", {value1: uiT(next.label)})}
       className={`grid size-9 shrink-0 touch-none place-items-center rounded-lg text-current hover:bg-current/10 ${moving ? 'cursor-grabbing!' : 'cursor-grab!'}`}
       onPointerDown={(event) => {
         if (!event.isPrimary || event.button !== 0) return
@@ -59,12 +64,11 @@ export default function NavigationGrip({ position, onDock }) {
       onClick={(event) => { if (event.detail === 0) dock(next) }}>
       <span aria-hidden="true" className="text-lg font-bold tracking-wider">::</span>
     </button>
-    {moving && createPortal(<div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[60] overflow-hidden">
-      {nearbyZone && <div className={`absolute grid place-items-center border-2 border-dashed border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_20%,var(--theme-surface))] px-3 text-center text-sm font-semibold text-[var(--theme-text)] ${nearbyZone.area}`}>
-        Drop to move to the {nearbyZone.label}
+    {moving && createPortal(<div aria-hidden="true" style={themeVariables} className="pointer-events-none fixed inset-0 z-[60] overflow-hidden">
+      {nearbyZone && <div className={`absolute grid place-items-center border-2 border-dashed border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_20%,var(--theme-surface))] px-3 text-center text-sm font-semibold text-[var(--theme-text)] ${nearbyZone.area}`}>{uiT('Drop to move to {position}',{position:uiT(nearbyZone.label)})}
       </div>}
       <div className="absolute left-0 top-0 flex items-center gap-2 rounded-lg bg-[var(--primary)] px-3 py-2 text-xs font-medium text-[var(--theme-on-primary)] shadow-lg"
-        style={{ transform: `translate(${drag.x + 10}px, ${drag.y + 10}px)` }}><span>::</span> Chunked navigation</div>
+        style={{ transform: `translate(${drag.x + 10}px, ${drag.y + 10}px)` }}><span>::</span>{" " + uiT("Chunked navigation")}</div>
     </div>, document.body)}
   </>
 }

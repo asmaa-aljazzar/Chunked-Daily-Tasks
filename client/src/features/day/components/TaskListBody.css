@@ -1,13 +1,22 @@
+.task-list-viewport {
+  --task-row-height: 4.25rem;
+  --task-row-gap: 0.375rem;
+  /* Five full rows, including their four gaps, at every viewport size. */
+  height: calc(var(--task-row-height) * 5 + var(--task-row-gap) * 4);
+}
+.task-list-rows {
+  display: grid;
+  gap: var(--task-row-gap);
+}
 .task-list-fade {
   background: linear-gradient(to bottom, transparent, var(--theme-surface, #fffefb));
 }
 .task-shine-once {
-  animation: task-block-shine 900ms ease-out;
+  animation: task-block-shine 360ms ease-out;
 }
 
 @keyframes task-block-shine {
-  0% { background-color: var(--theme-surface); box-shadow: 0 0 0 0 transparent; }
-  35% { background-color: var(--theme-accent-tint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-accent) 38%, transparent); }
+  0% { background-color: var(--theme-accent-tint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-accent) 38%, transparent); }
   100% { background-color: var(--theme-surface); box-shadow: 0 0 0 0 transparent; }
 }
 

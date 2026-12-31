@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useDispatch, useSelector } from 'react-redux'
-import api from '../../api'
-import { setSessionUser } from '../../features/auth/authSlice'
+import api, { ensureCsrfCookie } from '../../api'
+import { setSessionUser } from '../../store/slices/authSlice.js'
 import SessionStatus from '../../components/auth/SessionStatus'
 import AuthLayout from '../../layouts/auth/AuthLayout'
 import Login from './Login'
@@ -15,17 +15,26 @@ export default function AuthPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const navigate = useNavigate()
+  const { state } = useLocation()
+  const [invite] = useState(() => {
+    const supplied = state?.focusInvite
+    try { return supplied || sessionStorage.getItem('chunked:pending-focus-invite') } catch { return supplied }
+  })
+  const validInvite = typeof invite === 'string' && /^\/focus-room\/(?:[a-zA-Z0-9]{40}|[A-Z]{6})$/.test(invite)
+  useEffect(() => {
+    if (validInvite) try { sessionStorage.setItem('chunked:pending-focus-invite', invite) } catch { /* Storage is optional. */ }
+  }, [invite, validInvite])
   async function submitAuth(path, fields) {
     if (submitting.current) return
     submitting.current = true
     setIsSubmitting(true)
 
     try {
-      await api.get('/sanctum/csrf-cookie')
+      await ensureCsrfCookie()
       const { data } = await api.post(path, fields)
 
       if (path === '/register') {
-        navigate('/check-inbox', { replace: true })
+        navigate('/check-inbox', { replace: true, state: { focusInvite: validInvite ? invite : null } })
         return
       }
 
@@ -39,11 +48,12 @@ export default function AuthPage() {
   if (status === 'checking') return <SessionStatus />
   if (status === 'error') return <SessionStatus failed />
   if (user?.role === 'admin') return <Navigate to='/admin' replace />
-  if (user && !user.email_verified_at) return <main>Check your inbox to verify your email.</main>
-  if (user) return <Navigate to="/day" />
+  if (user && !user.email_verified_at) return <Navigate to="/check-inbox" replace />
+  if (user) return <Navigate to={validInvite ? invite : '/day'} replace />
 
   return (
     <AuthLayout
+      focusInvite={validInvite ? invite : null}
       login={<Login submitAuth={submitAuth} isSubmitting={isSubmitting} />}
       register={<Register submitAuth={submitAuth} isSubmitting={isSubmitting} />}
     />

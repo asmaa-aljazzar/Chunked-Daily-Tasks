@@ -1,0 +1,59 @@
+.rhythm-switch-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+  margin-block: .75rem .5rem;
+}
+
+.rhythm-switch .rhythm-switch-select {
+  min-height: 2rem;
+  padding: .3rem .5rem;
+  border-radius: .5rem;
+  font-size: .75rem;
+}
+
+.rhythm-switch-tools .rhythm-switch-select { width: auto; max-width: 100%; }
+
+.rhythm-switch-ai {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 2rem;
+  border-radius: .5rem;
+  padding-inline: .6rem;
+  background: var(--theme-tint);
+  color: var(--theme-ink);
+  font-size: .75rem;
+  font-weight: 600;
+}
+
+.rhythm-switch-ai:hover:not(:disabled) { background: var(--theme-tint-strong); }
+.rhythm-switch-ai:disabled { opacity: .55; }
+
+.rhythm-switch-list {
+  --rhythm-task-row: 3.25rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--theme-control-border);
+  border-radius: .65rem;
+  list-style: none;
+}
+
+.rhythm-switch-list-scroll {
+  max-height: min(calc(var(--rhythm-task-row) * 6 + 2px), 52dvh);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+
+.rhythm-switch-task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(6rem, 37%);
+  align-items: center;
+  gap: .5rem;
+  height: var(--rhythm-task-row);
+  padding-inline: .6rem;
+}
+
+.rhythm-switch-task + .rhythm-switch-task { border-top: 1px solid var(--theme-track); }

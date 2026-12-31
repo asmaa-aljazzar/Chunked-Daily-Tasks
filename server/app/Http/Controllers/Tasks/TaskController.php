@@ -261,6 +261,49 @@ class TaskController extends Controller
         return response()->noContent();
     }
 
+    public function restoreRecent(Request $request)
+    {
+        $data = $request->validate(['ids' => 'required|array|max:200', 'ids.*' => 'required|integer|distinct']);
+        $tasks = DB::transaction(function () use ($request, $data) {
+            $tasks = $request->user()->tasks()->withTrashed()->whereIn('id', $data['ids'])->orderBy('id')->lockForUpdate()->get();
+            abort_unless($tasks->count() === count($data['ids']), 404);
+            abort_if($tasks->contains(fn (Task $task) => $task->trashed() && $task->deleted_at->lt(now()->subSeconds(35))), 422, 'Undo has expired.');
+            $tasks->each(fn (Task $task) => $task->trashed() && $task->restore());
+            return $tasks->load(['chunk', 'goal', 'checklistItems']);
+        });
+
+        return ['tasks' => $tasks];
+    }
+
+    public function reorder(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => 'required|array|min:2|max:500', 'ids.*' => 'required|integer|distinct',
+            'date' => 'required|date_format:Y-m-d', 'chunk_id' => 'present|nullable|integer',
+        ]);
+        $tasks = DB::transaction(function () use ($request, $data) {
+            $tasks = $request->user()->tasks()->whereDate('planned_date', $data['date'])
+                ->where('chunk_id', $data['chunk_id'])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            abort_unless($tasks->count() === count($data['ids']) && $tasks->has($data['ids']), 422, 'This chunk changed. Refresh and try again.');
+            foreach ($data['ids'] as $index => $id) $tasks[$id]->update(['sort_order' => $index]);
+            return $tasks->load(['chunk', 'goal', 'checklistItems']);
+        });
+
+        return ['tasks' => $tasks->values()];
+    }
+
+    public function reorderChecklist(Request $request, int $task)
+    {
+        $data = $request->validate(['ids' => 'required|array|min:2|max:200', 'ids.*' => 'required|integer|distinct']);
+        return DB::transaction(function () use ($request, $task, $data) {
+            $task = $request->user()->tasks()->lockForUpdate()->findOrFail($task);
+            $items = $task->checklistItems()->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            abort_unless($items->count() === count($data['ids']) && $items->has($data['ids']), 422, 'This checklist changed. Refresh and try again.');
+            foreach ($data['ids'] as $index => $id) $items[$id]->update(['sort_order' => $index]);
+            return ['tasks' => [$task->load(['chunk', 'goal', 'checklistItems'])]];
+        });
+    }
+
     private function rules(int $userId, bool $partial = false): array
     {
         // Require creation fields for new tasks, but allow omitted fields during updates.

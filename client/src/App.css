@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=DM+Sans:wght@400;500;600;700&family=Kalam:wght@400;700&family=Space+Mono:wght@400;700&display=swap');
 @import 'tailwindcss';
 
 @theme {
@@ -10,6 +10,7 @@
   --theme-tint-strong: color-mix(in srgb, var(--primary) 18%, var(--theme-surface, #fffefb));
   --theme-track: color-mix(in srgb, var(--primary) 23%, var(--theme-surface, #fffefb));
   --theme-control-border: color-mix(in srgb, var(--primary) 44%, var(--theme-surface, #fffefb));
+  --theme-muted: color-mix(in srgb, var(--theme-text, #253a30) 68%, var(--theme-surface, #fffefb));
   --theme-ink: color-mix(in srgb, var(--primary) 42%, var(--theme-text, #253a30));
   --theme-danger: color-mix(in srgb, #c45243 45%, var(--theme-text, #253a30));
   --theme-danger-tint: color-mix(in srgb, var(--theme-danger) 12%, var(--theme-surface, #fffefb));
@@ -34,7 +35,60 @@
 }
 
 html:has(.chunked-user-shell),
-body:has(.chunked-user-shell) { overflow-x: clip; }
+body:has(.chunked-user-shell) { overflow: hidden; }
+
+.chunked-user-shell.app-shell { height: 100dvh; overflow: clip; }
+.chunked-user-shell .user-workspace { display: flex; flex-direction: column; min-height: 0; }
+.chunked-user-shell .user-workspace > header { flex-shrink: 0; }
+.chunked-user-shell .main-canvas {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: auto;
+  overscroll-behavior-y: contain;
+}
+
+/* The page owns the visible thumb; navigation keeps its independent scrolling. */
+html:has(.chunked-user-shell),
+body:has(.chunked-user-shell),
+.chunked-user-shell :is(.sidebar, .user-navigation-scroll) {
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
+  -ms-overflow-style: none;
+}
+html:has(.chunked-user-shell)::-webkit-scrollbar,
+body:has(.chunked-user-shell)::-webkit-scrollbar,
+.chunked-user-shell :is(.sidebar, .user-navigation-scroll)::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.chunked-user-shell .main-canvas {
+  --page-scroll-thumb: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--page-scroll-thumb) transparent;
+}
+html[data-page-scrolling] .chunked-user-shell .main-canvas {
+  --page-scroll-thumb: color-mix(in srgb, var(--primary, #557261) 45%, var(--theme-text, #253a30) 15%);
+}
+@supports selector(::-webkit-scrollbar) {
+  .chunked-user-shell .main-canvas { scrollbar-width: auto; scrollbar-color: auto; }
+  .chunked-user-shell .main-canvas::-webkit-scrollbar { width: 7px; height: 7px; }
+  .chunked-user-shell .main-canvas::-webkit-scrollbar-thumb {
+    background: var(--page-scroll-thumb);
+    background-clip: padding-box;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    transition: background-color 220ms ease;
+  }
+  html[data-page-scrolling] .chunked-user-shell .main-canvas::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--primary, #557261) 70%, var(--theme-text, #253a30));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chunked-user-shell .main-canvas::-webkit-scrollbar-thumb { transition: none; }
+}
 
 @media (min-width: 64rem) {
   .chunked-user-shell.app-shell:has([data-day-planner]) {
@@ -52,12 +106,10 @@ body:has(.chunked-user-shell) { overflow-x: clip; }
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    scrollbar-gutter: auto;
     overscroll-behavior-y: contain;
   }
 
-  [data-day-planner] .task-list-viewport {
-    height: clamp(8rem, calc(100dvh - 26rem), 12rem);
-  }
 }
 
 .chunked-user-shell :where(main, section, article, aside, fieldset, form) {
@@ -92,14 +144,22 @@ body:has(.chunked-user-shell) { overflow-x: clip; }
 .chunked-user-shell .surface { background: var(--theme-surface, #fffefb); box-shadow: 0 14px 42px color-mix(in srgb, var(--theme-text, #253a30) 7%, transparent); }
 .chunked-user-shell .user-navigation-surface { background: var(--theme-surface, #eeede3); color: var(--theme-text, #253a30); }
 .chunked-user-shell .sidebar {
-  position: sticky;
-  top: 0;
+  position: fixed;
+  inset-block: 0;
+  left: 0;
+  z-index: 35;
   align-self: flex-start;
   height: 100dvh;
   width: 248px;
   flex: 0 0 248px;
-  overflow-y: auto;
+  overflow: hidden;
   color: var(--theme-text, #253a30);
+}
+.chunked-user-shell .sidebar[data-side='right'] { left: auto; right: 0; }
+.chunked-user-shell .user-navigation-scroll { overscroll-behavior-y: contain; }
+@media (min-width: 48rem) {
+  .chunked-user-shell .sidebar:not(.sidebar-overlay)[data-side='left'] ~ .user-workspace { margin-left: 248px; }
+  .chunked-user-shell .sidebar:not(.sidebar-overlay)[data-side='right'] ~ .user-workspace { margin-right: 248px; }
 }
 .chunked-user-shell .sidebar.sidebar-overlay {
   position: fixed;
@@ -120,7 +180,7 @@ body:has(.chunked-user-shell) { overflow-x: clip; }
 .chunked-user-shell .main-canvas {
   background: radial-gradient(ellipse at 80% -5%, color-mix(in srgb, var(--theme-accent, #d9a38f) 12%, transparent), transparent 34rem), var(--theme-background, #f6f5eb);
 }
-.chunked-user-shell :where(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='color']) {
+.chunked-user-shell :where(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='color']):not(:where(.reflection-paper *, .reflection-privacy *, .reflection-toolbar *)) {
   color: var(--theme-text, #253a30);
   background-color: var(--theme-surface, #fffefb);
 }
@@ -193,3 +253,27 @@ body:has(.chunked-user-shell) { overflow-x: clip; }
     transition-duration: .01ms !important;
   }
 }
+
+.chunked-user-shell .list-reorder-handle { cursor: grab; flex: none; align-self: center; border-radius: .4rem; padding: .25rem; color: var(--theme-ink); }
+.chunked-user-shell .list-reorder-handle:active { cursor: grabbing; }
+.chunked-user-shell [data-reorder-target] { outline: 1px solid var(--primary); outline-offset: -1px; }
+
+/* Workspace decoration is behind the cards; only their fill can be customized. */
+.chunked-user-shell .main-canvas :is(.workspace-card,.surface,.reflection-toolbar,.reflection-history,.settings-section,.profile-page__card),
+.chunked-user-shell .main-canvas :is(section,article,aside,div)[class~="bg-[var(--theme-surface)]"][class*="rounded"]{
+  background-color:var(--theme-surface,#fffefb);
+  background-color:color-mix(in srgb,var(--theme-surface,#fffefb) var(--workspace-card-opacity,100%),transparent);
+}
+.chunked-user-shell .main-canvas .settings-section-nav{background:var(--theme-surface,#fffefb)}
+.chunked-user-shell .main-canvas .reflection-toolbar{background-color:color-mix(in srgb,var(--theme-surface,#fffefb) var(--workspace-card-opacity,100%),transparent)}
+.chunked-user-shell .main-canvas .reflection-history{border:1px solid var(--theme-track);border-radius:1rem;padding:.75rem}
+.chunked-user-shell .main-canvas{overflow-x:hidden}
+
+/* The native page scrollbar belongs on the outside edge, opposite a docked sidebar.
+   Preserve the selected language's direction inside the scroll container. */
+.chunked-user-shell .main-canvas[data-scroll-edge] { direction: ltr; }
+@media (min-width: 48rem) {
+  .chunked-user-shell .main-canvas[data-scroll-edge="left"] { direction: rtl; }
+}
+.chunked-user-shell .main-canvas[data-scroll-edge][dir="ltr"] > :where(:not([dir])) { direction: ltr; }
+.chunked-user-shell .main-canvas[data-scroll-edge][dir="rtl"] > :where(:not([dir])) { direction: rtl; }

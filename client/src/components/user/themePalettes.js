@@ -31,13 +31,22 @@ function createLightPalette(dark) {
 }
 
 export function resolveThemePalette(theme, mode) {
-  const palette = theme?.[`${mode}_colors`]
-  if (palette) return palette
+  const selectedMode=mode==='dark'?'dark':'light'
+  const otherMode=selectedMode==='dark'?'light':'dark'
+  function complete(palette,fallback) {
+    return Object.fromEntries(Object.entries(fallback).map(([key,value])=>[key,/^#[a-f\d]{6}$/i.test(palette?.[key]||'')?palette[key]:value]))
+  }
+  const palette=theme?.[selectedMode+'_colors']
+  if(palette)return complete(palette,builtInPalettes[selectedMode])
+  const otherPalette=theme?.[otherMode+'_colors']??theme?.colors
+  if(!otherPalette)return {...builtInPalettes[selectedMode]}
+  const validOther=complete(otherPalette,builtInPalettes[otherMode])
+  return selectedMode==='dark'?createDarkPalette(validOther):createLightPalette(validOther)
+}
 
-  const otherPalette = mode === 'dark'
-    ? theme?.light_colors ?? theme?.colors
-    : theme?.dark_colors ?? theme?.colors
-
-  if (!otherPalette) return builtInPalettes[mode]
-  return mode === 'dark' ? createDarkPalette(otherPalette) : createLightPalette(otherPalette)
+export function workspaceThemeVariables(colors,mode) {
+  const channels = colors.primary.match(/[0-9a-f]{2}/gi).map(value=>Number.parseInt(value,16)/255)
+  const linear=channels.map(value=>value<=.04045?value/12.92:((value+.055)/1.055)**2.4)
+  const luminance=.2126*linear[0]+.7152*linear[1]+.0722*linear[2]
+  return {'--primary':colors.primary,'--theme-primary':colors.primary,'--theme-on-primary':luminance>.179?'#000':'#fff','--theme-background':colors.background,'--theme-surface':colors.surface,'--theme-text':colors.text,'--theme-accent':colors.accent,'--theme-scheme':mode,'--chunked-scroll-thumb':colors.primary}
 }

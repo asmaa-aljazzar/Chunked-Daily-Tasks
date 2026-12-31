@@ -44,6 +44,9 @@ class OverviewController extends Controller
         }
         return response()->json([
             'total_users' => User::count(),
+            'unverified_users' => User::whereNull('email_verified_at')->count(),
+            'open_rooms' => \App\Models\FocusRoom::where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))->count(),
+            'paid_subscribers' => User::whereHas('subscriptions', fn ($q) => $q->where('status', 'active')->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()))->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', now()))->whereHas('plan', fn ($q) => $q->where('is_active', true)->where('price', '>', 0)))->count(),
             'new_registrations' => User::where('created_at', '>=', now()->subDays(7))->count(),
             'recent_users' => $recentUsers,
             'active_users' => $activeUsers,

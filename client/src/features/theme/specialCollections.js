@@ -1,0 +1,33 @@
+// Distinct, readable palettes across the local day. Time is resolved in the saved timezone, not the browser's timezone.
+export const dayPalettes = [
+  {key:'dawn',label:'Dawn rose',start:5,mode:'light',motif:'petals',colors:{primary:'#97556c',background:'#fcebec',surface:'#fff8f6',text:'#452b39',accent:'#dca892'}},
+  {key:'morning',label:'Fresh morning',start:7,mode:'light',motif:'summer',colors:{primary:'#3c7471',background:'#e6f4ef',surface:'#f8fffa',text:'#23443d',accent:'#e4bd77'}},
+  {key:'afternoon',label:'Sunny afternoon',start:11,mode:'light',motif:'summer',colors:{primary:'#785727',background:'#fff4dc',surface:'#fffaf0',text:'#382d24',accent:'#dfaa68'}},
+  {key:'sunset',label:'Golden sunset',start:16,mode:'light',motif:'sparkles',colors:{primary:'#a34f36',background:'#fff0e0',surface:'#fffaf4',text:'#4f3023',accent:'#e9aa66'}},
+  {key:'twilight',label:'Twilight',start:19,mode:'dark',motif:'lanterns',colors:{primary:'#ddb3ea',background:'#30243c',surface:'#40314f',text:'#fff2fb',accent:'#e8a1ad'}},
+  {key:'night',label:'Deep night',start:21,mode:'dark',motif:'stars',colors:{primary:'#a9bde9',background:'#171d33',surface:'#252e47',text:'#eef1ff',accent:'#d2b4e8'}},
+]
+export function dayPaletteAt(date=new Date(),timezone='Asia/Amman'){
+  let hour
+  try{hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:timezone,hour:'numeric',hourCycle:'h23'}).format(date))}
+  catch{hour=date.getHours()}
+  return [...dayPalettes].reverse().find(p=>hour>=p.start)??dayPalettes.at(-1)
+}
+export function specialAppearance(theme,mode,phase){
+  if(!theme?.special_key)return null
+  if(theme.special_key==='daytime'){
+    const p=phase??dayPaletteAt()
+    return {mode:p.mode,phase:p,theme:{...theme,[p.mode+'_colors']:p.colors},motif:p.motif}
+  }
+  if(theme.special_key==='ocean-tides')return {theme,mode,motif:'water'}
+  if(theme.special_key==='aurora-dream')return {theme,mode,motif:mode==='dark'?'stars':'sparkles'}
+  return null
+}
+export function specialDecoration(appearance){
+  if(!appearance)return null
+  const {theme,mode,motif}=appearance,colors=theme[mode+'_colors']
+  if(!colors)return null
+  return {id:'special:'+theme.id,name:theme.name,motif,frame:'orbit',primary_color:colors.primary,secondary_color:colors.accent,special:true}
+}
+
+export const nextDaytimePhase = index => (index+1)%dayPalettes.length

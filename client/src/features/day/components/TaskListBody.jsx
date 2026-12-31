@@ -31,14 +31,14 @@ export default function TaskListBody({ children, controls, label, loading, scrol
   }
 
   return <>
-    <div className="task-list-viewport relative h-[12rem] shrink-0 [--task-row-height:4rem]">
+    <div className="task-list-viewport relative shrink-0">
       <div ref={scrollRef} tabIndex={scrollable ? 0 : undefined} role="region" aria-label={label}
         className={`h-full ${scrollable ? 'overflow-x-hidden overflow-y-auto overscroll-y-contain' : 'overflow-hidden'}`}>
-        <div ref={contentRef}>{loading ? <TaskListSkeleton rows={3} /> : children}</div>
+        <div ref={contentRef}>{loading ? <TaskListSkeleton rows={5} /> : children}</div>
       </div>
       {scrollable && !loading && hasMoreBelow && <div aria-hidden="true" className="task-list-fade pointer-events-none absolute bottom-0 start-0 end-2 z-10 h-2" />}
     </div>
-    <div className="h-[4rem] shrink-0"><Pagination {...controls} onPageChange={changePage} label={label} highlightNext={highlightNext} /></div>
+    {!loading && controls.totalPages > 1 && <div className="shrink-0 pt-2"><Pagination {...controls} onPageChange={changePage} label={label} highlightNext={highlightNext} /></div>}
   </>
 
 }

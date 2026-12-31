@@ -1,3 +1,4 @@
+import CountUp from '../../components/ui/CountUp'
 import { useEffect, useState } from 'react'
 import api from '../../api'
 import AdminPageHeader from '../../components/admin/AdminPageHeader'
@@ -7,47 +8,30 @@ const cards = [
   { title: 'Total users', key: 'total_users' },
   { title: 'New registrations', key: 'new_registrations' },
   { title: 'Active users', key: 'active_users' },
+  { title: 'Paid subscribers', key: 'paid_subscribers' },
+  { title: 'Open study rooms', key: 'open_rooms' },
+  { title: 'Awaiting verification', key: 'unverified_users' },
 ]
 
 
 export default function Overview() {
   const [overview, setOverview] = useState(null)
-  const [countProgress, setCountProgress] = useState(0)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
-    api.get('/api/admin/overview')
-      .then(({ data }) => setOverview(data))
-      .catch((error) => console.error('Could not load overview', error))
-  }, []);
-
-  useEffect(() => {
-    if (!overview) return
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setCountProgress(1)
-      return
-    }
-
-    let frameId
-    const start = performance.now()
-
-    function animate(now) {
-      const progress = Math.min((now - start) / 720, 1)
-      setCountProgress(1 - (1 - progress) ** 3)
-
-      if (progress < 1) {
-        frameId = requestAnimationFrame(animate)
-      }
-    }
-
-    frameId = requestAnimationFrame(animate)
-    return () => cancelAnimationFrame(frameId)
-  }, [overview])
+    const request = new AbortController()
+    api.get('/api/admin/overview', { signal: request.signal })
+      .then(({ data }) => { setOverview(data); setError('') })
+      .catch(() => { if (!request.signal.aborted) setError('Could not load the overview.') })
+    return () => request.abort()
+  }, [attempt]);
 
   const registrations = overview?.registrations_by_day ?? []
 
   return (
     <div className="pb-6">
       <AdminPageHeader title="Overview" />
+      {error && <p role="alert" className="mb-4 text-sm">{error}<button type="button" className="ms-3 underline" onClick={() => setAttempt(value => value + 1)}>Retry</button></p>}
 
       <section aria-label="Overview cards" className="grid gap-3 lg:grid-cols-3 lg:gap-5">
         {cards.map(({ title, key }) => (
@@ -56,7 +40,7 @@ export default function Overview() {
             <h2 className="m-0! text-sm! font-semibold! text-[var(--admin-muted)]!">{title}</h2>
             <p className="mt-2 text-3xl font-semibold tabular-nums">
               <span aria-hidden="true">
-                {overview ? Math.round(overview[key] * countProgress) : '—'}
+                {overview ? <CountUp value={overview[key] ?? 0} /> : <span className="block h-8 w-20 animate-pulse rounded-lg bg-[var(--admin-line)] motion-reduce:animate-none" />}
               </span>
               <span className="sr-only">
                 {overview ? overview[key] : 'Loading'}

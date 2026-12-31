@@ -4,11 +4,11 @@ import Icon from '../../ui/Icon'
 
 const colorKeys = ['primary', 'background', 'surface', 'text', 'accent']
 
-export default function ThemeCard({ theme, onPreview, selectionMode, selected, onSelect, onEnable, busy }) {
+export default function ThemeCard({ theme, onPreview, selectionMode, selected, onSelect, onEnable, onDelete, busy }) {
   const [requestedMode, setMode] = useState('light')
   const mode = theme[`${requestedMode}_colors`] ? requestedMode : theme.light_colors ? 'light' : 'dark'
   const colors = theme[`${mode}_colors`] ?? theme.colors ?? {}
-  const accessLabel = theme.plan?.name ?? (theme.access_tier === 'premium' || theme.is_premium ? 'Any paid plan' : 'All users')
+  const accessLabel = theme.access_tier==='individual'?'Individual · USD '+((theme.price_minor??0)/100).toFixed(2):theme.plan?.name ?? (theme.access_tier === 'premium' || theme.is_premium ? 'Any paid plan' : 'Free · All users')
 
   return (
     <li className="theme-card-enter h-32 min-w-0">
@@ -62,6 +62,7 @@ export default function ThemeCard({ theme, onPreview, selectionMode, selected, o
           </div>}
           items={[
             { label: theme.is_active ? 'Disable theme' : 'Enable theme', disabled: busy, onSelect: () => onEnable(theme) },
+            { label: 'Delete theme', icon:'trash', danger:true, disabled:busy, onSelect:()=>onDelete(theme) },
           ]} />
       </div>
     </li>

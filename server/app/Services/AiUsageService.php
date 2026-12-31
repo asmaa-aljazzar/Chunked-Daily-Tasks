@@ -26,7 +26,7 @@ class AiUsageService
             ];
         }
 
-        $limit = max(0, (int) config('services.gemini.daily_limit', 5));
+        $limit = app(PlanEntitlements::class)->forUser($user)['ai']['daily_requests'];
         $used = (int) DB::table('ai_daily_usages')->where('user_id', $user->id)->where('usage_date', $date)->value('requests_count');
 
         return [

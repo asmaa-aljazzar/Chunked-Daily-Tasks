@@ -91,13 +91,14 @@ Respect the selected date. Treat the selected chunk as a preference that may cha
 For each task, choose a chunk_id from the supplied active chunks or null when no chunk is suitable. Treat the preferred_chunk as a preference, not a hard constraint. Match each task's concrete activity to chunk names and times; never put bedtime or pajama tasks in school or before-school chunks. Consider the user's recent completed-task examples and explicit energy check-ins as limited context, not proof of ability or current energy. Use today's energy only when planning today; do not infer missing energy.
 Use the user's language. Titles must be at most 80 characters; descriptions at most 500 characters; reasons at most 160 characters.
 Each reason must briefly connect the task to the supplied work text. Add a short chunk_reason explaining why the chosen time fits. No markdown, HTML, or claims that a task has been created.
-Priority is low, medium or high. Use medium unless evidence justifies another value. No tasks are saved by this request.
+Priority is low, medium or high. Use medium unless evidence justifies another value. Include a short priority_reason (at most 160 characters) grounded in the supplied work or context. No tasks are saved by this request.
 PROMPT;
         $itemSchema = ['type' => 'OBJECT', 'properties' => [
             'title' => ['type' => 'STRING'], 'description' => ['type' => 'STRING'],
             'reason' => ['type' => 'STRING'], 'priority' => ['type' => 'STRING', 'enum' => ['low', 'medium', 'high']],
             'chunk_id' => ['type' => 'INTEGER', 'nullable' => true], 'chunk_reason' => ['type' => 'STRING'],
-        ], 'required' => ['title', 'description', 'reason', 'priority', 'chunk_id', 'chunk_reason']];
+            'priority_reason' => ['type' => 'STRING'],
+        ], 'required' => ['title', 'description', 'reason', 'priority', 'chunk_id', 'chunk_reason', 'priority_reason']];
         $usage = app(AiUsageService::class)->consume($user);
         try {
             $response = app(GeminiSuggestionClient::class)->generate($key, $model, [
@@ -126,6 +127,7 @@ PROMPT;
             'suggestions.*.description' => ['present', 'nullable', 'string', 'max:500'],
             'suggestions.*.reason' => ['required', 'string', 'max:160'],
             'suggestions.*.priority' => ['required', Rule::in(['low', 'medium', 'high'])],
+            'suggestions.*.priority_reason' => ['sometimes', 'string', 'max:160'],
             'suggestions.*.chunk_id' => ['present', 'nullable', 'integer', Rule::in($chunkIds->all())],
             'suggestions.*.chunk_reason' => ['required', 'string', 'max:160'],
         ]);

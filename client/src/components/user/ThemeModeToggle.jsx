@@ -1,6 +1,9 @@
+import { useI18n as useUiI18n } from '../../features/locale/useI18n'
 export default function ThemeModeToggle({ mode, onChange, disabled = false }) {
+  const {t:uiT} = useUiI18n()
+
   return (
-    <div className="inline-flex shrink-0 rounded-lg border border-soft p-0.5" role="group" aria-label="Theme appearance">
+    <div className="inline-flex shrink-0 rounded-lg border border-soft p-0.5" role="group" aria-label={uiT("Theme appearance")}>
       {['light', 'dark'].map((option) => (
         <button key={option} type="button" aria-pressed={mode === option} disabled={disabled}
           onClick={() => onChange(option)}

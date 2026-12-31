@@ -15,7 +15,7 @@ class ThemeController extends Controller
     {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'tier' => ['nullable', 'string', 'regex:/^(all|premium|plan:[1-9][0-9]*)$/D'],
+            'tier' => ['nullable', 'string', 'regex:/^(all|premium|individual|plan:[1-9][0-9]*)$/D'],
             'status' => ['nullable', 'in:enabled,disabled'],
         ]);
 
@@ -31,6 +31,8 @@ class ThemeController extends Controller
             $query->whereIn('access_tier', ['free', 'all']);
         } elseif (($filters['tier'] ?? null) === 'premium') {
             $query->where('access_tier', 'premium');
+        } elseif (($filters['tier'] ?? null) === 'individual') {
+            $query->where('access_tier','individual');
         } elseif (isset($filters['tier']) && str_starts_with($filters['tier'], 'plan:')) {
             $query->where('access_tier', 'plan')
                 ->where('plan_id', substr($filters['tier'], 5));
@@ -70,7 +72,10 @@ class ThemeController extends Controller
         abort_unless($theme->user_id === null, 404);
 
         $data = $request->validate($this->rules(partial: true));
-        $data = $this->applyAccessTier($data);
+        $data = $this->applyAccessTier($data,$theme);
+        if ($theme->special_key && ($data['access_tier'] ?? $theme->access_tier) !== 'individual') {
+            throw ValidationException::withMessages(['access_tier'=>'Special collections require an individual purchase.']);
+        }
         if (isset($data['colors']) && !array_key_exists('light_colors', $data) && !array_key_exists('dark_colors', $data)) {
             $paletteMode = $data['mode'] ?? $theme->mode;
             $data[$paletteMode === 'dark' ? 'dark_colors' : 'light_colors'] = $data['colors'];
@@ -85,6 +90,18 @@ class ThemeController extends Controller
         $theme->update($data);
 
         return response()->json($theme->refresh()->load('plan:id,name'));
+    }
+
+    public function destroy(Theme $theme)
+    {
+        abort_unless($theme->user_id === null, 404);
+        DB::transaction(function () use ($theme) {
+            $theme=Theme::whereKey($theme->id)->lockForUpdate()->firstOrFail();
+            $key='theme:'.$theme->id;
+            abort_if(DB::table('cosmetic_owned_items')->where('item_key',$key)->exists() || DB::table('cosmetic_checkouts')->where('item_key',$key)->exists(), 409, 'This theme has purchase records. Disable it instead to preserve customer ownership and payment history.');
+            $theme->delete();
+        });
+        return response()->noContent();
     }
 
     public function bulk(Request $request)
@@ -118,7 +135,7 @@ class ThemeController extends Controller
         return $data;
     }
 
-    private function applyAccessTier(array $data): array
+    private function applyAccessTier(array $data, ?Theme $theme=null): array
     {
         if (isset($data['access_tier'])) {
             if ($data['access_tier'] === 'plan') {
@@ -130,9 +147,23 @@ class ThemeController extends Controller
                 $data['plan_id'] = null;
                 $data['is_premium'] = $data['access_tier'] === 'premium';
             }
+            if ($data['access_tier'] === 'individual') {
+                $price=$data['price_minor']??($theme?->access_tier==='individual'?$theme->price_minor:null);
+                if (!$price || $price<50) throw ValidationException::withMessages(['price_minor'=>'Enter an individual price of at least USD 0.50.']);
+                $data['price_minor']=$price;
+            } else {
+                $data['price_minor']=null;
+            }
         } elseif (isset($data['is_premium'])) {
             $data['access_tier'] = $data['is_premium'] ? 'premium' : 'all';
             $data['plan_id'] = null;
+            $data['price_minor']=null;
+        } elseif(array_key_exists('price_minor',$data)) {
+            if($theme?->access_tier==='individual'){
+                if (!$data['price_minor'] || $data['price_minor']<50) throw ValidationException::withMessages(['price_minor'=>'Enter an individual price of at least USD 0.50.']);
+            } else {
+                $data['price_minor']=null;
+            }
         }
 
         return $data;
@@ -169,8 +200,9 @@ class ThemeController extends Controller
             'dark_colors.accent' => $darkColor,
             'is_active' => ['sometimes', 'required', 'boolean'],
             'is_premium' => ['sometimes', 'required', 'boolean'],
-            'access_tier' => [...$presence, 'in:all,premium,plan'],
+            'access_tier' => [...$presence, 'in:all,free,premium,plan,individual'],
             'plan_id' => ['nullable', 'integer', 'exists:plans,id', 'required_if:access_tier,plan'],
+            'price_minor' => ['sometimes','nullable','integer','min:50','max:100000'],
         ];
     }
 }

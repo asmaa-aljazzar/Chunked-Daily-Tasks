@@ -1,8 +1,12 @@
+import { useI18n as useUiI18n } from '../../features/locale/useI18n'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import api from '../../api'
+import api, { ensureCsrfCookie } from '../../api'
+import SproutStory from '../../components/user/SproutStory'
 
 export default function ResendVerification() {
+  const {t:uiT} = useUiI18n()
+
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [submitted, setSubmitted] = useState(false)
@@ -17,7 +21,7 @@ export default function ResendVerification() {
     setSubmitted(false)
 
     try {
-      await api.get('/sanctum/csrf-cookie')
+      await ensureCsrfCookie()
       await api.post('/email/verification-resend', { email })
       setSubmitted(true)
     } catch (error) {
@@ -30,20 +34,17 @@ export default function ResendVerification() {
   }
 
   return (
-    <main>
-      <h1>Request a new verification link</h1>
-      <form onSubmit={handleSubmit}>
-        <label>
-          Email
-          <input name="email" type="email" autoComplete="email" maxLength={255} required />
+    <SproutStory title={uiT("Request a new verification link")}>
+      <form className="sprout-story__form" onSubmit={handleSubmit}>
+        <label>{uiT("Email")}<input name="email" type="email" autoComplete="email" maxLength={255} required />
         </label>
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Requesting…' : 'Send verification link'}
+        <button className="sprout-story__primary" type="submit" disabled={isSubmitting}>
+          {isSubmitting ? uiT("Requesting…") : uiT("Send verification link")}
         </button>
       </form>
-      {error && <p role="alert">{error}</p>}
-      {submitted && <p role="status">If this address has an unverified account, check your inbox for a verification link.</p>}
-      <Link to="/login">Go to sign in</Link>
-    </main>
+      {error && <p role="alert">{uiT(error)}</p>}
+      {submitted && <p role="status">{uiT("If this address has an unverified account, check your inbox for a verification link.")}</p>}
+      <div className="sprout-story__links"><Link to="/login">{uiT("Go to sign in")}</Link></div>
+    </SproutStory>
   )
 }

@@ -147,4 +147,26 @@ class DayTaskReviewTest extends TestCase
             ->assertOk()->assertJsonPath('completed_at', null);
         $this->assertNull($user->tasks()->findOrFail($taskId)->completed_at);
     }
+
+    public function test_reorder_and_undo_preserve_task_and_checklist_identity(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+        $this->actingAs($user);
+        $date = '2026-12-12';
+        $first = $this->postJson('/api/tasks', [
+            'title' => 'First', 'planned_date' => $date,
+            'checklist_items' => [['title' => 'One'], ['title' => 'Two']],
+        ])->assertCreated()->json();
+        $second = $this->postJson('/api/tasks', ['title' => 'Second', 'planned_date' => $date])->assertCreated()->json();
+        $this->patchJson('/api/tasks/reorder', [
+            'ids' => [$second['id'], $first['id']], 'date' => $date, 'chunk_id' => null,
+        ])->assertOk();
+        $steps = array_reverse(array_column($first['checklist_items'], 'id'));
+        $this->patchJson("/api/tasks/{$first['id']}/checklist/reorder", ['ids' => $steps])->assertOk();
+        $this->deleteJson("/api/tasks/{$first['id']}")->assertNoContent();
+        $this->patchJson('/api/tasks/restore', ['ids' => [$first['id']]])->assertOk()->assertJsonPath('tasks.0.id', $first['id']);
+        $tasks = $this->getJson('/api/tasks?planned_date='.$date)->assertOk()->json('tasks');
+        $this->assertSame([$second['id'], $first['id']], array_column($tasks, 'id'));
+        $this->assertSame($steps, collect($tasks[1]['checklist_items'])->sortBy('sort_order')->pluck('id')->all());
+    }
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import api from '../../api'
-import AdminDialog from '../../components/admin/AdminDialog'
+import api, { ensureCsrfCookie } from '../../api'
+import AdminDialog, { AdminDialogTitle } from '../../components/admin/AdminDialog'
 import AdminLoading from '../../components/admin/AdminLoading'
 import AdminPageHeader from '../../components/admin/AdminPageHeader'
 import AdminPagination from '../../components/admin/AdminPagination'
@@ -65,13 +65,30 @@ export default function Plans() {
 
     const form = event.currentTarget
     const payload = Object.fromEntries(new FormData(form))
+    payload.is_active = payload.is_active === '1'
+    payload.features = {
+      ...(payload.ai_daily_requests !== '' ? { ai: { daily_requests: Number(payload.ai_daily_requests) } } : {}),
+      rooms: { create: payload.rooms_create === '1', max_participants: Number(payload.rooms_max_participants) },
+      camera: { custom_backgrounds: payload.camera_custom_backgrounds === '1' },
+      decorations: { custom: payload.decorations_custom === '1', animated_frame: payload.decorations_animated_frame === '1', sprout_accessories: payload.decorations_sprout_accessories === '1' },
+        watch: { playlists: payload.watch_playlists === '1', max_videos: Number(payload.watch_max_videos || 50) },
+    }
+    delete payload.ai_daily_requests
+    delete payload.rooms_create
+    delete payload.rooms_max_participants
+    delete payload.camera_custom_backgrounds
+    delete payload.decorations_custom
+    delete payload.decorations_animated_frame
+    delete payload.decorations_sprout_accessories
+      delete payload.watch_playlists
+      delete payload.watch_max_videos
     const setFormError = plan ? setEditError : setCreateError
 
     setFormError('')
     setIsSaving(true)
 
     try {
-      await api.get('/sanctum/csrf-cookie')
+      await ensureCsrfCookie()
 
       if (plan) {
         await api.patch(`/api/admin/plans/${plan.id}`, payload)
@@ -113,9 +130,11 @@ export default function Plans() {
               {plans.map((plan) => (
                 <li
                   key={plan.id}
-                  className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 py-4"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-4 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
                 >
-                  <span className="min-w-0 break-words font-medium">{plan.name}</span>
+                  <span className="min-w-0 break-words font-medium">{plan.name}
+                    <span className="block text-xs font-normal text-[var(--admin-muted)]">{plan.monthly_freezes ?? 'Default'} freezes/month</span>
+                  </span>
 
                   <span className="whitespace-nowrap text-center font-semibold tabular-nums">
                     {plan.price}{' '}
@@ -132,7 +151,7 @@ export default function Plans() {
                       setEditError('')
                       setEditingPlan(plan)
                     }}
-                    className={`${secondaryButtonClass} justify-self-end`}
+                    className={`${secondaryButtonClass} col-span-2 w-full sm:col-span-1 sm:w-auto sm:justify-self-end`}
                   >
                     Edit
                   </button>
@@ -182,14 +201,14 @@ export default function Plans() {
       >
         {editingPlan && (
           <>
-            <h2 id="edit-plan-title" className="m-0! mb-4! text-2xl! text-inherit!">
+            <AdminDialogTitle id="edit-plan-title" className="m-0! text-2xl! text-inherit!">
               Edit plan
-            </h2>
+            </AdminDialogTitle>
 
             <form
               key={editingPlan.id}
               onSubmit={(event) => savePlan(event, editingPlan)}
-              className="grid gap-4 text-sm"
+              className="mt-4 grid gap-4 text-sm"
             >
               <PlanFields plan={editingPlan} />
               {editError && <p role="alert">{editError}</p>}

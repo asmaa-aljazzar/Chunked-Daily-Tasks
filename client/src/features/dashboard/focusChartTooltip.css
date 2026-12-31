@@ -1,0 +1,25 @@
+.focus-chart-tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: 500;
+  pointer-events: none;
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  max-width: min(230px, calc(100vw - 20px));
+  padding: 8px 11px;
+  box-sizing: border-box;
+  border: 1px solid var(--theme-control-border);
+  border-radius: 12px;
+  color: var(--theme-text);
+  background: var(--theme-surface);
+  box-shadow: 0 5px 20px #0002;
+  text-align: start;
+  animation: focus-chart-tooltip-in .14s ease-out both;
+}
+.focus-chart-tooltip__date { font-size: 11px; color: var(--theme-text-muted, var(--theme-text)); opacity: .8; }
+.focus-chart-tooltip__duration { display: flex; align-items: center; gap: 6px; color: var(--primary); font-size: 14px; font-variant-numeric: tabular-nums; }
+.focus-chart-tooltip__duration > span { width: 7px; height: 7px; background: var(--primary); border-radius: 50%; }
+@keyframes focus-chart-tooltip-in { from { opacity: 0; translate: 0 3px; } to { opacity: 1; translate: none; } }
+@media (prefers-reduced-motion: reduce) { .focus-chart-tooltip { animation: none; } }

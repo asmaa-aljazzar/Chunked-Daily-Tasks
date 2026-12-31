@@ -1,0 +1,81 @@
+.rhythm-library{display:grid;gap:1rem;min-width:0}
+.rhythm-library--quick{margin-top:1rem}
+.rhythm-library-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.rhythm-library-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:start}
+.rhythm-library-current{display:grid;gap:.55rem;min-width:0}
+.rhythm-library-browse{min-width:0;display:grid;gap:1.15rem}
+.rhythm-library-section-heading{display:flex;align-items:center;gap:.5rem;color:var(--theme-ink);margin-bottom:.5rem}
+.rhythm-library-current>.rhythm-library-section-heading{margin-bottom:0}
+.rhythm-library-section-heading>h3{margin:0;font-size:.9rem;font-weight:650}
+.rhythm-library-section-heading>svg{color:var(--primary)}
+.rhythm-library-section-heading>span{font-size:.68rem;border-radius:100rem;padding:.13rem .42rem;background:var(--theme-tint);color:var(--theme-text)}
+.rhythm-library-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12.5rem),1fr));gap:.6rem;align-items:stretch}
+.rhythm-library-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;border:1px solid var(--theme-control-border);border-radius:.85rem;padding:.5rem;background:var(--theme-surface)}
+.rhythm-library-filters{display:flex;flex-wrap:wrap;gap:.2rem}
+.rhythm-library-filters>button{font-size:.71rem;font-weight:550;padding:.45rem .65rem;border-radius:.55rem;color:var(--theme-text);border:1px solid transparent;white-space:nowrap}
+.rhythm-library-filters>button:hover{background:var(--theme-tint)}
+.rhythm-library-filters>button[aria-pressed=true]{background:var(--theme-tint-strong);border-color:var(--theme-control-border);color:var(--theme-ink);font-weight:650}
+.rhythm-library-search{display:flex;align-items:center;gap:.45rem;min-width:10rem;flex:1;border:1px solid var(--theme-control-border);border-radius:.55rem;padding:.45rem .6rem;color:var(--theme-ink)}
+.rhythm-library-search>svg{flex:none;color:var(--primary)}
+.rhythm-library-search>input{width:100%;min-width:0;background:transparent;padding:0;border:0;color:var(--theme-text);font-size:.73rem;outline:none}
+.rhythm-library-search:focus-within{outline:2px solid var(--primary);outline-offset:2px}
+.rhythm-library-badge{display:inline-flex;align-items:center;gap:.25rem;flex:none;padding:.25rem .45rem;border:1px solid var(--theme-control-border);border-radius:100rem;font-size:.62rem;font-weight:650;color:var(--primary);background:var(--theme-tint-strong)}
+.rhythm-library-badge--default{font-weight:550;color:var(--theme-text);background:var(--theme-tint)}
+.rhythm-library-empty{display:grid;justify-items:center;text-align:center;gap:.5rem;border:1px dashed var(--theme-control-border);border-radius:.85rem;padding:1.65rem 1rem;color:var(--theme-text)}
+.rhythm-library-empty>svg{color:var(--primary)}
+.rhythm-library-empty>p{margin:0;font-size:.84rem;font-weight:600}
+.rhythm-library-empty>span{font-size:.72rem;opacity:.78}
+.rhythm-library-empty--compact{padding:1rem}
+@media(min-width:760px){.rhythm-library-layout{grid-template-columns:minmax(14rem,.85fr) minmax(0,1.8fr)}}
+@media(min-width:1040px){.rhythm-library--page .rhythm-library-layout{grid-template-columns:minmax(17rem,1fr) minmax(0,2.25fr)}}
+/* Browsing cards stay compact. Full local times remain on the active card and detail dialog. */
+.rhythm-library-card--compact{min-height:10.25rem}
+.rhythm-library-card--compact h4{line-height:1.25}
+.rhythm-library-card--compact>div:last-child{padding-top:.65rem}
+.rhythm-current-mobile-view{display:none}
+@media(max-width:759px){
+  .rhythm-library-current .rhythm-library-card--expanded>ul>li:nth-child(n+3){display:none}
+  .rhythm-current-mobile-view{display:block;width:100%;text-align:start;margin-bottom:.25rem}
+}
+
+.rhythm-library-grid:has(>article:only-child){grid-template-columns:minmax(min(100%,12.5rem),23rem)}
+
+/* The quick library is a bounded modal: its header, active card and filters never scroll with the results. */
+.rhythm-library-results{min-width:0;display:grid;gap:1.15rem;align-content:start}
+.dialog-backdrop:has(>.rhythm-library-dialog){overflow:hidden}
+.rhythm-library-dialog{height:min(46rem,calc(100dvh - 2rem))}
+.rhythm-library-dialog>.rhythm-library-dialog-content{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.rhythm-library-dialog-content>div:first-child{flex-shrink:0}
+.rhythm-library--quick{display:flex;flex-direction:column;flex:1;min-height:0}
+.rhythm-library--quick>.rhythm-library-actions,.rhythm-library--quick>[role=alert]{flex-shrink:0}
+.rhythm-library--quick .rhythm-library-layout{flex:1;min-height:0;align-items:stretch;grid-template-rows:minmax(0,1fr)}
+.rhythm-library--quick .rhythm-library-current{align-content:start;min-height:0}
+.rhythm-library--quick .rhythm-library-browse{display:flex;flex-direction:column;min-height:0;gap:.9rem}
+.rhythm-library--quick .rhythm-library-tools{flex-shrink:0}
+.rhythm-library--quick .rhythm-library-results{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding-inline-end:.35rem;padding-bottom:.4rem;--chunked-scroll-thumb:color-mix(in srgb,var(--primary) 65%,transparent)}
+.rhythm-library-results:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:.5rem}
+@media(max-height:700px){
+  .rhythm-library--quick .rhythm-library-current .rhythm-library-local-times>span:not(:first-of-type){display:none}
+  .rhythm-library--quick .rhythm-library-current .rhythm-library-card--expanded>ul>li:nth-child(n+4){display:none}
+}
+@media(max-width:759px){
+  .rhythm-library--quick{gap:.65rem;margin-top:.65rem}
+  .rhythm-library--quick .rhythm-library-layout{grid-template-rows:auto minmax(0,1fr);gap:.65rem}
+  .rhythm-library--quick .rhythm-library-current{gap:.3rem}
+  .rhythm-library--quick .rhythm-library-current .rhythm-library-card--expanded{padding:.6rem}
+  .rhythm-library--quick .rhythm-library-current .rhythm-library-local-times{display:none}
+  .rhythm-library--quick .rhythm-library-current .rhythm-library-card--expanded>ul{margin-top:.45rem}
+  .rhythm-library--quick .rhythm-library-current .rhythm-library-card--expanded>div:last-child{padding-top:.45rem}
+  .rhythm-library--quick .rhythm-library-browse{gap:.6rem}
+}
+@media(max-height:545px),(max-width:759px) and (max-height:740px){
+  .rhythm-library--quick .rhythm-library-current .rhythm-library-local-times,
+  .rhythm-library--quick .rhythm-library-current .rhythm-library-card--expanded>ul{display:none}
+}
+@media(max-height:440px),(max-width:759px) and (max-height:530px){
+  /* At extreme zoom or landscape phone height, scroll the library content rather than clipping its controls. */
+  .rhythm-library-dialog>.rhythm-library-dialog-content{overflow-y:auto}
+  .rhythm-library--quick{flex:none}
+  .rhythm-library--quick .rhythm-library-layout{flex:none;grid-template-rows:auto;align-items:start}
+  .rhythm-library--quick .rhythm-library-results{flex:none;max-height:55dvh}
+}

@@ -20,8 +20,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if ($this->app->environment('local') && $this->app->runningInConsole()) {
+            // Laravel's reloadable dev server otherwise strips custom PHP scan dirs
+            // before starting its child PHP process.
+            \Illuminate\Foundation\Console\ServeCommand::$passthroughVariables[] = 'PHP_INI_SCAN_DIR';
+        }
         ResetPassword::createUrlUsing(function (object $notifiable, string $token) {
-            return config('app.frontend_url')."/password-reset/$token?email={$notifiable->getEmailForPasswordReset()}";
+            return rtrim(config('app.frontend_url'), '/').'/password-reset/'.rawurlencode($token).'?'.http_build_query(['email' => $notifiable->getEmailForPasswordReset()], '', '&', PHP_QUERY_RFC3986);
         });
     }
 }

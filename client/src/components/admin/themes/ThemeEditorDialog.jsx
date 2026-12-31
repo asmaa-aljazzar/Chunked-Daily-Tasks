@@ -1,4 +1,5 @@
-import AdminDialog from '../AdminDialog'
+import Select from '../../ui/Select'
+import AdminDialog, { AdminDialogTitle } from '../AdminDialog'
 
 const colorKeys = ['primary', 'background', 'surface', 'text', 'accent']
 
@@ -12,7 +13,7 @@ const secondaryButtonClass =
   'rounded-lg border border-[var(--admin-line)] px-4 py-2 text-sm disabled:opacity-50'
 
 export default function ThemeEditorDialog({
-  dialogRef, themeName, setThemeName, mode, setMode, palettes, setPalettes, accessScope, setAccessScope, plans, plansLoading, plansError,
+  dialogRef, themeName, setThemeName, mode, setMode, palettes, setPalettes, accessScope, setAccessScope, themePrice, setThemePrice, plans, plansLoading, plansError,
   description, setDescription, isCreating, isSuggesting, paletteError, createError, handleSuggestPalette, handleCreateTheme,
   handleShowPreview, fieldClass, isEditing
 }) {
@@ -27,9 +28,9 @@ export default function ThemeEditorDialog({
       busy={isCreating}
     >
       <div className="mb-5 flex items-center justify-between gap-3">
-        <h2 id="theme-editor-heading" className="m-0! text-xl! text-inherit!">
+        <AdminDialogTitle id="theme-editor-heading" className="m-0! text-xl! text-inherit!">
           {isEditing ? 'Edit theme' : 'Add theme'}
-        </h2>
+        </AdminDialogTitle>
 
         <button
           type="button"
@@ -70,23 +71,28 @@ export default function ThemeEditorDialog({
               </div>
               <label className="flex items-center gap-2 text-xs">
                 Who can use it?
-                <select
+                <Select
                   value={accessScope}
                   onChange={(event) => setAccessScope(event.target.value)}
                   disabled={isCreating}
                   className="rounded-lg border border-[var(--admin-line)] bg-[var(--admin-canvas)] px-2 py-1.5 text-[var(--admin-text)]"
                 >
-                  <option value="all">All users</option>
-                  {accessScope === 'premium' && <option value="premium">Any paid plan (legacy)</option>}
+                  <option value="all">Free (all users)</option>
+                  <option value="premium">Premium (any paid plan)</option>
+                  <option value="individual">Individual purchase</option>
                   {plans.map((plan) => (
                     <option key={plan.id} value={`plan:${plan.id}`} disabled={!plan.is_active}>
                       {plan.name}{plan.is_active ? '' : ' (inactive)'}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </div>
           </div>
+          {accessScope==='individual'&&<label className="block text-xs font-medium">Individual price (USD)
+            <input type="number" required min="0.50" max="1000" step="0.01" value={themePrice} onChange={event=>setThemePrice(event.target.value)} disabled={isEditorBusy} className={fieldClass}/>
+            <span className="mt-1 block text-[var(--admin-muted)]">One-time purchase; independent of Premium.</span>
+          </label>}
           {plansError && <p role="alert" className="m-0 text-xs text-[var(--admin-danger,#a34f43)]">{plansError}</p>}
           <div className="grid min-w-0 gap-3">
             <label>

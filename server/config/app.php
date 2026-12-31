@@ -40,6 +40,7 @@ return [
     */
 
     'debug' => (bool) env('APP_DEBUG', false),
+    'appearance_testing' => (bool) env('APPEARANCE_TESTING_ENABLED', false),
 
     /*
     |--------------------------------------------------------------------------

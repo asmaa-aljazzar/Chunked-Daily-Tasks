@@ -63,6 +63,11 @@ class TaskSuggestionService
             ->selectRaw('planned_date, COUNT(*) as task_count')->groupBy('planned_date')->pluck('task_count');
 
         $context = [
+            'habits' => $user->habits()->whereNull('archived_at')->orderBy('id')->limit(20)
+                ->get(['id', 'title', 'weekdays', 'planned_time', 'chunk_id'])->map(fn ($habit) => [
+                    'title' => $habit->title, 'weekdays' => $habit->weekdays, 'planned_time' => $habit->planned_time,
+                    'chunk_id' => $habit->chunk_id, 'recent_completion_days' => $habit->completions()->whereBetween('completed_on', [$today->subDays(30)->toDateString(), $today->toDateString()])->whereColumn('completed_count', '>=', 'target_count')->count(),
+                ])->all(),
             'task' => $task,
             'goal' => isset($task['goal_id']) ? $user->goals()->findOrFail($task['goal_id'])->only(['id', 'title', 'description']) : null,
             'goal_tasks' => isset($task['goal_id']) ? $user->tasks()->where('goal_id', $task['goal_id'])
@@ -101,6 +106,11 @@ class TaskSuggestionService
                 'sampled_planned_days' => $dailyCounts->count(),
             ],
         ];
+        // Notes leave the application only after the explicit per-request checkbox.
+        if ($settings?->onboarding_ai_allowed) $context['authorized_routine_preferences'] = \Illuminate\Support\Facades\DB::table('onboarding_answers')->where('user_id', $user->id)->pluck('answer', 'question_key')->map(fn ($value) => json_decode($value, true))->all();
+        if ($task['include_journal'] ?? false) $context['authorized_reflection_notes'] = $user->reflections()
+            ->whereDate('to_date', '<=', $today->toDateString())->whereDate('to_date', '>=', $today->subDays(7)->toDateString())
+            ->latest('to_date')->limit(5)->get(['to_date', 'note'])->map(fn ($entry) => ['date' => $entry->to_date->toDateString(), 'note' => Str::limit($entry->note ?? '', 1500)])->all();
 
         $instruction = <<<'PROMPT'
 You are Chunked's planning assistant. Give concise, useful advice in the user's language.
@@ -114,7 +124,7 @@ Prefer the selected chunk when it fits, but use task meaning and chunk times to 
 Suggest a priority with a reason; do not invent deadlines or stakes. Consider whether the day may be too full relative to its unfinished tasks and historical planning pattern.
 Do not diagnose overwhelm, infer emotional state, or claim capacity from task counts alone. Use uncertain when evidence is limited. Task durations and task start times are not recorded.
 Completion hours are only completion patterns, not proof of the most productive time or time spent working. Completed focus sessions give stronger evidence of work times, but not task-specific speed.
-Work-time preferences are not available yet. Never infer a favorite time from history. If history is sparse, explicitly say that there is not enough history for a personalized best time; offer a tentative option based on chunk times.
+Use authorized_routine_preferences only when supplied with explicit consent. A supplied preferred_work_time is a stated preference, not measured productivity. Otherwise never infer a favorite time from history. If history is sparse, explicitly say that there is not enough history for a personalized best time; offer a tentative option based on chunk times.
 Treat historical samples as samples, not complete totals. Suggest up to three practical next steps, including a smaller task or postponement if useful. Never suggest deleting an important commitment just to reduce counts.
 Do not claim anything has been moved, completed, saved or changed. Advice only. Each explanation should be one short sentence. No markdown or HTML.
 PROMPT;

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Habits;
 
 use App\Http\Controllers\Controller;
 use App\Models\Reflection;
+use App\Models\ReflectionPage;
 use App\Models\User;
 use App\Services\AiUsageService;
 use App\Services\GeminiSuggestionClient;
@@ -83,8 +84,8 @@ class HabitGuidanceController extends Controller
             'date' => $today,
             'language' => $user->settings?->language ?? 'en',
             'intention' => $user->settings?->habit_intention,
-            'check_in_today' => $this->checkInData($user),
-            'recent_reflection' => $this->checkInData($user, true),
+            'check_in_today' => array_diff_key($this->checkInData($user), ['note' => true]),
+            'recent_reflections' => ReflectionPage::readableContext($user),
             'active_habit_count' => $user->habits()->whereNull('archived_at')->count(),
             'recent_habits' => $habits->makeHidden('id'),
         ];
@@ -109,13 +110,12 @@ class HabitGuidanceController extends Controller
         return response()->json(['tip' => trim($tip), 'usage' => $allowance]);
     }
 
-    private function checkInData(User $user, bool $previous = false): array
+    private function checkInData(User $user): array
     {
         $today = ActivityDays::today($user);
         $reflection = $user->reflections()
-            ->when($previous, fn ($query) => $query->whereDate('to_date', '<', $today->toDateString())
-                ->whereDate('to_date', '>=', $today->subDays(7)->toDateString()),
-                fn ($query) => $query->whereDate('from_date', $today->toDateString())->whereDate('to_date', $today->toDateString()))
+            ->whereDate('from_date', $today->toDateString())
+            ->whereDate('to_date', $today->toDateString())
             ->latest('to_date')->latest('id')->first();
 
         return ['date' => $reflection?->to_date?->toDateString(), 'energy' => $reflection?->energy,
