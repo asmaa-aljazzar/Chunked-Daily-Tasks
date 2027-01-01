@@ -26,3 +26,24 @@
 @media (prefers-reduced-motion: reduce) {
   .task-shine-once { animation-duration: 1ms; }
 }
+
+/* Narrow cards need their own action row; preserving a single desktop row
+   reduced the actual title to one or two letters on a 320px phone. */
+@media (max-width: 37.5rem) {
+  .task-list-viewport { --task-row-height: 7.25rem; }
+  .chunked-task-row {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto auto;
+    grid-template-rows: auto minmax(32px,auto);
+    column-gap: .25rem;
+    row-gap: .15rem;
+    align-content: center;
+    border: 1px solid var(--theme-track);
+  }
+  .chunked-task-row .task-row-main { grid-column: 1 / -1; grid-row: 1; }
+  .chunked-task-row .task-row-title { -webkit-line-clamp: 2; line-height: 1.25; }
+  .chunked-task-row .task-row-priority { grid-column: 1; grid-row: 2; justify-self: start; margin-top: 0; }
+  .chunked-task-row .task-row-reorder { grid-column: 2; grid-row: 2; min-width: 36px; min-height: 36px; }
+  .chunked-task-row .task-row-menu { grid-column: 3; grid-row: 2; justify-self: end; }
+  .chunked-task-row .task-row-menu > button { min-width: 36px; min-height: 36px; }
+}

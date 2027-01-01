@@ -5,6 +5,8 @@ namespace App\Http\Requests\Auth;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Support\FocusRoomInvite;
+use App\Support\BetaAdmission;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -30,6 +32,7 @@ class LoginRequest extends FormRequest
         return [
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
+            'room_invite' => FocusRoomInvite::rules(),
         ];
     }
 
@@ -46,6 +49,11 @@ class LoginRequest extends FormRequest
             $this->only('email', 'password'),
             function ($user): bool {
                 if ($user->role !== 'admin' && ! $user->hasVerifiedEmail()) {
+                    // Auth::attemptWhen has already validated this account's credentials.
+                    // Never bind an intent to an unrelated account via an email-resend form.
+                    if (BetaAdmission::canSignIn($user) && ($room = FocusRoomInvite::token($this->input('room_invite')))) {
+                        $user->forceFill(['pending_focus_invite' => $room])->save();
+                    }
                     throw ValidationException::withMessages([
                         'email' => 'Verify your email before signing in.',
                     ]);

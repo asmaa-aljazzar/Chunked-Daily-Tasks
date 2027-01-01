@@ -730,3 +730,20 @@
 @media (pointer: coarse) {
   .reflections .reflection-day-list { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--primary) 55%, transparent) transparent; }
 }
+
+/* Let a touch scroll continue out of the writing paper at either boundary. */
+@media (max-width: 47.99rem) {
+  .reflection-book > .reflection-paper { overscroll-behavior-y: auto; scrollbar-width: thin; }
+  .reflection-writing-layout .reflection-book { min-height: 24rem; }
+  .reflection-mascot-status .reflection-actions { flex-wrap: wrap; white-space: normal; }
+  .reflections :is(.reflection-history-heading,.reflection-calendar-toggle) { width: 2.75rem; height: 2.75rem; flex-basis: 2.75rem; }
+  .reflection-calendar-grid button { min-height: 2rem; }
+}
+
+@media (pointer: coarse) {
+  .reflection-toolbar :is(button,summary), .reflection-folio button {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .reflection-toolbar { flex-wrap: wrap; }
+}

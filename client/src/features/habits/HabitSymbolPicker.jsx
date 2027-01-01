@@ -1,3 +1,5 @@
+import DecorationSymbolPicker from '../decorations/DecorationSymbolPicker'
+import { isDecorationSymbol } from '../decorations/decorationSymbols'
 import { useI18n as useUiI18n } from '../locale/useI18n'
 import { useEffect, useRef, useState } from 'react'
 import HabitSymbol from './HabitSymbol'
@@ -31,6 +33,7 @@ export default function HabitSymbolPicker({ value, title, color, animated, onCho
   const {t:uiT} = useUiI18n()
 
   const [mode, setMode] = useState(() => {
+    if (isDecorationSymbol(value)) return 'decorations'
     if (animated && emojiAnimations.has(value)) return 'animated'
     if (!icons.some(([key]) => key === value)) return 'emoji'
     return animated ? 'animated' : 'icons'
@@ -46,10 +49,10 @@ export default function HabitSymbolPicker({ value, title, color, animated, onCho
 
   return <div className="mt-4 space-y-4" style={habitColors(color)}>
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="inline-flex gap-1 rounded-xl border border-soft p-1" role="group" aria-label={uiT("Symbol type")}>
-        {[['emoji', 'Emoji'], ['icons', 'Icons'], ['animated', 'Animated']].map(([key, label]) => <button key={key} type="button"
+      <div className="inline-flex flex-wrap gap-1 rounded-xl border border-soft p-1" role="group" aria-label={uiT("Symbol type")}>
+        {[['emoji', 'Emoji'], ['icons', 'Icons'], ['animated', 'Animated'], ['decorations', 'Decorations']].map(([key, label]) => <button key={key} type="button"
           ref={mode === key ? activeTab : undefined} aria-pressed={mode === key} className={tabStyle} onClick={() => setMode(key)}>
-          {label}
+          {uiT(label)}
         </button>)}
       </div>
       <button type="button" onClick={() => onChoose('', true)} className="min-h-9 rounded-lg border border-soft px-3 text-xs font-semibold hover:bg-current/5">{uiT("Choose automatically")}</button>
@@ -60,7 +63,7 @@ export default function HabitSymbolPicker({ value, title, color, animated, onCho
         {label}
       </button>)}
     </div>}
-    <div className={`grid gap-1.5 ${previewMotion ? 'grid-cols-3 sm:grid-cols-4' : 'grid-cols-5 sm:grid-cols-8'}`}
+    {mode === 'decorations' ? <DecorationSymbolPicker value={value} onChoose={symbol => onChoose(symbol, animated)}/> : <div className={`grid gap-1.5 ${previewMotion ? 'grid-cols-3 sm:grid-cols-4' : 'grid-cols-5 sm:grid-cols-8'}`}
       role="group" aria-label={showAnimatedEmoji ? uiT("Animated emoji choices") : previewMotion ? uiT("Animated theme icon choices") : mode === 'emoji' ? uiT("Emoji choices") : uiT("Icon choices")}>
       {choices.map(([symbol, label], index) => <button key={symbol} type="button"
         aria-label={label} title={label} aria-pressed={value === symbol && (mode === 'emoji' || animated === previewMotion)}
@@ -70,7 +73,7 @@ export default function HabitSymbolPicker({ value, title, color, animated, onCho
         <HabitSymbol symbol={symbol} title={title} animated={previewMotion} />
         {previewMotion && <span className="text-[10px] text-muted">{label}</span>}
       </button>)}
-    </div>
+    </div>}
     <div className="flex flex-wrap items-center justify-between gap-2">
       <button type="button" onClick={onBack} className="min-h-9 rounded-lg px-2 text-xs text-muted hover:bg-current/5">{uiT("Back to habit")}</button>
       {showAnimatedEmoji && <p className="m-0 text-[10px] text-muted">{uiT("Animated emoji by")}{' '}

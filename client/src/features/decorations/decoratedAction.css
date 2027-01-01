@@ -1,0 +1,40 @@
+/* The collection link is a real themed call-to-action, not a muted setting. */
+.decoration-special-cta{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:.65rem;min-height:3rem;padding:.75rem 1rem;margin-block:0 .75rem;border-radius:.9rem;border:1px solid var(--primary);background:var(--primary);color:var(--theme-on-primary);box-shadow:0 3px 16px color-mix(in srgb,var(--primary) 28%,transparent);font-weight:700;text-align:start;transition:box-shadow .22s,transform .22s,filter .22s}
+.decoration-special-cta>svg{flex:none;position:relative;z-index:1}
+.decoration-special-cta>span{min-width:0;flex:1;position:relative;z-index:1;overflow-wrap:anywhere}
+.decoration-special-cta:before{content:"";position:absolute;z-index:0;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 20%,color-mix(in srgb,var(--theme-on-primary) 12%,transparent) 47%,transparent 72%);transform:translateX(-100%);animation:collection-shimmer 6s ease-in-out infinite}
+.decoration-special-cta:is(:hover,:focus-visible){box-shadow:0 4px 24px color-mix(in srgb,var(--primary) 45%,transparent);transform:translateY(-1px)}
+.decoration-special-cta:focus-visible{outline:2px solid var(--theme-on-primary);outline-offset:-5px}
+@keyframes collection-shimmer{0%,55%{transform:translateX(-100%)}85%,100%{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.decoration-special-cta:before{animation:none;display:none}.decoration-special-cta{transition:none}.decoration-special-cta:is(:hover,:focus-visible){transform:none}}
+
+.decoration-special-cta>.decoration-special-cta__art{position:absolute;inset-block:0;inset-inline-end:0;width:min(46%,22rem);z-index:0;pointer-events:none;overflow:hidden;opacity:.75;mask-image:linear-gradient(to right,transparent,#000 65%)}
+[dir=rtl] .decoration-special-cta>.decoration-special-cta__art{mask-image:linear-gradient(to left,transparent,#000 65%)}
+.decoration-special-cta__art .profile-cover{height:100%;width:100%;border-radius:0}
+.decoration-special-cta__arrow{border-radius:50%;padding:.2rem;background:var(--primary);box-sizing:content-box}
+@media(max-width:540px){.decoration-special-cta>.decoration-special-cta__art{opacity:.38;width:36%}}
+
+.collection-floating-marks{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.collection-floating-mark{position:absolute;inline-size:clamp(25px,4vw,44px);block-size:auto;filter:drop-shadow(0 0 3px var(--edge-secondary));animation:collection-ornament-drift 6s ease-in-out infinite alternate}
+.collection-floating-mark--0{inset-inline-start:22%;top:15%;animation-duration:6.4s}
+.collection-floating-mark--1{inset-inline-start:46%;top:0%;inline-size:clamp(20px,3vw,35px);animation-delay:-2.2s;animation-duration:7.2s}
+.collection-floating-mark--2{inset-inline-start:66%;bottom:0;inline-size:clamp(16px,2.8vw,29px);animation-delay:-4.5s;animation-duration:8.1s}
+@keyframes collection-ornament-drift{from{translate:0 -3px;rotate:-8deg;opacity:.72}to{translate:3px 4px;rotate:9deg;opacity:1}}
+.collection-floating-marks[data-motion=off] :is(svg,g,path){animation:none!important}
+@media(prefers-reduced-motion:reduce){.collection-floating-marks *{animation:none!important}}
+
+.decoration-special-cta{min-width:0;max-width:100%;text-decoration:none}
+.decoration-special-cta.decorated-action--compact{min-height:44px;padding:.55rem .75rem;margin:0;font-size:.8rem;gap:.5rem}
+.decorated-action--block{width:100%;margin:0}
+.decoration-special-cta[data-motion=off]:before{animation:none;display:none}
+.decoration-special-cta:disabled{opacity:.55;cursor:not-allowed;transform:none}
+
+/* Gallery buttons show a single matching ornament, not a second busy cover. */
+.decoration-card__choose--illustrated{position:relative;isolation:isolate;overflow:hidden;min-height:44px}
+.decoration-card__choose-label{position:relative;z-index:1;display:block;min-width:0;overflow-wrap:anywhere}
+.decoration-card__choose-art{position:absolute;inset-inline-end:.35rem;inset-block:0;width:2rem;display:grid;place-items:center;pointer-events:none;opacity:.8;z-index:0}
+.decoration-card__choose-art .collection-single-mark{width:100%;height:auto;filter:drop-shadow(0 1px 2px #0004);animation:collection-ornament-drift 7s ease-in-out infinite alternate}
+.decoration-card__choose--illustrated:disabled .decoration-card__choose-art{opacity:.35}
+.decoration-card__choose--illustrated[data-motion=off] .decoration-card__choose-art *{animation:none!important}
+@media(max-width:540px){.decoration-card__choose-art{opacity:.35;width:1.45rem;inset-inline-end:.15rem}}
+@media(prefers-reduced-motion:reduce){.decoration-card__choose-art *{animation:none!important}}

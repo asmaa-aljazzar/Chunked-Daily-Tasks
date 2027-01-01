@@ -6,13 +6,14 @@ use App\Models\User;
 use App\Support\ActivityDays;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use Tests\Concerns\HasPremiumRhythmAccess;
 
 class DayRhythmHistoryTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, HasPremiumRhythmAccess;
     public function test_past_rhythm_survives_edits_and_an_explicit_change_does_not_change_today(): void
     {
-        $user = User::factory()->create(['role' => 'user']);
+        $user = $this->withPremiumRhythms(User::factory()->create(['role' => 'user']));
         $rhythm = $user->dayStructures()->create(['name' => 'Original', 'type' => 'custom']);
         $chunk = $rhythm->chunks()->create(['name' => 'Morning', 'start_time' => '08:00', 'end_time' => '12:00', 'sort_order' => 1]);
         $user->activeDayStructure()->associate($rhythm)->save();

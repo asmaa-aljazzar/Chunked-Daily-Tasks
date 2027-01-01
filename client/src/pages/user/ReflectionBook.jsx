@@ -1,3 +1,4 @@
+import DecorationSymbol from '../../features/decorations/DecorationSymbol'
 import { useI18n as useUiI18n } from '../../features/locale/useI18n'
 import Icon from '../../components/ui/Icon'
 import DropdownMenu from '../../components/ui/DropdownMenu'
@@ -63,7 +64,15 @@ export default function ReflectionBook({ spread, rightPage, turn, paper, canSwit
                     changeBlock(i, (current) => replaceWriting(current, current.text.slice(0, from) + next + current.text.slice(end), { start: from, end }, typingStyle))
                     requestAnimationFrame(() => field.setSelectionRange(from + next.length, from + next.length))
                   }} />
-              ) : <figure key={i} data-image-size={block.size ?? 'medium'}>
+              ) : block.type === 'decoration' ? <div key={i} className="reflection-decoration-sticker" data-image-size={block.size ?? 'small'}>
+                <DecorationSymbol value={block.symbol} animated={false} />
+                <DropdownMenu label={uiT("Decoration icon options")} portal trigger={<Icon name="more" size={18}/>} items={Object.entries(imageSizes).map(([size,label])=>({label:uiT(label), disabled:locked || size===(block.size??'small'), onSelect:()=>changeBlock(i,()=>({size}))}))}/>
+                <button type="button" disabled={locked} aria-label={uiT("Remove decoration icon")} onClick={() => {
+                  setSelectedInk(null)
+                  if(activeBlock > i) setActiveBlock(activeBlock - 1)
+                  edit(current => ({content:current.content.filter((_,j)=>i!==j)}))
+                }}><Icon name="trash" size={16}/></button>
+              </div> : <figure key={i} data-image-size={block.size ?? 'medium'}>
                 <img src={block.src} alt={block.alt} />
                 <figcaption>
                   <DropdownMenu label={uiT("Image options")} portal trigger={<Icon name="more" size={18} />}
@@ -81,7 +90,7 @@ export default function ReflectionBook({ spread, rightPage, turn, paper, canSwit
                   }}>{uiT("Remove image")}</button>
                 </figcaption>
               </figure>)}
-              {notebook.content.at(-1)?.type === 'image' && <button type="button" className="reflection-continue" disabled={locked || dictating}
+              {notebook.content.at(-1)?.type !== 'text' && <button type="button" className="reflection-continue" disabled={locked || dictating}
                 onClick={() => continueWriting()}>{uiT("Continue writing")}</button>}
 
             </div>
@@ -96,7 +105,7 @@ export default function ReflectionBook({ spread, rightPage, turn, paper, canSwit
                   aria-label={uiT("Edit facing page: {value1}", {value1: facingPage.title || 'Untitled page'})}><ReflectionInk text={facingPage.title || 'Untitled page'} ranges={facingPage.title_ink} /></button>
                 {facingPage.content.map((block, i) => block.type === 'text' ?
                   <button type="button" key={i} className={block.bold ? 'reflection-facing-paragraph reflection-bold' : 'reflection-facing-paragraph'} disabled={locked || dictating} onClick={() => openPage(facingId, '', !rightPage, false, date, i)}><ReflectionInk text={block.text || 'Start writing…'} ranges={block.ink_ranges} underline={block.underline} /></button> :
-                  <figure key={i} data-image-size={block.size ?? 'medium'}><img src={block.src} alt={block.alt} /></figure>)}
+                  block.type === 'decoration' ? <div key={i} className="reflection-decoration-sticker" data-image-size={block.size ?? 'small'}><DecorationSymbol value={block.symbol}/></div> : <figure key={i} data-image-size={block.size ?? 'medium'}><img src={block.src} alt={block.alt} /></figure>)}
               </>}
             </div>}
                 <nav className="reflection-book-arrows" aria-label={uiT("Notebook pages")}>
@@ -139,7 +148,7 @@ export default function ReflectionBook({ spread, rightPage, turn, paper, canSwit
                 {page?.title && <div className="reflection-title"><ReflectionInk text={page.title} ranges={page.title_ink} /></div>}
                 {page?.content.map((block, index) => block.type === 'text' ?
                   <div key={index} className={block.bold ? 'reflection-bold' : undefined}><ReflectionInk text={block.text} ranges={block.ink_ranges} underline={block.underline} /></div> :
-                  <figure key={index} data-image-size={block.size ?? 'medium'}><img src={block.src} alt="" /></figure>)}
+                  block.type === 'decoration' ? <div key={index} className="reflection-decoration-sticker" data-image-size={block.size ?? 'small'}><DecorationSymbol value={block.symbol}/></div> : <figure key={index} data-image-size={block.size ?? 'medium'}><img src={block.src} alt="" /></figure>)}
               </div>)}
             </ReflectionPageTurn>}
           </div>

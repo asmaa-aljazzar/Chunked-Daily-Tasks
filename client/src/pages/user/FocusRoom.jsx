@@ -65,9 +65,9 @@ function SoloFocusRoom({ openMedia, backdrop, backdropActive, backdropColor, sou
           mood={taskReaction?.date === today ? taskReaction.mood : running && timer.mode !== 'focus' ? 'sleep' : 'idle'} />
         <div className="focus-room__phases" aria-label={uiT("Timer phase")}>
           {Object.entries(phases).map(([mode, label]) => <button type="button" key={mode} disabled={running}
-            aria-pressed={timer.mode === mode} onClick={() => { if (timer.mode !== mode) selectMode(mode) }}>{label}</button>)}
+            aria-pressed={timer.mode === mode} onClick={() => { if (timer.mode !== mode) selectMode(mode) }}>{t(label)}</button>)}
         </div>
-        <div className="focus-room__time" role="timer" aria-label={phases[timer.mode]}>{time}</div>
+        <div className="focus-room__time" role="timer" aria-label={t(phases[timer.mode])}>{time}</div>
         <div className="flex flex-wrap justify-center gap-2">
           <button type="button" className="focus-room__primary" onClick={toggle}>{running ? uiT("Pause") : uiT("Start")}</button>
           <button type="button" className="focus-room__secondary" onClick={() => running ? setResetOpen(true) : selectMode(timer.mode)}>{t("Reset")}</button>

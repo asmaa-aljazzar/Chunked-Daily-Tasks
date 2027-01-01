@@ -1,10 +1,12 @@
-import { useContext, useEffect, useId, useLayoutEffect, useRef } from 'react'
+import { lazy, Suspense, useContext, useEffect, useId, useLayoutEffect, useRef } from 'react'
 import SurfaceVisibilityContext from './SurfaceVisibilityContext'
 import { focusInitialModalField } from './modalInitialFocus'
 import { createPortal } from 'react-dom'
 import SproutMascot from '../user/SproutMascot'
 import { useI18n } from '../../features/locale/useI18n'
 import { useThemeVariables } from '../../features/theme/ThemeContext'
+import { useDecoration } from '../../features/decorations/decorationContext'
+const ModalDecorationAccent = lazy(() => import('../../features/decorations/ModalDecorationAccent'))
 
 const exitTiming = { duration: 180, easing: 'ease-in' }
 const modalStack = []
@@ -60,6 +62,7 @@ function ModalContent({ eyebrow, title, translateTitle = true, titleAside, masco
 
   const { t } = useI18n()
   const themeVariables=useThemeVariables()
+  const { active: activeDecoration, motion: decorationMotion } = useDecoration() || {}
   const titleId = useId()
   const dialogRef = useRef(null)
   const backdropRef = useRef(null)
@@ -121,15 +124,17 @@ function ModalContent({ eyebrow, title, translateTitle = true, titleAside, masco
     <div ref={backdropRef} className={`dialog-backdrop fixed inset-0 z-[100] grid place-items-center overflow-x-hidden overflow-y-auto overscroll-contain p-4 ${rightInset == null ? 'bg-black/40 backdrop-blur-sm' : 'bg-black/25 sm:justify-items-end sm:pr-[var(--dialog-right)]'}`}
       style={rightInset == null ? undefined : { '--dialog-right': `clamp(1rem, ${rightInset}px, 50vw)` }}
       onMouseDown={(event) => { if (dismissOnBackdrop && event.target === event.currentTarget) (onCloseAll ?? onClose)() }}>
-      <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`surface flex max-h-[calc(100dvh-2rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-[22px] border border-soft p-2 shadow-2xl outline-none [overflow-wrap:anywhere] ${className}`}>
-        <div className={`min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain rounded-[14px] p-3 sm:p-5 ${contentClassName}`}>
-        {eyebrow && <div className="mono text-[10px] uppercase tracking-[.15em] text-muted">{t(eyebrow)}</div>}
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          {onBack && <button type="button" aria-label={uiT("Back to previous step")} onClick={onBack} className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-[var(--theme-tint)]"><span aria-hidden="true" className="inline-block rtl:rotate-180">←</span></button>}
+      <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`surface flex max-h-[calc(100dvh-2rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-[22px] border border-soft p-2 shadow-2xl outline-none [overflow-wrap:anywhere] ${activeDecoration ? 'modal-decorated-panel' : ''} ${className}`}>
+        <div className={`min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain rounded-[14px] p-3 sm:p-5 ${activeDecoration ? 'modal-decorated-content' : ''} ${contentClassName}`}>
+        {eyebrow && !activeDecoration && <div className="mono text-[10px] uppercase tracking-[.15em] text-muted">{t(eyebrow)}</div>}
+        <div className="modal-decorated-heading flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          {activeDecoration && <Suspense fallback={null}><ModalDecorationAccent decoration={activeDecoration} motion={decorationMotion}/></Suspense>}
+          {eyebrow && activeDecoration && <div className="mono basis-full text-[10px] uppercase tracking-[.15em] text-muted">{t(eyebrow)}</div>}
+          {onBack && <button type="button" aria-label={uiT("Back to previous step")} onClick={onBack} className="grid size-9 pointer-coarse:size-11 shrink-0 place-items-center rounded-full hover:bg-[var(--theme-tint)]"><span aria-hidden="true" className="inline-block rtl:rotate-180">←</span></button>}
           <h2 id={titleId} className={`min-w-0 flex-1 ${titleClassName}`}>{translateTitle && typeof title === 'string' ? t(title) : title}</h2>
           {mascot}
           {titleAside}
-          {!titleAside && <button type="button" aria-label={uiT("Close dialog")} onClick={() => (onCloseAll ?? onClose)()} className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-[var(--theme-tint)]"><span aria-hidden="true">×</span></button>}
+          {!titleAside && <button type="button" aria-label={uiT("Close dialog")} onClick={() => (onCloseAll ?? onClose)()} className="grid size-9 pointer-coarse:size-11 shrink-0 place-items-center rounded-full hover:bg-[var(--theme-tint)]"><span aria-hidden="true">×</span></button>}
         </div>
         {children}
         </div>

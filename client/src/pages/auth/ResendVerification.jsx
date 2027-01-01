@@ -1,11 +1,13 @@
 import { useI18n as useUiI18n } from '../../features/locale/useI18n'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
+import { roomAuthPath, roomInviteFromHash } from '../../features/focus/roomInvite'
 import api, { ensureCsrfCookie } from '../../api'
 import SproutStory from '../../components/user/SproutStory'
 
 export default function ResendVerification() {
   const {t:uiT} = useUiI18n()
+  const invite = roomInviteFromHash(useLocation().hash)
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -44,7 +46,7 @@ export default function ResendVerification() {
       </form>
       {error && <p role="alert">{uiT(error)}</p>}
       {submitted && <p role="status">{uiT("If this address has an unverified account, check your inbox for a verification link.")}</p>}
-      <div className="sprout-story__links"><Link to="/login">{uiT("Go to sign in")}</Link></div>
+      <div className="sprout-story__links"><Link to={roomAuthPath("/login", invite)}>{uiT("Go to sign in")}</Link></div>
     </SproutStory>
   )
 }

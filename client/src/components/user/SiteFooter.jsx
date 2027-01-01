@@ -9,7 +9,7 @@ import SproutCredits from './SproutCredits'
 import BackToTop from './BackToTop'
 import { isPlainLinkClick, scrollPageToTop } from './pageScroll'
 
-const linkClass = 'w-fit rounded-sm text-xs leading-6 text-muted no-underline transition-colors hover:text-[var(--primary)] focus-visible:text-[var(--primary)]'
+const linkClass = 'inline-flex items-center pointer-coarse:min-h-10 w-fit rounded-sm text-xs leading-6 text-muted no-underline transition-colors hover:text-[var(--primary)] focus-visible:text-[var(--primary)]'
 
 export default function SiteFooter({ publicPage = false, sidebarSide = null, bottomNav = false, betaInviteOnly=false }) {
   const { t } = useI18n()

@@ -1,5 +1,5 @@
 import { useI18n as useUiI18n } from '../locale/useI18n'
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import api from '../../api'
 import { SproutStyleContext } from './sproutStyle'
 import { updateSavedAppearance, updateSavedSproutStyle } from '../../store/slices/authSlice.js'
@@ -13,7 +13,8 @@ import { useTheme } from '../theme/ThemeContext'
 import { useAppearanceTesting } from '../theme/AppearanceTestingContext'
 import { dayPaletteAt,specialAppearance,specialDecoration } from '../theme/specialCollections'
 
-const DecorationContext = createContext(null)
+import { DecorationContext } from './decorationContext'
+export { useDecoration } from './decorationContext'
 
 export function DecorationProvider({ user, children }) {
   const testing=useAppearanceTesting()
@@ -100,7 +101,6 @@ export function DecorationProvider({ user, children }) {
   }}><SproutStyleContext.Provider value={{style:effective?.sprout_style??user?.sprout_style,motif:effective?.appearance_testing?active?.motif:effective?.pet_motif,birthdayActive:effective?.appearance_testing?effective?.birthday_mode:effective?.pet_birthday}}>{children}</SproutStyleContext.Provider></DecorationContext.Provider>
 }
 
-export function useDecoration() { return useContext(DecorationContext) }
 
 const icons = { stars: Star, balloons: Balloon, petals: Flower2, snow: Snowflake, lanterns: Lamp, sparkles: Sparkles, leaves: Leaf, bats: Ghost, fireworks: PartyPopper, summer: Sparkles, eid: Lamp, gothic: Lamp, vampire: Ghost }
 

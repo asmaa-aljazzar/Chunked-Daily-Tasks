@@ -10,7 +10,7 @@ export default function Pagination({ page, pageSize, totalItems, totalPages, onP
 
   const first = totalItems === 0 ? 0 : (current - 1) * pageSize + 1
   const last = Math.min(current * pageSize, totalItems)
-  const controlSize = compact ? 'size-8' : 'size-9 pointer-coarse:size-11'
+  const controlSize = compact ? 'size-8 pointer-coarse:size-11' : 'size-9 pointer-coarse:size-11'
 
   return (
     <nav aria-label={t('{label} pagination', { label })} className={`${compact ? 'mt-1 pt-1' : 'mt-3 pt-3'} flex flex-wrap items-center justify-between gap-2 border-t border-soft`}>

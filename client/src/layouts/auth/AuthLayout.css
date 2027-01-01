@@ -208,50 +208,45 @@
 }
 
 @media (max-width: 43rem) {
-  .chunked-auth__card {
-    --panel-height: 12rem;
+  .chunked-auth__card,
+  .chunked-auth__card[data-mode='register'] {
+    display: flex;
+    flex-direction: column;
     margin-inline: auto;
     max-width: 30rem;
-    padding-top: var(--panel-height);
-  }
-
-  .chunked-auth__card[data-mode='register'] {
-    padding-top: 0;
-    padding-bottom: var(--panel-height);
+    padding: 0;
   }
 
   .chunked-auth__forms,
   [data-mode='login'] > .chunked-auth__forms {
     width: 100%;
     min-height: 0;
-    padding: 1.5rem;
+    padding: clamp(1rem, 5vw, 1.5rem);
     transform: none;
   }
 
-  .chunked-auth__panel {
-    inset: 0 0 auto;
+  .chunked-auth__form[aria-hidden='true'] { display: none; }
+
+  .chunked-auth__panel,
+  [data-mode='register'] > .chunked-auth__panel {
+    position: relative;
+    inset: auto;
     width: 100%;
-    height: var(--panel-height);
-    padding: 1rem;
+    height: auto;
+    padding: 1.25rem 1rem;
+    overflow: visible;
+    transform: none;
     border-radius: 0 0 2rem 2rem;
     text-align: center;
-    transition-property: top, border-radius;
+    transition: none;
   }
 
-  [data-mode='register'] > .chunked-auth__panel {
-    top: calc(100% - var(--panel-height));
-    transform: none;
-    border-radius: 2rem 2rem 0 0;
-  }
-
-  .chunked-auth__brand {
-    margin-bottom: 0.45rem;
-  }
-
-  .chunked-auth__panel h1 {
-    margin-bottom: 0.55rem;
-    font-size: 2rem;
-  }
+  [data-mode='login'] > .chunked-auth__panel { order: -1; }
+  [data-mode='register'] > .chunked-auth__panel { border-radius: 2rem 2rem 0 0; }
+  .chunked-auth__brand { margin-bottom: .45rem; justify-content: center; }
+  .chunked-auth__panel h1 { margin-bottom: .55rem; font-size: 2rem; line-height: 1.15; overflow-wrap: anywhere; }
+  .chunked-auth__panel a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; max-width: 100%; }
+  .chunked-auth__input, .chunked-auth__submit { min-height: 44px; font-size: 1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

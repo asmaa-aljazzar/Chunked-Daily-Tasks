@@ -16,3 +16,11 @@ export function musicSourceKey(media) {
 export function matchingMusicRequest(request, media) {
   return request?.source && request.source === musicSourceKey(media) ? request.id : null
 }
+
+/** Keep an optional phone background independent of the desktop selection. */
+export function focusBackgroundForViewport(selection, mobile) {
+  return (mobile && selection?.mobileBackground) || selection?.background
+}
+export function focusBackgroundChange(selection, mobile, media) {
+  return { [mobile && selection?.mobileBackground ? 'mobileBackground' : 'background']: media }
+}

@@ -2,8 +2,9 @@ import { useI18n as useUiI18n } from '../../features/locale/useI18n'
 import { Link } from 'react-router'
 import { useState } from "react";
 import PasswordInput from '../../components/auth/PasswordInput'
+import { roomAuthPath } from '../../features/focus/roomInvite'
 
-export default function Login({ submitAuth, isSubmitting, emailMascot }) {
+export default function Login({ submitAuth, isSubmitting, emailMascot, focusInvite }) {
   const {t:uiT} = useUiI18n()
 
   const inputClass = 'chunked-auth__input';
@@ -37,7 +38,7 @@ export default function Login({ submitAuth, isSubmitting, emailMascot }) {
           </span>
           {/* [?.] means optional chaining => get item 0 if the array exists.  */}
           {errors.email?.[0] && (
-            <p role="alert" className="text-sm text-red-600">{uiT(errors.email[0])}</p>
+            <><p role="alert" className="text-sm text-red-600">{uiT(errors.email[0])}</p>{errors.email[0] === "Verify your email before signing in." && <Link className="text-xs font-semibold underline" to={roomAuthPath("/resend-verification", focusInvite)}>{uiT("Request a new verification link")}</Link>}</>
           )}
         </label>
 

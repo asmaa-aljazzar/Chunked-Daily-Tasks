@@ -137,3 +137,50 @@
 .decoration-display-drawer .decoration-flow-option .chunked-select{width:100%}
 .decoration-display-done{margin-top:1rem}
 @media(max-width:760px){.decoration-display-button{justify-self:start}}
+
+.settings-mobile-section { display: none; }
+@media(max-width:850px) {
+  .settings-section-nav nav { display:none; }
+  .settings-mobile-section { display:grid; gap:.3rem; }
+  .settings-mobile-section label { font-size:.72rem; font-weight:650; color:var(--theme-muted); }
+  .settings-mobile-section .chunked-select { width:100%; min-width:0; }
+  .settings-mobile-section .chunked-select__trigger { min-height:44px; }
+  .settings-section { scroll-margin-top:6rem; }
+}
+
+/* Compact controls fit the narrowest signed-in viewport without broken labels. */
+@media(max-width: 540px) {
+  .card-transparency-control__input{width:100%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.5rem}
+  .card-transparency-control__input input{width:100%;min-width:0;min-height:44px}
+  .card-transparency-control__input button{white-space:nowrap;min-height:44px;min-width:fit-content}
+  .profile-page__details dl>div{grid-template-columns:minmax(0,1fr);gap:.3rem;align-items:start}
+  .profile-page__details dd{overflow-wrap:anywhere;word-break:normal}
+  .profile-page__details-heading .profile-page__action{min-height:44px}
+}
+
+/* Grouped display preferences: stable action location and compact panels. */
+.decoration-choice-row{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:.7rem .8rem}
+.decoration-choice-row .decoration-display-button{grid-column:1/-1;justify-self:end;align-self:start;max-width:100%;white-space:normal}
+.decoration-display-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.25rem;padding:.3rem;background:var(--theme-tint);border-radius:.8rem;margin:0 0 .8rem}
+.decoration-display-tabs button{min-height:44px;min-width:0;border-radius:.6rem;padding:.45rem .25rem;color:var(--theme-text);font-size:.76rem;font-weight:650;overflow-wrap:anywhere}
+.decoration-display-tabs button[aria-selected=true]{background:var(--theme-surface);color:var(--theme-ink);box-shadow:0 1px 4px #0002}
+.decoration-display-tabs button:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+.decoration-display-drawer .decoration-option-group{border:0;border-radius:0;padding:0;gap:.65rem;align-content:start}
+.decoration-display-drawer .decoration-option-group[hidden]{display:none}
+.decoration-display-drawer .decoration-flow-option{gap:.65rem;min-height:0;align-content:start}
+.decoration-display-drawer .decoration-flow-option>div:first-child{flex:0 0 auto;width:100%}
+.decoration-display-drawer .decoration-flow-option>.chunked-select-root{flex:0 0 auto;width:100%;max-width:100%}
+.decoration-display-drawer .decoration-flow-option .chunked-select{min-height:44px}
+.decoration-display-drawer .decoration-display-done{margin:0;min-height:44px}
+@media(max-width:760px){.decoration-choice-row{grid-template-columns:minmax(0,1fr)}.decoration-choice-row .decoration-display-button{justify-self:stretch}}
+
+/* Special collections have a visible outer edge and a separate content surface. */
+.special-collection-grid{gap:1.05rem}
+.special-collection-card{border:1px solid color-mix(in srgb,var(--theme-text) 25%,var(--theme-surface));background:color-mix(in srgb,var(--theme-surface) 94%,var(--theme-text));box-shadow:0 4px 12px color-mix(in srgb,var(--theme-text) 8%,transparent)}
+.special-collection-card:is(:hover,:focus-visible){border-color:var(--primary);box-shadow:0 0 0 1px var(--theme-control-border),0 5px 18px color-mix(in srgb,var(--theme-text) 12%,transparent)}
+.special-collection-card[aria-pressed=true]{border-color:var(--primary)}
+.special-collection-card .special-collection-info{padding:1rem;gap:.65rem}
+.special-collection-preview{border-top:1px solid color-mix(in srgb,var(--theme-text) 16%,transparent);padding-top:.65rem;min-height:44px}
+.special-collection-grid{gap:1.1rem}
+.special-collection-card{border:1px solid color-mix(in srgb,var(--theme-text) 34%,var(--theme-surface));background:color-mix(in srgb,var(--theme-surface) 90%,var(--theme-text));box-shadow:0 4px 12px color-mix(in srgb,var(--theme-text) 10%,transparent)}
+.special-collection-card .special-collection-preview{border-top:1px solid color-mix(in srgb,var(--theme-text) 20%,transparent);padding-top:.75rem;margin-top:auto}

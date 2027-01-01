@@ -15,7 +15,7 @@ export default function DayHabitSection({ habits, date, habitToday, collapsed, o
       <Icon name="chevron-down" size={15} className={collapsed ? '-rotate-90 transition-transform rtl:rotate-90' : 'transition-transform'} />
     </button>
     <div id={id} hidden={collapsed}>
-      {!collapsed && <div className="grid max-h-52 gap-1 overflow-y-auto overscroll-contain p-2 pt-0">
+      {!collapsed && <div className="grid max-h-52 gap-1 overflow-y-auto overscroll-y-auto p-2 pt-0">
         {habits.map(habit => <DayHabitRow key={habit.id} habit={habit} date={date} editable={Boolean(habitToday && date <= habitToday)} compact />)}
       </div>}
     </div>

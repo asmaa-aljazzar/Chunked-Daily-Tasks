@@ -12,7 +12,7 @@ export const textBlock = () => ({ type: 'text', text: '', bold: false })
 export const draft = (mode, date) => ({ written_on: date, draft_key: crypto.randomUUID(), title: '', title_ink: [], font: 'handwriting', ink: 'theme', ai_allowed: mode === 'new', content: [textBlock()] })
 export const formatDate = (date, language) => date ? new Intl.DateTimeFormat(language === 'ar' ? 'ar-JO-u-ca-gregory' : 'en', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date)) : ''
 export const errorMessage = (error, fallback) => Object.values(error.response?.data?.errors ?? {}).flat()[0] ?? error.response?.data?.message ?? fallback
-export const containsContent = (page) => Boolean(page.title.trim() || page.content.some((block) => block.src || block.text?.trim()))
+export const containsContent = (page) => Boolean(page.title.trim() || page.content.some((block) => block.src || block.text?.trim() || (block.type === 'decoration' && block.symbol)))
 
 export function spreadLabel({ position, total }) {
   const first = position - (position % 2 === 0 ? 1 : 0)

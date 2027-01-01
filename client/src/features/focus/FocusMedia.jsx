@@ -1,4 +1,4 @@
-import { matchingMusicRequest, musicSourceKey } from './musicPlayback'
+import { matchingMusicRequest, musicSourceKey, focusBackgroundForViewport, focusBackgroundChange } from './musicPlayback'
 import { useUpgrade } from '../billing/UpgradeContext'
 import { useI18n } from '../locale/useI18n'
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -137,6 +137,13 @@ export default function FocusMedia({ userId, premium, children }) {
   const surfaceVisible = useContext(SurfaceVisibilityContext)
   const [selection, setSelection] = useState(defaults)
   const selectionRef = useRef(defaults)
+  const [mobileViewport, setMobileViewport] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches)
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 767px)')
+    const update = () => setMobileViewport(query.matches)
+    update(); query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
   // Only an explicit click opens the media picker; text drafts remain separate.
   const [open, setOpen] = useState(null)
   const [playRequest,setPlayRequest] = useState(null)
@@ -195,7 +202,7 @@ export default function FocusMedia({ userId, premium, children }) {
 
 
   const visible = Object.fromEntries(['background', 'sound'].map((kind) => {
-    const media = selection[kind]
+    const media = kind === 'background' ? focusBackgroundForViewport(selection, mobileViewport) : selection[kind]
     return [kind, !media || (media.source === 'device' && !premium) ? defaults[kind] : media]
   }))
   const canvasColor = /^#[a-f\d]{6}$/i.test(selection.youtubeCanvasColor ?? '') ? selection.youtubeCanvasColor : null
@@ -225,7 +232,7 @@ export default function FocusMedia({ userId, premium, children }) {
       layerPlayers.current.get(media.id)?.pause()
       setPlayingLayers((items) => items.filter((id) => id !== media.id))
     }
-    saveSelection({ [kind]: media })
+    saveSelection(kind === 'background' ? focusBackgroundChange(selectionRef.current, mobileViewport, media) : { [kind]: media })
   }
 
   function saveSelection(change) {
@@ -294,7 +301,9 @@ export default function FocusMedia({ userId, premium, children }) {
     {watchOpen && <WatchQueueEditor playlist={playlist} state={watchState} premium={premium} onChange={saveWatch} onClose={() => setWatchOpen(false)} />}
     {open && <MediaPicker premium={premium} selection={visible} tracks={catalog.tracks} catalogStatus={catalog.status} soundOnly={false}
       playingLayers={activeLayers} onToggleLayer={toggleLayer} layerError={layerError}
-      initialCategory={open} onSelect={choose} onClose={() => setOpen(null)} retryCatalog={refreshCatalog} />}
+      initialCategory={open} onSelect={choose} onClose={() => setOpen(null)} retryCatalog={refreshCatalog}
+      mobileViewport={mobileViewport} separateMobileBackground={Boolean(selection.mobileBackground)}
+      onSeparateMobileBackground={(enabled) => saveSelection({ mobileBackground: enabled ? selectionRef.current.background ?? defaults.background : null })} />}
   </>
 }
 

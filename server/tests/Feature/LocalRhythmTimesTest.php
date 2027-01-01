@@ -6,10 +6,11 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
+use Tests\Concerns\HasPremiumRhythmAccess;
 
 class LocalRhythmTimesTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, HasPremiumRhythmAccess;
 
     private array $location = ['city' => 'Amman', 'country' => 'Jordan', 'method' => 3];
 
@@ -119,7 +120,7 @@ class LocalRhythmTimesTest extends TestCase
     public function test_manual_edit_disables_automatic_times(): void
     {
         Http::preventStrayRequests();
-        $user = User::factory()->create(['role' => 'user']);
+        $user = $this->withPremiumRhythms(User::factory()->create(['role' => 'user']));
         $rhythm = $user->dayStructures()->create(['name' => 'Gentle', 'type' => 'time_of_day', 'local_times' => $this->location]);
         $chunk = $rhythm->chunks()->create(['name' => 'Morning']);
         $this->actingAs($user)->patchJson("/api/day-structures/{$rhythm->id}/chunks", ['chunks' => [

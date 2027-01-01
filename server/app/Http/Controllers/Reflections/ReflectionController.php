@@ -95,8 +95,9 @@ class ReflectionController extends Controller
             'draft_key' => 'sometimes|uuid',
             'written_on' => 'sometimes|date_format:Y-m-d',
             'content' => 'required|array|list|max:35',
-            'content.*' => 'required|array:type,text,bold,underline,src,alt,ink_ranges,size',
-            'content.*.type' => 'required|in:text,image',
+            'content.*' => 'required|array:type,text,bold,underline,src,alt,ink_ranges,size,symbol',
+            'content.*.type' => 'required|in:text,image,decoration',
+            'content.*.symbol' => 'sometimes|string|max:24',
             'content.*.text' => 'nullable|string|max:6000',
             'content.*.bold' => 'sometimes|boolean',
             'content.*.underline' => 'sometimes|boolean',
@@ -113,9 +114,29 @@ class ReflectionController extends Controller
             'content.*.ink_ranges.*.bold' => 'sometimes|boolean',
             'content.*.ink_ranges.*.underline' => 'sometimes|boolean',
         ]);
+        // Existing locked stickers remain saved, so an expired entitlement never
+        // stops a person editing their journal. New copies must be authorized.
+        $previous = $id !== null ? ReflectionPage::whereBelongsToUser($user)->findOrFail($id)
+            : (isset($data['draft_key']) ? ReflectionPage::whereBelongsToUser($user)->where('draft_key', $data['draft_key'])->first() : null);
+        $retained = array_count_values(array_column(array_filter($previous?->content ?? [], fn($block) => $block['type'] === 'decoration'), 'symbol'));
+        $authorized = [];
+        $stickers = 0;
         $images = 0;
         $text = [];
-        $data['content'] = array_map(function ($block) use (&$images, &$text) {
+        $data['content'] = array_map(function ($block) use (&$images, &$text, &$stickers, &$retained, &$authorized, $user) {
+            if ($block['type'] === 'decoration') {
+                $symbol = $block['symbol'] ?? '';
+                if (!\App\Support\DecorationSymbols::isSymbol($symbol)) {
+                    throw ValidationException::withMessages(['content' => 'Choose a valid decoration icon.']);
+                }
+                if (($retained[$symbol] ?? 0) > 0) {
+                    $retained[$symbol]--;
+                } elseif (!($authorized[$symbol] ??= \App\Support\DecorationSymbols::allows($user, $symbol))) {
+                    throw ValidationException::withMessages(['content' => 'This decoration is not unlocked.']);
+                }
+                ++$stickers;
+                return ['type' => 'decoration', 'symbol' => $symbol, 'size' => $block['size'] ?? 'small'];
+            }
             if ($block['type'] === 'text') {
                 $text[] = $block['text'] ?? '';
 
@@ -154,7 +175,7 @@ class ReflectionController extends Controller
         unset($data['draft_key'], $data['written_on']);
         $private = $user->settings()->value('reflection_ai_mode') === 'private';
         if ($id === null) {
-            abort_if(trim($data['title']) === '' && $data['preview'] === '' && $images === 0, 422, 'Write something before saving.');
+            abort_if(trim($data['title']) === '' && $data['preview'] === '' && $images === 0 && $stickers === 0, 422, 'Write something before saving.');
             $attributes = ['user_id' => $user->id, 'draft_key' => $key];
             $initial = [...$data, 'written_on' => $writtenOn, 'ai_allowed' => !$private && $data['ai_allowed']];
             $page = ReflectionPage::unguarded(fn () => $key

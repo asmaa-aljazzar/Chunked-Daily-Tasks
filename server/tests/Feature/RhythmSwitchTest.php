@@ -6,10 +6,11 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
+use Tests\Concerns\HasPremiumRhythmAccess;
 
 class RhythmSwitchTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, HasPremiumRhythmAccess;
 
     public function test_switching_to_a_saved_rhythm_after_deleting_the_active_rhythm(): void
     {
@@ -65,7 +66,7 @@ class RhythmSwitchTest extends TestCase
     public function test_ai_preview_uses_only_shared_reflection_context_and_does_not_move_tasks(): void
     {
         config(['services.gemini.key' => 'test', 'services.gemini.model' => 'test']);
-        $user = User::factory()->create(['role' => 'user']);
+        $user = $this->withPremiumRhythms(User::factory()->create(['role' => 'user']));
         $old = $user->dayStructures()->create(['name' => 'Old', 'type' => 'custom']);
         $chunk = $old->chunks()->create(['name' => 'Morning']);
         $user->activeDayStructure()->associate($old)->save();

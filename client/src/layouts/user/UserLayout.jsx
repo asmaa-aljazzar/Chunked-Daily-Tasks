@@ -32,6 +32,7 @@ import CompletionConfetti from '../../components/user/CompletionConfetti'
 import DropdownMenu from '../../components/ui/DropdownMenu'
 import './accountMenu.css'
 import PersistentFocusSession from '../../features/focus/PersistentFocusSession'
+import { roomAuthPath, roomInviteFromPath } from '../../features/focus/roomInvite'
 import { prefetchFocusSoundCatalog } from '../../features/focus/useFocusSoundCatalog'
 import { disconnectSpotify } from '../../features/focus/spotifySearch'
 import { FocusDestinationContext } from '../../features/focus/FocusSessionContext'
@@ -62,6 +63,11 @@ function UserWorkspace({ status, user }) {
   const { active: activeDecoration, motion: decorationMotion, state: decorationState } = useDecoration()
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const mainCanvas=useRef(null)
+  // The canvas is persistent across routed pages. Reset on a new page, but
+  // keep same-page filter/date changes and active focus-session state intact.
+  useLayoutEffect(()=>{if(mainCanvas.current)mainCanvas.current.scrollTo({top:0,behavior:'instant'})},[pathname])
+
   const dispatch = useDispatch()
   const store=useStore()
   const signingOut = useRef(false)
@@ -255,8 +261,8 @@ function UserWorkspace({ status, user }) {
   if ((!user || !user.email_verified_at) && ['/privacy', '/terms'].includes(pathname)) return <div dir={direction} className="chunked-user-shell min-h-dvh"><Outlet /><SiteFooter publicPage /></div>
   if (status === 'checking' || status === 'idle') return <SessionStatus />
   if (status === 'error') return <SessionStatus failed />
-  if (!user) return <Navigate to="/login" replace state={{ focusInvite: pathname }} />
-  if (!user.email_verified_at) return <Navigate to="/login" replace />
+  if (!user) return <Navigate to={roomAuthPath("/login", roomInviteFromPath(pathname))} replace />
+  if (!user.email_verified_at) return <Navigate to={roomAuthPath("/check-inbox", roomInviteFromPath(pathname))} replace />
   if (sessionReviewMode && pathname !== '/focus-room' && !pathname.startsWith('/focus-room/')) return <Navigate to="/focus-room" replace />
 
   const languageIndicator = <span dir={direction} className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted" aria-label={user?.language === 'ar' ? 'اللغة: العربية' : uiT("Language: English")}>
@@ -358,7 +364,7 @@ function UserWorkspace({ status, user }) {
           </div>
         </header>
 
-        {mobileOpen && <div className="user-navigation-surface fixed inset-0 z-40 overflow-y-auto p-6 text-[var(--theme-text)] md:hidden">
+        {mobileOpen && <div className="user-navigation-surface mobile-navigation-drawer fixed inset-0 z-40 overflow-y-auto p-6 text-[var(--theme-text)] md:hidden">
           <SidebarDecorations decoration={activeDecoration} state={decorationState} motion={decorationMotion}/>
           <div className="flex items-center justify-between"><Wordmark premium={premium} /><button type="button" onClick={() => setMobileOpen(false)} className="rounded-lg p-2 text-muted hover:bg-[var(--theme-tint)]" aria-label={uiT("Close navigation")}><Icon name="close" /></button></div>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-b border-soft pb-4">{profileMenu(true)}<ActivityStreak activity={activity} compact pulseKey={streakPulseKey} /></div>
@@ -366,7 +372,7 @@ function UserWorkspace({ status, user }) {
           <p className="mt-10 max-w-xs text-sm leading-6 text-muted">{uiT("Your day is a guide, not a scorecard. Plans can change.")}</p>
         </div>}
 
-        <main dir={direction} data-scroll-edge={right ? "left" : "right"} className="main-canvas min-h-[calc(100dvh-68px)]" style={{"--workspace-card-opacity":(decorationState?.card_transparency_allowed?decorationState.card_opacity??100:100)+"%"}}>
+        <main ref={mainCanvas} dir={direction} data-scroll-edge={right ? "left" : "right"} className="main-canvas min-h-[calc(100dvh-68px)]" style={{"--workspace-card-opacity":(decorationState?.card_transparency_allowed?decorationState.card_opacity??100:100)+"%"}}>
           {!pathname.startsWith('/focus-room') && <SeasonalInvite/>}
           {decorationState?.cover_backdrop && activeDecoration && !pathname.startsWith('/focus-room') && <WorkspaceCoverBackdrop decoration={activeDecoration} motion={decorationMotion}/>}
           {decorationState?.workspace_edges && activeDecoration && !['fire','water'].includes(activeDecoration.motif) && !pathname.startsWith('/focus-room') && <WorkspaceEdges decoration={activeDecoration} motion={decorationMotion} fallingStyle={decorationState?.falling_style} includeFireworks={!decorationState?.real_motion} />}

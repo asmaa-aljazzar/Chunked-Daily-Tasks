@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Rhythm;
 
 use App\Http\Controllers\Controller;
+use App\Support\PremiumRhythms;
 use App\Models\User;
 use App\Services\TaskPlacementSuggestionService;
 use App\Services\LocalRhythmTimes;
@@ -130,6 +131,7 @@ class RhythmSwitchController extends Controller
             $destination = ['name' => $template['name'], 'type' => $data['template_key']];
             $source = array_values($template['chunks']);
         } else {
+            PremiumRhythms::authorize($user);
             $destination = ['name' => $data['name'], 'type' => 'custom', 'color_degree' => $data['color_degree'] ?? null];
             $source = $data['chunks'];
             ChunkTimes::validate($source);

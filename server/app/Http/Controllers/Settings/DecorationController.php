@@ -43,7 +43,9 @@ class DecorationController extends Controller
         $ownedKeys=Decoration::ownedKeys($user);
         $premiumCollections=$user->role==='admin'||$user->hasPremiumFeatureAccess();
         $accessible=$presets->filter(fn($item)=>$item->cosmeticAccess($user,$ownedKeys,$premiumCollections)['unlocked']);
-        $presets->each(function ($item) use ($today,$birthdayMode,$user,$ownedKeys,$premiumCollections) {
+        $matchingThemes = \App\Models\Theme::query()->whereIn('id',$presets->pluck('theme_id')->filter()->unique())->pluck('name','id');
+        $presets->each(function ($item) use ($today,$birthdayMode,$user,$ownedKeys,$premiumCollections,$matchingThemes) {
+            $item->setAttribute('matching_theme_name',$matchingThemes[$item->theme_id] ?? null);
             foreach($item->cosmeticAccess($user,$ownedKeys,$premiumCollections) as $key=>$value)$item->setAttribute($key,$value);
             $item->setAttribute('available_now', $item->visibleFor($user,$today,$birthdayMode,$ownedKeys));
             if($item->motif==='fireworks' && $item->season==='newyear') {
@@ -77,6 +79,7 @@ class DecorationController extends Controller
 
         return [
             'presets' => $visiblePresets, 'custom' => $custom, 'premium' => $premium,
+            'special_icon_themes' => \App\Support\DecorationSymbols::themes($user),
             'special_decoration_enabled'=>(bool)($settings->special_decoration_enabled??true),
             'special_decoration_theme_id'=>$settings->special_decoration_theme_id,
             'special_decoration_theme'=>$settings->special_decoration_theme_id ? \App\Models\Theme::query()->selectable($user)->whereNotNull('special_key')->find($settings->special_decoration_theme_id,\App\Models\Theme::PUBLIC_FIELDS) : null,

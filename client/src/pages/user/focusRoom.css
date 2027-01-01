@@ -10,6 +10,8 @@
 }
 .focus-room {
   --focus-glow: color-mix(in srgb, var(--primary, #3f6e5d) 76%, white);
+  --focus-scene-panel: color-mix(in srgb, var(--theme-surface) 93%, transparent);
+  --focus-scene-shadow: color-mix(in srgb, var(--primary) 20%, #09090b);
   position: relative;
   isolation: isolate;
   display: grid;
@@ -110,14 +112,14 @@
 .focus-room__desk--scene .focus-room__stage-timer,
 .focus-room:has(.focus-room__desk--scene) .focus-room__header h1 {
   color: #fff;
-  text-shadow: 0 1px 3px #101d17;
+  text-shadow: 0 1px 3px var(--focus-scene-shadow);
 }
 .focus-room__desk--scene .focus-room__time {
   color: color-mix(in srgb, white 94%, var(--focus-glow));
-  text-shadow: 0 1px 3px #13231b, 0 0 5px var(--focus-glow);
+  text-shadow: 0 1px 3px var(--focus-scene-shadow), 0 0 5px var(--focus-glow);
 }
-.focus-room__desk--scene .focus-room__phases { background: #182620bc; }
-.focus-room__desk--scene .focus-room__phases button { color: #fff; }
+.focus-room__desk--scene .focus-room__phases { background: var(--focus-scene-panel); box-shadow: 0 2px 12px #0002; }
+.focus-room__desk--scene .focus-room__phases button { color: var(--theme-text); text-shadow: none; }
 .focus-room__desk--scene .focus-room__phases button[aria-pressed=true] {
   background: var(--theme-tint-strong, #dce5df);
   color: var(--theme-ink, #253a30);
@@ -178,7 +180,7 @@ html:has(.focus-session-surface:not([hidden]) .focus-room--compact) { overflow: 
 .focus-room__goal { display: grid; justify-items: center; gap: .35rem; font-size: .78rem; }
 .focus-room__goal progress { width: min(10rem, 55vw); height: .25rem; border-radius: 999px; overflow: hidden; accent-color: var(--primary); }
 .focus-room__desk--scene .focus-room__goal progress { box-shadow: 0 0 4px var(--focus-glow); }
-.focus-room__goal progress::-webkit-progress-bar { background: color-mix(in srgb, var(--focus-glow) 35%, #1b2c22); }
+.focus-room__goal progress::-webkit-progress-bar { background: var(--theme-track); }
 .focus-room__goal progress::-webkit-progress-value { background: var(--focus-glow); }
 .focus-room__goal progress::-moz-progress-bar { background: var(--focus-glow); }
 
@@ -382,9 +384,9 @@ html:has(.focus-session-surface:not([hidden]) .focus-room--compact) { overflow: 
   padding: .3rem .65rem .3rem .8rem;
   border-radius: 999px 0 0 999px;
   border: 1px solid color-mix(in srgb, var(--focus-glow) 56%, transparent);
-  background: color-mix(in srgb, var(--primary, #3f6e5d) 38%, #102019f0);
+  background: var(--focus-scene-panel);
   box-shadow: 0 0 5px color-mix(in srgb, var(--focus-glow) 62%, transparent);
-  color: #fff;
+  color: var(--theme-text);
   font-size: .85rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -832,3 +834,64 @@ body:has(.dialog-backdrop:not([aria-hidden="true"])) .focus-media__youtube-host 
 .focus-room__desk:has(>.room-decoration-overlay) .focus-room__stage-timer{position:relative;z-index:3}.focus-room__desk:has(>.room-decoration-overlay) .focus-room__participant-names{position:relative;z-index:3}
 
 .focus-room__timer>.focus-room__phases{position:relative;z-index:2}
+
+/* A fullscreen timer may be taller than a short landscape or keyboard-resized viewport. */
+@media (max-height: 480px) {
+  .focus-room--compact { overflow-y: auto; overscroll-behavior-y: auto; }
+  .focus-room--compact .focus-room__desk { min-height: min-content; }
+}
+@media (pointer: coarse) {
+  .focus-room .focus-room__icon { min-width: 44px; min-height: 44px; }
+  .focus-room__phases button { min-height: 40px; }
+}
+
+/* The mobile header must consume layout space rather than obscure Sprout or
+   the timer when the chunk label and study controls wrap onto multiple lines. */
+@media (max-width: 38rem) {
+  .focus-room:not(.focus-room--camera):not(.focus-room--compact):not(.focus-room--scene-only) > .focus-room__header {
+    position: relative;
+    inset: auto;
+    grid-row: 1;
+    padding: .75rem;
+    background: var(--theme-background);
+    color: var(--theme-text);
+  }
+  .focus-room:not(.focus-room--camera):not(.focus-room--compact):not(.focus-room--scene-only) > .focus-room__header h1 {
+    color: var(--theme-text);
+    text-shadow: none;
+  }
+  .focus-room:not(.focus-room--camera):not(.focus-room--compact):not(.focus-room--scene-only) > .focus-room__status {
+    position: relative; inset: auto; grid-row: 2; margin: .25rem .75rem; max-width: none;
+  }
+  .focus-room:not(.focus-room--camera):not(.focus-room--compact):not(.focus-room--scene-only) .focus-room__header-stack {
+    flex: 1 1 100%; align-items: stretch; margin: 0;
+  }
+  .focus-room:not(.focus-room--camera):not(.focus-room--compact):not(.focus-room--scene-only) .focus-room__header-actions {
+    justify-content: space-between;
+  }
+}
+
+@media (min-width: 43.01rem) and (max-width: 56.25rem) and (max-height: 480px) {
+  .focus-room__music-slot { inset: auto .65rem 3.85rem; max-width:none; }
+  .focus-room:has(.focus-room__music-slot) .focus-room__timer { padding-bottom:8rem; }
+  .focus-room:has(.focus-room__music-slot:not([hidden])) .focus-media__video-control { bottom:7rem; }
+}
+
+/* Keep timer digits and session progress readable over bright scenery. */
+@media(max-width:38rem),(max-height:480px){
+  .focus-room__desk--scene .focus-room__time{background:var(--focus-scene-panel);color:var(--theme-text);border-radius:.75rem;padding:.22em .35em;text-shadow:none;white-space:nowrap}
+  .focus-room__desk--scene .focus-room__goal [role=status]{background:var(--focus-scene-panel);color:var(--theme-text);text-shadow:none;border-radius:999px;padding:.2rem .55rem}
+  .focus-room__timer :is(.focus-room__primary,.focus-room__secondary){min-height:44px}
+}
+
+/* Portrait scenes occupy a comfortable canvas and keep ornaments near the
+   top/edges rather than in the central control area. */
+@media(max-width: 38rem) {
+  .focus-room:not(.focus-room--compact):not(.focus-room--camera):not(.focus-room--scene-only) .focus-room__desk--scene:not(:has(> .focus-media__youtube-scene)) {
+    min-height: max(28rem, 66dvh);
+  }
+  .focus-room__desk--scene .focus-media__photo,
+  .focus-room__desk--scene .focus-media__backdrop video { object-fit:cover;object-position:50% 38%; }
+  .focus-room__desk > .room-decoration-overlay { mask-image:linear-gradient(to bottom,#000 0%,#000 16%,#0004 40%,#0004 68%,#000a 100%); }
+  .focus-room__desk > .room-decoration-overlay .workspace-edge__canopy{opacity:.85}
+}

@@ -18,7 +18,7 @@ export default function TaskRow({ task, compact = false, fixedHeight = false, sh
   const checklistBlocked = checklistItems.length > 0 && completedSteps < checklistItems.length && !task.completedAt
   const { items: visibleSteps, controls } = usePagination(checklistItems, 3)
   return (
-    <div {...reorderRow} data-task-id={task.id} className={`relative flex min-w-0 gap-3 rounded-xl transition-colors motion-reduce:transition-none hover:bg-[color-mix(in_srgb,var(--primary)_8%,var(--theme-surface,#fffefb))] ${fixedHeight ? 'h-[var(--task-row-height)] items-center py-1.5' : 'items-start py-3'} ${selectionMode ? 'ps-[62px]' : 'ps-[41px]'} pe-2.5 ${checklistItems.length ? 'bg-[var(--theme-surface)]' : ''} ${shining ? 'task-shine-once' : ''}`}>
+    <div {...reorderRow} data-task-id={task.id} data-fixed-height={fixedHeight} className={`chunked-task-row relative flex min-w-0 gap-3 rounded-xl transition-colors motion-reduce:transition-none hover:bg-[color-mix(in_srgb,var(--primary)_8%,var(--theme-surface,#fffefb))] ${fixedHeight ? 'h-[var(--task-row-height)] items-center py-1.5' : 'items-start py-3'} ${selectionMode ? 'ps-[62px]' : 'ps-[41px]'} pe-2.5 ${checklistItems.length ? 'bg-[var(--theme-surface)]' : ''} ${shining ? 'task-shine-once' : ''}`}>
       {!selectionMode && checklistItems.length > 0 && <button type="button" aria-haspopup="dialog" aria-label={t('View steps for {title}', { title: task.title })}
         onClick={(event) => {
           const chunk = event.currentTarget.closest('section')
@@ -33,12 +33,12 @@ export default function TaskRow({ task, compact = false, fixedHeight = false, sh
       {selectionMode && <input type="checkbox" checked={selected} disabled={task.completionPending} onChange={(event) => onSelect(event.target.checked)}
         aria-label={t('Select {title}', { title: task.title })} className="pointer-events-auto absolute start-[10px] top-1/2 z-20 size-4 -translate-y-1/2 accent-[var(--primary)]" />}
 
-      <div className="pointer-events-none relative z-10 min-w-0 flex-1">
+      <div className="task-row-main pointer-events-none relative z-10 min-w-0 flex-1">
         <div className="flex items-start gap-1">
           {checklistItems.length > 0 && !selectionMode && <span aria-hidden="true" className="mt-0.5 grid size-6 shrink-0 place-items-center text-muted"><Icon name="chevron-right" className="rtl:rotate-180" size={15} /></span>}
           <div className="min-w-0 flex-1">
             <button type="button" onClick={onEdit} aria-label={t('Edit {title}', { title: task.title })} disabled={task.completionPending} className="pointer-events-auto block w-fit max-w-full rounded-lg px-2 py-0.5 text-start">
-              <span className={`${fixedHeight && checklistItems.length && task.goalTitle ? 'line-clamp-1' : 'line-clamp-2'} [overflow-wrap:anywhere] text-[13px] ${fixedHeight ? 'leading-4' : 'leading-5'} ${task.completedAt ? 'text-muted line-through decoration-[var(--theme-control-border)]' : 'text-[var(--theme-text)]'}`}>{task.title}{task.pinned && <span className="ms-2 text-[10px] text-muted">{t("Pinned")}</span>}</span>
+              <span className={`task-row-title ${fixedHeight && checklistItems.length && task.goalTitle ? 'line-clamp-1' : 'line-clamp-2'} [overflow-wrap:anywhere] text-[13px] ${fixedHeight ? 'leading-4' : 'leading-5'} ${task.completedAt ? 'text-muted line-through decoration-[var(--theme-control-border)]' : 'text-[var(--theme-text)]'}`}>{task.title}{task.pinned && <span className="ms-2 text-[10px] text-muted">{t("Pinned")}</span>}</span>
             </button>
             {checklistItems.length > 0 && <div className="mt-1 flex items-center gap-2" aria-label={t('{completed} of {total} steps complete', { completed: completedSteps, total: checklistItems.length })}>
               <div className="flex min-w-0 flex-1 gap-1" role="progressbar" aria-valuemin={0} aria-valuemax={checklistItems.length} aria-valuenow={completedSteps} aria-label={t("Task steps progress")}>
@@ -66,10 +66,10 @@ export default function TaskRow({ task, compact = false, fixedHeight = false, sh
         </Modal>}
       </div>
 
-      {task.priority === 'high' && <span className="pointer-events-none relative mt-1 shrink-0 rounded-full bg-[var(--theme-accent-tint)] px-2 py-1 text-[9px] font-medium text-[var(--theme-ink)]">{t("Important")}</span>}
+      {task.priority === 'high' && <span className="task-row-priority pointer-events-none relative mt-1 shrink-0 rounded-full bg-[var(--theme-accent-tint)] px-2 py-1 text-[9px] font-medium text-[var(--theme-ink)]">{t("Important")}</span>}
 
-      {reorderHandle && <button {...reorderHandle} className="list-reorder-handle relative z-10">⋮⋮</button>}
-      <div className="relative z-10 shrink-0"><DropdownMenu portal={compact} label={t('Options for {title}', { title: task.title })} items={[
+      {reorderHandle && <button {...reorderHandle} className="task-row-reorder list-reorder-handle relative z-10">⋮⋮</button>}
+      <div className="task-row-menu relative z-10 shrink-0"><DropdownMenu portal={compact} label={t('Options for {title}', { title: task.title })} items={[
         { label: 'Edit task', onSelect: onEdit, disabled: task.completionPending },
         { label: 'Duplicate task', icon: 'plus', onSelect: onDuplicate },
         { label: 'View details', onSelect: onReview, disabled: task.completionPending },

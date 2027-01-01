@@ -22,7 +22,7 @@ export default function DayHero({ date, completedCount, taskCount, loading = fal
           </div>}
           <CollapsedSidebarStreak />
         </div>
-        <p className="mb-0 mt-1 min-h-4 text-xs text-muted">{!loading && <>{t("All tasks:")}<CountUp locale={language} value={taskCount} />{t("/ Completed:")}<CountUp locale={language} value={completedCount} />{t("/ Remaining:")}<CountUp locale={language} value={taskCount - completedCount} /></>}</p>
+        <p className="mb-0 mt-1 flex min-h-4 flex-wrap gap-x-1.5 gap-y-0.5 text-xs text-muted">{!loading && <><span>{t("All tasks:")} <CountUp locale={language} value={taskCount} /></span><span>{t("/ Completed:")} <CountUp locale={language} value={completedCount} /></span><span>{t("/ Remaining:")} <CountUp locale={language} value={taskCount - completedCount} /></span></>}</p>
       </div>
     </div>
     {sign && <div className="min-w-0 justify-self-center sm:col-span-2 sm:row-start-2 lg:col-span-1 lg:col-start-2 lg:row-start-1">{sign}</div>}
@@ -35,7 +35,7 @@ export default function DayHero({ date, completedCount, taskCount, loading = fal
         <span aria-hidden="true" className="absolute start-0 size-3 rounded-full border-2 border-[var(--theme-background)] bg-[var(--primary)] ring-1 ring-[color-mix(in_srgb,var(--primary)_35%,transparent)]" />
       </div>
       {onSelectUnassigned && <button type="button" aria-pressed={showingUnassigned} onClick={onSelectUnassigned}
-        className="justify-self-end rounded-lg px-2 py-1 text-xs font-medium text-[var(--theme-ink)] hover:bg-[var(--theme-tint)] active:bg-[var(--theme-tint-strong)] aria-pressed:bg-[var(--theme-tint)]">
+        className="min-h-10 justify-self-end rounded-lg px-2 py-1 text-xs font-medium text-[var(--theme-ink)] hover:bg-[var(--theme-tint)] active:bg-[var(--theme-tint-strong)] aria-pressed:bg-[var(--theme-tint)]">
         {loading ? t('Unassigned tasks') : t('{count} unassigned tasks', { count: unassignedCount })}
       </button>}
     </div>

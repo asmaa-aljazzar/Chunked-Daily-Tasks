@@ -35,7 +35,10 @@ class FocusRoomController extends Controller
 
     public function preview(string $invite): array
     {
-        return $this->summary($this->availableRooms()->where(strlen($invite) === 6 ? 'join_code' : 'invite', $invite)->firstOrFail());
+        $key = strlen($invite) === 6 ? 'join_code' : 'invite';
+        $room = $this->availableRooms()->where($key, $invite)->firstOrFail();
+        abort_unless(hash_equals((string) $room->{$key}, $invite), 404);
+        return $this->summary($room);
     }
 
     protected function availableRooms()

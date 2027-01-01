@@ -43,3 +43,5 @@
 
 .daytime-preview-stack{transition:background-color .65s ease-in-out}
 @media(prefers-reduced-motion:reduce){.daytime-preview-stack{transition:none}}
+
+.collection-preview-actions button { min-height: 44px; white-space: normal; }

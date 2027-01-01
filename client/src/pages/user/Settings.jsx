@@ -24,6 +24,7 @@ import StudyTogether from '../../features/focus/StudyTogether'
 import { focusDefaults } from '../../features/focus/useFocusTimer'
 import { useI18n } from '../../features/locale/useI18n'
 import Icon from '../../components/ui/Icon'
+import Select from '../../components/ui/Select'
 import './settings.css'
 
 const sections=[['general','Preferences','sliders'],['location','Location & local times','globe'],['appearance','Appearance','sun'],['special','Special collections','sparkle'],['navigation','Navigation','sidebar'],['sounds','Sounds','sound'],['study','Study together','people']]
@@ -115,6 +116,8 @@ export default function Settings() {
     <div className="settings-layout" data-side={navPosition==='right'?'left':'right'}>
       <aside className="settings-section-nav surface rounded-xl border border-soft p-3" dir={direction}>
         <h2 className="settings-section-nav__heading">{t('Settings sections')}</h2>
+        <div className="settings-mobile-section"><label htmlFor="settings-mobile-section">{t('Settings sections')}</label><Select id="settings-mobile-section" value={activeSection} aria-label={t('Settings sections')} onChange={event=>{if(event.target.value==='profile')navigate('/profile');else jump(event.target.value)}}>{sections.map(([id,label])=><option key={id} value={id}>{label}</option>)}<option value="profile">My profile</option></Select></div>
+
         <nav aria-label={t('Settings sections')}>{sections.map(([id,label,icon])=><button key={id} type="button" aria-current={activeSection===id?'location':undefined} onClick={()=>jump(id)}><Icon name={icon} size={17}/><span>{t(label)}</span></button>)}</nav>
         <Link className="settings-profile-link" to="/profile"><Icon name="image" size={17}/>{t('My profile')}<Icon name="right" size={14}/></Link>
       </aside>

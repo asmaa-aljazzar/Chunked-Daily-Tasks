@@ -175,7 +175,7 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
           <button type="button" className="focus-room__secondary focus-room__panel-toggle"
             aria-expanded={panelOpen} aria-controls={panelId} onClick={() => setPanelOpen((open) => !open)}>
             <Icon name={panelOpen ? 'chevron-up' : 'chevron-down'} size={18} />
-            <span className="min-w-0">{panelLabel}
+            <span className="min-w-0">{t(panelLabel)}
               {panelSubtitle && <span className="focus-room__panel-subtitle" title={panelSubtitleTitle}>{panelSubtitle}</span>}
             </span>
           </button>
@@ -194,7 +194,7 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
       {sceneOnly && time && !hideEdgeTimer && <div className="focus-room__edge-timer">
         <div className="focus-room__edge-time">
           <span role="timer" aria-label={uiT("Focus countdown")}>{time}</span>
-          {timerAction && <button type="button" onClick={timerAction.onClick} disabled={timerAction.disabled}>{timerAction.label}</button>}
+          {timerAction && <button type="button" onClick={timerAction.onClick} disabled={timerAction.disabled}>{t(timerAction.label)}</button>}
           <button type="button" className="focus-room__inline-dismiss" aria-label={uiT("Hide scene timer")}
           onClick={() => {
             setHideEdgeTimer(true)
@@ -227,7 +227,7 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
       {!hideViewMenu && <div ref={viewMenu} className="focus-room__view-menu">
         <DropdownMenu portal label={uiT("Focus Room view · {value1}", {value1: uiT(views[view])})}
           triggerClassName="focus-room__view-trigger inline-flex items-center gap-1.5"
-          trigger={<>{views[view]} <Icon name="chevron-down" size={16} /></>}
+          trigger={<>{t(views[view])} <Icon name="chevron-down" size={16} /></>}
           items={[
             ...Object.entries(views).map(([id, label]) => ({
               label, icon: view === id ? 'check' : undefined, onSelect: () => changeView(id),

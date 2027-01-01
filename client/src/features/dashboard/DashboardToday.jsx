@@ -1,3 +1,4 @@
+import DecoratedAction from '../decorations/DecoratedAction'
 import { Link } from 'react-router'
 import Icon from '../../components/ui/Icon'
 import Skeleton from '../../components/ui/Skeleton'
@@ -7,7 +8,7 @@ import { rhythmLabel } from '../day/dayLabels'
 import { needsRhythmSetup } from '../day/rhythmLibrary'
 import { useI18n } from '../locale/useI18n'
 import { nextTasks } from './dashboardData'
-import { card, subtleLink, secondaryButton, primaryButton } from './dashboardStyles'
+import { card, subtleLink, secondaryButton } from './dashboardStyles'
 import { DashboardError, DashboardSkeleton } from './DashboardParts'
 
 export default function DashboardToday({ data, onComplete, onEdit, onAdd }) {
@@ -60,7 +61,7 @@ export default function DashboardToday({ data, onComplete, onEdit, onAdd }) {
     </div>
     <footer className="mt-auto flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-soft pt-3">
       <Link to={dayPath} className={secondaryButton}>{t('Open my day')}<Icon name="chevron-right" size={13} className="rtl:rotate-180" /></Link>
-      {offerRhythmSetup && <Link to="/day/rhythms" className={primaryButton + ' no-underline'}><Icon name="clock" size={15} />{t('Set your rhythm')}</Link>}
+      {offerRhythmSetup && <DecoratedAction compact to="/day/rhythms" icon={<Icon name="clock" size={15}/>}>{t('Set your rhythm')}</DecoratedAction>}
       {data.overdueCount > 0 && <Link to="/day?review=overdue" className="rounded-lg px-2 py-1.5 text-[11px] font-medium text-muted no-underline hover:text-[var(--primary)]">{t('Review {count} overdue tasks', { count: data.overdueCount })}</Link>}
     </footer>
   </section>

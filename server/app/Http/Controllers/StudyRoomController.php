@@ -209,7 +209,9 @@ class StudyRoomController extends FocusRoomController
     protected function withRoom(string $invite, Closure $action)
     {
         return DB::transaction(function () use ($invite, $action) {
-            $room = $this->availableRooms()->where(strlen($invite) === 6 ? 'join_code' : 'invite', $invite)->lockForUpdate()->firstOrFail();
+            $key = strlen($invite) === 6 ? 'join_code' : 'invite';
+            $room = $this->availableRooms()->where($key, $invite)->lockForUpdate()->firstOrFail();
+            abort_unless(hash_equals((string) $room->{$key}, $invite), 404);
             app(RoomMemberships::class)->reconcile($room);
             $result = $action($room);
             if ($room->exists && $room->activeMemberships()->where('user_id', request()->user()->id)->exists()) $room->update(['last_activity_at' => now()]);
