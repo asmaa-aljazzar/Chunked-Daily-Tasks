@@ -269,6 +269,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
       { label: 'Permissions & room', onSelect: () => setShowRoomSettings(true) },
       { label: 'Close room', danger: true, disabled: busy, onSelect: () => setConfirmExit('close') },
     ] }] : []),
+    { label: 'Leave room', icon: 'logout', danger: true, disabled: busy, onSelect: () => setConfirmExit('leave') },
   ]
   const otherList = room?.shared_tasks.find((list) => list.user_id === taskList)
   const showingList = room && (taskList === 'my' || taskList === 'room' || otherList)
@@ -294,7 +295,6 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
     actions={room ? <>
       {!room.is_fixed && <button type="button" className="focus-room__secondary inline-flex items-center gap-2" aria-haspopup="dialog" disabled={busy} onClick={()=>{setWatchHidden(false);setFollowWatch(true);setRoomWatchOpen(true)}}><Icon name="play" size={17}/>{t("Watch together")}</button>}
       <button type="button" className="focus-room__secondary inline-flex items-center gap-2" aria-haspopup="dialog" disabled={busy} onClick={() => setTaskList('my')}><Icon name="check" size={18} />{t("Tasks")}</button>
-      <button type="button" className="focus-room__secondary inline-flex items-center gap-2" disabled={busy} onClick={() => setConfirmExit('leave')}><Icon name="logout" size={18} />{t("Leave room")}</button>
     </> : <Link className="focus-room__secondary" to="/focus-room">{uiT("Back to Focus Room")}</Link>}
     status={error || (room?.camera_policy === 'required' && !media.localVideo) ? <>{error && <p role="alert">{t(error)} {!room && invitePattern.test(invite) &&
       <button type="button" onClick={() => { setError(''); admissionApproved.current = false; setRetry((value) => value + 1) }}>{t("Retry")}</button>}</p>}
