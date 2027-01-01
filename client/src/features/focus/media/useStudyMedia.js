@@ -131,7 +131,7 @@ export default function useStudyMedia(url, epoch, enabled) {
         setMuted(true)
       } else {
         const sdk = await loadStudyMedia()
-        created = await sdk.createLocalAudioTrack({ deviceId: deviceChoice.get('microphone') || undefined, echoCancellation: true, noiseSuppression: true })
+        created = await sdk.createLocalAudioTrack({ deviceId: deviceChoice.get('microphone') || undefined, echoCancellation: true, noiseSuppression: true, voiceIsolation: false })
         if (engine.current !== room) { created.stop(); return }
         await room.localParticipant.publishTrack(created, { source: 'microphone' })
         if (engine.current !== room) { created.stop(); return }
