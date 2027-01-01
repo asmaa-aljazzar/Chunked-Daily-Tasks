@@ -112,3 +112,6 @@ Verification: 181 frontend tests passed and production build passed; targeted is
 - Focus Room scene phase tabs, mobile timer/goal backing, time-chip and progress track use theme variables rather than fixed green. Tested cream light at 390px, Gothic Arabic dark at 390px, and vampire dark at 1280px; computed phase surface and text matched each palette, screenshots inspected. Independent mobile scene selection and refresh persisted.
 - Habit and journal decoration symbols verified in three screen/theme/language configurations; locked access guarded on server, existing symbols retained when entitlement expires. Local test-payment actions checked without any real checkout.
 - Rhythm list scroll verified at 376, 390 and 1280px; default templates remain free; custom structural editing/creation and AI suggestions require Premium or Testing ON.
+
+### Public study-room directory (Jan 1)
+- Two rooms per row at 320x640, 390x844 Arabic, 1280x800, and 740x360 landscape. The drawer itself has zero scroll range; the independent room grid reaches its last card and the heading stays stationary. No horizontal overflow; screenshots reviewed. 185 frontend tests and deployment build pass.
