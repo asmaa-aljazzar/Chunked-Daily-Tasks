@@ -288,7 +288,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
     onPauseTimer={controlsTimer ? async () => { if (!running) return true; if (followRoom) return action('pause'); personal.toggle(); return true } : undefined}
     onResumeTimer={controlsTimer ? async () => { if (running) return true; if (followRoom) return action("start"); personal.toggle(); return true } : undefined}
     onStopTimer={controlsTimer ? async () => { if (followRoom) return action('reset'); personal.selectMode(phase); return true } : undefined}
-    speakerSlot={<div ref={setSpeakerTarget} className="room-session-speakers" />}
+    speakerSlot={room?.camera_policy === 'disabled' ? <div ref={setSpeakerTarget} className="room-session-speakers" /> : null}
     cameraGrid={room?.camera_policy !== 'disabled' && room ? <CameraGrid watchMode={Boolean(!watchHidden && (sharedWatch || personalWatch))} members={room.members} userId={userId} media={media} onCameraSettings={() => setPreviewPolicy(room.camera_policy)} /> : null}
     timerAction={timerAction}
     settings={room ? settings : []}
