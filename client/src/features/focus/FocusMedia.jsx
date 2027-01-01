@@ -158,6 +158,22 @@ export default function FocusMedia({ userId, premium, children }) {
   const [soundAnchor, setSoundAnchor] = useState(null)
   const [soundPosition, setSoundPosition] = useState(null)
   const soundPlayerRef = useRef(null)
+  const soundHomeRef = useRef(null)
+  const [soundMount] = useState(() => document.createElement('div'))
+  const soundInToolbar = Boolean(soundAnchor?.closest('.focus-watch-toolbar'))
+  useLayoutEffect(() => {
+    const target = soundInToolbar ? soundAnchor?.parentElement : soundHomeRef.current
+    if (!target || soundMount.parentElement === target) return
+    if (typeof target.moveBefore === 'function' && soundMount.isConnected && target.isConnected) target.moveBefore(soundMount, null)
+    else target.appendChild(soundMount)
+    return () => {
+      const home = soundHomeRef.current
+      if (home && soundMount.parentElement !== home) {
+        if (typeof home.moveBefore === 'function' && soundMount.isConnected && home.isConnected) home.moveBefore(soundMount, null)
+        else home.appendChild(soundMount)
+      }
+    }
+  }, [soundAnchor, soundInToolbar, soundMount])
   const [watchState, setWatchState] = useState(null)
   const [watchOpen, setWatchOpen] = useState(false)
   const [playlist, setPlaylist] = useState(null)
@@ -186,11 +202,12 @@ export default function FocusMedia({ userId, premium, children }) {
 
   useLayoutEffect(() => {
     if (!soundAnchor) return
+    if (soundInToolbar) { soundAnchor.style.removeProperty('height'); return }
     let frame
     let active = true
     function measure() {
       if (!active) return
-      const inFlow = Boolean(soundAnchor.closest('.study-camera-layout__sound, .focus-room__camera-controls, [data-mobile-header="true"]:not(.focus-room--compact):not(.focus-room--camera)'))
+      const inFlow = Boolean(soundAnchor.closest('.study-camera-layout__sound, .focus-watch-toolbar, .focus-room__camera-controls, [data-mobile-header="true"]:not(.focus-room--compact):not(.focus-room--camera)'))
       if (inFlow) {
         const measured = soundPlayerRef.current?.getBoundingClientRect().height || 48
         const height = `${Math.ceil(measured)}px`
@@ -216,7 +233,7 @@ export default function FocusMedia({ userId, premium, children }) {
     document.fonts?.ready.then(schedule)
     window.addEventListener('resize', schedule); window.addEventListener('scroll', schedule, true); document.addEventListener('fullscreenchange', schedule)
     return () => { active = false; cancelAnimationFrame(frame); observer.disconnect(); changes.disconnect(); window.removeEventListener('resize', schedule); window.removeEventListener('scroll', schedule, true); document.removeEventListener('fullscreenchange', schedule) }
-  }, [soundAnchor])
+  }, [soundAnchor, soundInToolbar])
 
 
 
@@ -304,11 +321,12 @@ export default function FocusMedia({ userId, premium, children }) {
       backdropColor: visible.background.type === 'color' ? visible.background.color : visible.background.type === 'youtube' ? canvasColor : null,
       backdropActive: ['image', 'video'].includes(visible.background.type),
     })}
-    <div ref={soundPlayerRef} hidden={!surfaceVisible || !soundPosition} data-in-flow={soundPosition?.width !== undefined || undefined} data-sidebar={Boolean(soundAnchor?.closest(".study-camera-layout__sound")) || undefined} className="focus-media__persistent-player fixed z-[85] max-w-[calc(100vw-2rem)]" style={soundPosition || undefined}>
+    <div ref={soundHomeRef} className="contents" />
+    {createPortal(<div ref={soundPlayerRef} hidden={!surfaceVisible || (!soundInToolbar && !soundPosition)} data-in-flow={soundInToolbar || soundPosition?.width !== undefined || undefined} data-sidebar={Boolean(soundAnchor?.closest(".study-camera-layout__sound")) || undefined} data-watch-toolbar={soundInToolbar || undefined} className={`focus-media__persistent-player ${soundInToolbar ? 'relative w-full min-w-0' : 'fixed z-[85] max-w-[calc(100vw-2rem)]'}`} style={soundInToolbar ? undefined : soundPosition || undefined}>
       <MusicPlayer key={visible.sound.url ?? `${visible.sound.label}:${visible.sound.file?.lastModified || ''}`} media={visible.sound} tracks={catalog.tracks} surfaceVisible={surfaceVisible} playRequest={matchingMusicRequest(playRequest,visible.sound)} onConsumePlayRequest={id=>setPlayRequest(current=>current?.id===id?null:current)}
         playingLayers={activeLayers} layersPlaying={layersPlaying} onToggleLayer={toggleLayer} onSelect={(track) => choose('sound', track)} onPicker={() => setOpen('sound')}
         onLayerVolume={(volume) => layerPlayers.current.forEach((player) => { player.volume = volume })} onToggleLayersPlayback={toggleLayersPlayback} onMuteLayers={(muted) => layerPlayers.current.forEach((player) => { player.muted = muted })} />
-    </div>
+    </div>, soundMount)}
     {playableLayers.map(({ id, url }) => <audio key={id} src={url} loop preload="none" hidden
       ref={(element) => {
         if (element) layerPlayers.current.set(id, element)

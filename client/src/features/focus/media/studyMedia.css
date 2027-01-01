@@ -467,11 +467,233 @@
 @media(max-width:480px){.focus-room.focus-room--camera:not(.focus-room--watch) .study-cameras__grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(pointer:coarse){.study-cameras__visibility-button{min-height:44px}}
 
-/* In the user's real desktop layout, two side-by-side camera thumbnails left
-   the entire lower half of the camera column empty. Give one or two guests
-   legible full-width portraits, with a height bounded by the room viewport. */
+/* Keep the Watch workspace balanced at the actual browser viewport height. */
+@media(min-width:901px) {
+ .focus-room.focus-room--watch[data-watch-stage=true] > .focus-room__header {padding-block:.65rem .3rem}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-camera-layout {
+   grid-template-columns:minmax(0,min(100%,calc(max(14rem,100dvh - 12rem) * 16 / 9))) minmax(15rem,20rem);
+   justify-content:center;gap:.7rem;padding-block:.6rem .45rem;
+ }
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .focus-watch {width:100%;margin-inline:0}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-camera-layout__sidebar {max-height:calc(100dvh - 10rem);min-height:0;gap:.45rem}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side {min-height:0;display:flex;flex-direction:column;flex:0 1 auto}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras__strip {min-height:0;max-height:max(8rem,calc(100dvh - 20rem));overflow-y:auto}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__grid:has(> .study-tile:nth-child(2):last-child) {grid-template-columns:minmax(0,1fr);gap:.35rem}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__grid:has(> .study-tile:nth-child(2):last-child) .study-tile__picture {aspect-ratio:auto;height:clamp(4rem,calc((100dvh - 24rem)/2),13rem)}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-camera-layout__timer-card {flex:none;min-height:0}
+ .focus-room.focus-room--watch[data-watch-stage=true] .focus-room__camera-controls {padding-block:.1rem .4rem}
+}
+@media(max-width:900px){
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-camera-layout {gap:.6rem}
+ .focus-room.focus-room--watch .focus-watch {width:100%}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__grid:has(> .study-tile:only-child) {grid-template-columns:minmax(0,1fr)}
+}
+.watch-queue-editor [role=status]:empty {display:none}
+.watch-queue-editor .watch-queue-add {display:grid;gap:.35rem}
+.watch-queue-editor .watch-queue-add-row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.4rem}
+.watch-queue-editor .watch-queue-add-row textarea {min-height:3rem}
+.watch-queue-editor .watch-queue-add-row button {min-height:3rem;padding-inline:.6rem;white-space:nowrap}
+@media(max-width:360px){.watch-queue-editor .watch-queue-add-row {grid-template-columns:minmax(0,1fr)}.watch-queue-editor .watch-queue-add-row button{justify-self:end;min-height:44px}}
+
+.watch-queue-editor .watch-queue-share {display:flex;align-items:center;justify-self:start;justify-content:center;gap:.35rem;width:auto;max-width:100%;min-height:32px;padding:.3rem .5rem;border:1px solid var(--theme-control-border);border-radius:.6rem;background:transparent;color:var(--theme-text);font-size:.72rem;font-weight:600;text-align:start}
+.watch-queue-editor .watch-queue-share svg {flex:none}
+.watch-queue-editor .watch-queue-share:hover {border-color:var(--primary);background:var(--theme-tint-strong)}
+.watch-queue-editor .watch-queue-share:disabled {opacity:.55}
+.watch-queue-editor .watch-queue-add-row {align-items:stretch}
+.watch-queue-editor .watch-queue-add-row button {border-radius:.75rem}
+
+@media(pointer:coarse){.watch-queue-editor .watch-queue-share{min-height:44px}}
+
+/* Shared Watch controls form an in-flow toolbar above the video, regardless
+   of camera policy. The separate camera column never owns playback controls. */
+.focus-room.focus-room--watch[data-watch-stage=true] .study-camera-layout__timer-card[hidden] {display:none!important}
+.focus-room.focus-room--watch[data-watch-stage=true] .study-camera-layout__sidebar[hidden] {display:none!important}
+.focus-room.focus-room--watch[data-watch-stage=true] .study-camera-layout {align-items:start;gap:.55rem;padding-block:.5rem}
+.focus-watch-toolbar {grid-column:1/-1;grid-row:1;min-width:0;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.35rem .6rem;background:var(--theme-surface);border:1px solid var(--theme-control-border);border-radius:.85rem;padding:.3rem .45rem}
+.focus-watch-toolbar__communication {flex:0 0 auto;min-width:0;max-width:100%}
+.focus-watch-toolbar__communication .room-tools__bar {background:transparent;border:0;box-shadow:none;padding:0;gap:.35rem}
+.focus-watch-toolbar__communication .room-tools__button {width:2.1rem;height:2.1rem}
+.focus-watch-toolbar__music.focus-room__music-slot {position:relative;inset:auto!important;flex:1 1 20rem;width:auto;min-width:0;max-width:100%;margin:0}
+.focus-watch-toolbar__communication .room-session-speakers:empty {display:none}
+.focus-room.focus-room--watch[data-watch-stage=true] .study-camera-layout>main {grid-row:2;grid-column:1;order:0;min-width:0}
+.focus-room.focus-room--watch[data-watch-stage=true] .study-camera-layout__sidebar {grid-row:3;grid-column:1;order:0}
+.focus-room.focus-room--watch[data-watch-stage=true]:not([data-watch-camera-side=true]) .study-camera-layout {grid-template-columns:minmax(0,1fr);justify-items:center}
+.focus-room.focus-room--watch[data-watch-stage=true]:not([data-watch-camera-side=true]) .focus-watch {width:min(100%,calc(max(12rem,100dvh - 15rem)*16/9));margin-inline:auto}
 @media(min-width:901px){
- .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__grid:has(> .study-tile:nth-child(2):last-child) {grid-template-columns:minmax(0,1fr)}
- .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__grid:has(> .study-tile:nth-child(2):last-child) .study-tile__picture {aspect-ratio:auto;height:clamp(5.5rem,calc((100dvh - 19rem)/2),13rem)}
- .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-watch-cameras__strip {max-height:clamp(12rem,calc(100dvh - 15rem),40rem)}
+ .focus-room.focus-room--watch[data-watch-stage=true]:not([data-mobile-header])>.focus-room__header {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;row-gap:.3rem}
+ .focus-room.focus-room--watch[data-watch-stage=true]:not([data-mobile-header]) .focus-room__heading {display:contents}
+ .focus-room.focus-room--watch[data-watch-stage=true]:not([data-mobile-header]) .focus-room__heading h1 {grid-row:1;grid-column:1}
+ .focus-room.focus-room--watch[data-watch-stage=true]:not([data-mobile-header]) .focus-room__header-actions {grid-row:1;grid-column:2;justify-content:end}
+ .focus-room.focus-room--watch[data-watch-stage=true]:not([data-mobile-header]) .focus-room__heading-detail {grid-row:2;grid-column:1/-1}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-camera-layout {grid-template-columns:minmax(0,min(100%,calc(max(12rem,100dvh - 15rem)*16/9))) minmax(15rem,20rem)}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-camera-layout__sidebar {grid-row:2;grid-column:2;align-self:start}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras__strip {max-height:max(9rem,calc(100dvh - 15rem))}
+}
+@media(max-width:900px){
+ .focus-room.focus-room--watch[data-watch-stage=true] .focus-watch {width:100%;margin:0}
+ .focus-watch-toolbar {justify-content:center;gap:.3rem}
+ .focus-watch-toolbar__music.focus-room__music-slot {flex:1 1 100%}
+}
+@media(pointer:coarse){.focus-watch-toolbar__communication .room-tools__button{width:44px;height:44px}}
+
+/* Independent controls use the same themed pills without a second white
+   wrapper. A camera-free stage is flex, preventing implicit grid tracks. */
+.focus-watch-toolbar {background:transparent;border:0;padding:0;align-items:center;justify-content:center;gap:.45rem}
+.focus-watch-toolbar__communication {display:flex;align-items:center;gap:.3rem;border:1px solid var(--theme-control-border);border-radius:.8rem;background:var(--theme-surface);padding:.25rem}
+.focus-watch-toolbar__communication .room-tools {display:flex;align-items:center;gap:.25rem}
+.focus-watch-toolbar__communication .room-tools__bar {flex-wrap:nowrap}
+.focus-watch-toolbar__music.focus-room__music-slot {flex:0 1 35rem;max-width:100%;align-self:center}
+.focus-room.focus-room--watch[data-watch-stage=true]:not([data-watch-camera-side=true]) .study-camera-layout {display:flex;flex-direction:column;align-items:center;justify-content:flex-start;max-width:100%;width:100%;min-width:0}
+.focus-room.focus-room--watch[data-watch-stage=true]:not([data-watch-camera-side=true]) .study-camera-layout>main {display:flex;justify-content:center;align-items:flex-start;width:100%;max-width:100%;min-width:0;margin:0!important;padding:0!important}
+.focus-room.focus-room--watch[data-watch-stage=true]:not([data-watch-camera-side=true]) .focus-watch {width:100%;max-width:min(100%,max(18rem,calc((100dvh - 15rem) * 1.7778)));margin:0 auto!important;min-width:0}
+.focus-room.focus-room--watch[data-watch-stage=true] .focus-watch__screen {max-width:100%;min-width:0}
+.focus-room.focus-room--watch[data-watch-stage=true] .focus-watch__controls {max-width:100%;min-width:0}
+.focus-media__persistent-player[data-watch-toolbar] .focus-media__music-bar {width:100%;min-height:2.7rem;padding:.25rem .4rem;background:var(--theme-surface);border-radius:.8rem;gap:.3rem}
+.focus-media__persistent-player[data-watch-toolbar] .focus-room__icon {width:2rem;min-height:2rem;padding:0}
+.focus-media__persistent-player[data-watch-toolbar] .focus-media__track-select {min-width:0;flex:1 1 4rem;text-align:start}
+@media(max-width:900px){
+ .focus-room.focus-room--watch[data-watch-stage=true]:not([data-watch-camera-side=true]) .focus-watch {max-width:100%}
+ .focus-watch-toolbar__music.focus-room__music-slot {flex:1 1 100%}
+}
+@media(pointer:coarse){.focus-media__persistent-player[data-watch-toolbar] .focus-room__icon{width:44px;min-height:44px}}
+
+.focus-watch-toolbar__communication,.focus-watch-toolbar__music.focus-room__music-slot {align-self:center}
+.focus-watch-toolbar__music.focus-room__music-slot {min-height:2.7rem}
+.focus-watch-toolbar__communication {min-height:2.7rem}
+.focus-watch-toolbar .room-tools__speakers:empty,.focus-watch-toolbar .room-session-speakers:empty{display:none}
+
+.focus-watch-toolbar .focus-room__view-menu {position:relative;inset:auto!important;margin:0;flex:0 0 auto;max-width:100%}
+.focus-watch-toolbar .focus-room__view-trigger {min-height:2.7rem}
+.focus-watch-toolbar__music.focus-room__music-slot {flex:1 1 20rem;max-width:35rem}
+@media(min-width:901px){
+ .focus-room.focus-room--watch[data-watch-stage=true]:not([data-watch-camera-side=true]) .focus-watch {max-width:min(100%,max(18rem,calc((100dvh - 13.5rem) * 1.7778)))}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-camera-layout {grid-template-columns:minmax(0,min(100%,calc(max(12rem,100dvh - 13.5rem)*16/9))) minmax(15rem,20rem)}
+}
+@media(max-width:900px){.focus-watch-toolbar__music.focus-room__music-slot {flex:1 1 100%;max-width:none}}
+
+/* The video and its navigation form one continuous card. */
+.focus-room.focus-room--watch[data-watch-stage=true] .focus-watch {display:flex;flex-direction:column;gap:0}
+.focus-room.focus-room--watch[data-watch-stage=true] .focus-watch__screen {order:0;border-radius:.85rem .85rem 0 0}
+.focus-room.focus-room--watch[data-watch-stage=true] .focus-watch__controls {order:1;border-top:0;border-radius:0 0 .85rem .85rem;margin:0}
+
+/* A restrained themed TV bezel: the video stays as large as possible,
+   while the attached control strip reads as part of the same device. */
+.focus-room.focus-room--watch[data-watch-stage=true] .focus-watch {
+  --watch-bezel:color-mix(in srgb,var(--theme-text) 64%,var(--primary));
+  position:relative;border:4px solid var(--watch-bezel);border-radius:1rem;
+  background:var(--watch-bezel);box-shadow:0 0 0 1px color-mix(in srgb,var(--theme-surface) 55%,transparent),0 .45rem 1rem #0003;
+}
+.focus-room.focus-room--watch[data-watch-stage=true] .focus-watch__screen {border:0;border-radius:.7rem .7rem 0 0}
+.focus-room.focus-room--watch[data-watch-stage=true] .focus-watch__controls {border:0;border-radius:0 0 .7rem .7rem}
+@media(max-width:600px){.focus-room.focus-room--watch[data-watch-stage=true] .focus-watch{border-width:3px;border-radius:.8rem}}
+
+@media(min-width:901px) {
+ .focus-room.focus-room--watch[data-watch-stage=true]:not([data-mobile-header]) .focus-room__heading h1 {grid-column:1/-1;grid-row:1}
+ .focus-room.focus-room--watch[data-watch-stage=true]:not([data-mobile-header]) .focus-room__heading-detail {grid-column:1;grid-row:2}
+ .focus-room.focus-room--watch[data-watch-stage=true]:not([data-mobile-header]) .focus-room__header-actions {grid-column:2;grid-row:2;gap:.35rem}
+}
+
+/* Normal study rooms retain the controls beneath the timer. A consistent
+   quiet icon treatment separates communication from local audio playback. */
+.focus-room.focus-room--camera[data-study-sound-sidebar=true] .study-camera-layout__dock {padding:.5rem .75rem;border-top:1px solid var(--theme-track)}
+.focus-room.focus-room--camera[data-study-sound-sidebar=true] .study-camera-layout__dock .room-tools__bar {display:flex;align-items:center;justify-content:space-evenly;gap:.4rem;width:100%;padding:0}
+.focus-room.focus-room--camera[data-study-sound-sidebar=true] .study-camera-layout__dock .room-tools__button {width:2.25rem;height:2.25rem;border-radius:.7rem}
+.focus-room.focus-room--camera[data-study-sound-sidebar=true] .study-camera-layout__sound {padding:.2rem .15rem .35rem;border-top:1px solid var(--theme-track)}
+.focus-media__persistent-player[data-sidebar] .focus-media__music-bar:not([data-compact]) {grid-template-columns:repeat(4,2.25rem) minmax(1.5rem,1fr) 2.25rem;gap:.25rem;padding:.35rem .55rem}
+.focus-media__persistent-player[data-sidebar] .focus-media__music-bar .focus-room__icon {width:2.25rem;height:2.25rem;min-height:2.25rem;border:0;border-radius:.7rem;background:var(--theme-tint);padding:0}
+.focus-media__persistent-player[data-sidebar] .focus-media__music-bar .focus-media__play {background:var(--primary);color:var(--theme-on-primary,var(--theme-surface))}
+.focus-media__persistent-player[data-sidebar] .focus-media__music-bar .focus-media__music-toggle,.focus-media__persistent-player[data-sidebar] .focus-media__music-bar .focus-media__source-menu {background:transparent}
+.focus-media__persistent-player[data-sidebar] .focus-media__music-bar .focus-media__track-select {font-weight:600;padding-inline:.25rem}
+.focus-media__persistent-player[data-sidebar] .focus-media__volume-slider {margin:0;align-self:center}
+@media(pointer:coarse){
+ .focus-room.focus-room--camera[data-study-sound-sidebar=true] .study-camera-layout__dock .room-tools__button,.focus-media__persistent-player[data-sidebar] .focus-media__music-bar .focus-room__icon {width:44px;height:44px;min-height:44px}
+ .focus-media__persistent-player[data-sidebar] .focus-media__music-bar:not([data-compact]) {grid-template-columns:repeat(4,44px) minmax(1rem,1fr) 44px}
+}
+
+/* Center each glyph explicitly; application-wide icon buttons may otherwise
+   retain text-button alignment. Preserve a round, consistent control shape. */
+.focus-room.focus-room--camera[data-study-sound-sidebar=true] .study-camera-layout__dock .room-tools__button,
+.focus-media__persistent-player[data-sidebar] .focus-media__music-bar .focus-room__icon {display:inline-grid;place-items:center;justify-content:center;align-content:center;line-height:1;border-radius:50%;padding:0!important}
+.focus-room.focus-room--camera[data-study-sound-sidebar=true] .study-camera-layout__dock .room-tools__button svg,
+.focus-media__persistent-player[data-sidebar] .focus-media__music-bar .focus-room__icon svg {display:block;margin:0!important;width:18px;height:18px;flex:none}
+.focus-media__persistent-player[data-sidebar] .focus-media__music-bar .focus-media__source-menu {justify-self:center}
+
+/* Collection ornaments live inside the session timer, not across the numbers
+   or the interactive control rows. Respect the selected motion setting. */
+.study-room-timer-decorated {position:relative;isolation:isolate;min-width:0}
+.study-room-timer-decorated>.focus-room__timer {position:relative;z-index:1}
+.study-room-timer-art {position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;opacity:.62;border-radius:inherit}
+.study-room-timer-art .collection-floating-mark--0 {inset-inline-start:2%;top:2%;inline-size:2.25rem}
+.study-room-timer-art .collection-floating-mark--1 {inset-inline-start:auto;inset-inline-end:3%;top:4%;inline-size:1.9rem}
+.study-room-timer-art .collection-floating-mark--2 {inset-inline-start:auto;inset-inline-end:2%;bottom:5%;inline-size:1.65rem}
+
+/* Camera visibility is a compact local view action near the camera column. */
+.focus-watch-toolbar__camera-toggle {display:inline-grid;place-items:center;flex:0 0 auto;width:2.7rem;height:2.7rem;padding:0;border:1px solid var(--theme-control-border);border-radius:.8rem;color:var(--theme-text);background:var(--theme-surface);cursor:pointer}
+.focus-watch-toolbar__camera-toggle:hover,.focus-watch-toolbar__camera-toggle[aria-expanded=true] {border-color:var(--primary);background:var(--theme-tint-strong)}
+.focus-watch-toolbar__camera-toggle:focus-visible {outline:2px solid var(--primary);outline-offset:2px}
+@media(min-width:901px){.focus-room.focus-room--watch[data-watch-stage=true] .focus-watch-toolbar:has(.focus-watch-toolbar__camera-toggle){justify-content:space-between;flex-wrap:nowrap}.focus-room.focus-room--watch[data-watch-stage=true] .focus-watch-toolbar:has(.focus-watch-toolbar__camera-toggle) .focus-watch-toolbar__music.focus-room__music-slot{min-width:0;flex:1 1 16rem;max-width:none}}
+@media(pointer:coarse){.focus-watch-toolbar__camera-toggle{width:44px;height:44px}}
+
+/* Match the camera rail to the video card. The player determines the shared
+   grid row height; the camera tiles divide that space instead of scrolling. */
+@media(min-width:901px) {
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-camera-layout__sidebar {align-self:stretch;contain:size;max-height:none;min-height:0}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side {height:100%;min-height:0}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras__strip {height:100%;max-height:none;overflow:hidden;display:flex;flex-direction:column}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras {flex:1;min-height:0;display:flex;flex-direction:column}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__grid {flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);align-content:stretch;gap:.35rem}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-tile {min-height:0;grid-template-rows:auto minmax(0,1fr);align-content:stretch}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-tile__picture {height:100%;min-height:0;aspect-ratio:auto}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__pages {margin-top:.25rem;flex:none}
+}
+@media(max-width:900px) {
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras__strip {max-height:none;overflow:visible}
+}
+
+/* At phone widths, keep the room title readable over scenery and put the
+   actions on two predictable rows. Move the view controls ahead of the music
+   bar so the video is reached sooner, without shrinking touch targets. */
+@media(max-width:43rem) {
+ .focus-room.focus-room--camera {align-content:start;grid-template-rows:auto auto auto;min-height:100dvh}
+ .focus-room.focus-room--camera[data-mobile-header]>.focus-room__header {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem .4rem;align-items:center;padding:.55rem .7rem;background:linear-gradient(to bottom,color-mix(in srgb,var(--theme-surface) 94%,transparent),color-mix(in srgb,var(--theme-surface) 78%,transparent) 70%,transparent);color:var(--theme-text)}
+ .focus-room.focus-room--camera[data-mobile-header] .focus-room__heading {display:contents}
+ .focus-room.focus-room--camera[data-mobile-header] .focus-room__heading h1 {grid-column:1;grid-row:1;max-width:none;color:var(--theme-text)!important;text-shadow:none!important}
+ .focus-room.focus-room--camera[data-mobile-header] .focus-room__heading-detail {grid-column:1/-1;grid-row:2;display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;min-width:0}
+ .focus-room.focus-room--camera[data-mobile-header] .focus-room__header-actions {grid-column:2;grid-row:1;justify-self:end}
+ .focus-room.focus-room--watch[data-watch-stage=true] .study-camera-layout {gap:.45rem;padding:.35rem .65rem .65rem}
+ .focus-room.focus-room--watch[data-watch-stage=true] .focus-watch-toolbar {justify-content:center;gap:.25rem;align-items:center}
+ .focus-room.focus-room--watch[data-watch-stage=true] .focus-watch-toolbar__communication {order:0;padding:.1rem;gap:.1rem}
+ .focus-room.focus-room--watch[data-watch-stage=true] .focus-watch-toolbar__communication .room-tools__bar {gap:.1rem}
+ .focus-room.focus-room--watch[data-watch-stage=true] .focus-watch-toolbar .focus-room__view-menu {order:1;flex:0 0 auto}
+ .focus-room.focus-room--watch[data-watch-stage=true] .focus-watch-toolbar__camera-toggle {order:2}
+ .focus-room.focus-room--watch[data-watch-stage=true] .focus-watch-toolbar__music.focus-room__music-slot {order:3;flex:1 1 100%;max-width:100%}
+ .focus-room.focus-room--watch[data-watch-stage=true] .focus-watch__screen {flex:none;min-height:0;aspect-ratio:16/9}
+ .focus-room.focus-room--watch[data-watch-stage=true] .focus-watch__screen iframe {min-height:0!important;max-height:none!important;aspect-ratio:auto!important;display:block;max-width:100%!important}
+}
+@media(max-width:43rem) {
+ .focus-room.focus-room--watch[data-watch-stage=true] .focus-watch-toolbar .focus-room__view-trigger {font-size:.68rem;padding-inline:.35rem;gap:.15rem;white-space:nowrap}
+ .focus-room.focus-room--watch[data-watch-stage=true] .focus-watch-toolbar .focus-room__inline-dismiss {width:36px;min-width:36px;padding:0}
+ .focus-room.focus-room--watch[data-watch-stage=true] .focus-watch-toolbar__camera-toggle {width:44px;min-height:44px}
+ .focus-room.focus-room--watch[data-watch-stage=true] .focus-watch__screen>div:first-child {position:absolute;inset:0;width:100%;height:100%}
+}
+@media(max-width:43rem) {
+ .focus-room.focus-room--camera[data-mobile-header]>.focus-room__header {background:transparent}
+ .focus-room.focus-room--camera[data-mobile-header]:has(.focus-media__backdrop) .focus-room__heading h1 {color:#fff!important;text-shadow:0 1px 4px #000,0 1px 10px #0009!important}
+ .focus-watch-toolbar__communication .focus-watch-toolbar__camera-toggle {width:44px;height:44px;min-width:44px;border:0;border-radius:50%;background:var(--theme-tint);margin:0}
+ .focus-watch-toolbar__communication .focus-watch-toolbar__camera-toggle[aria-expanded=true] {background:var(--theme-tint-strong)}
+}
+/* Participant-count layouts: three or fewer fill individual rows, four to
+   six use two columns. An odd final card uses the full remaining row. */
+.focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__grid:has(>.study-tile:last-child:nth-child(-n+3)) {grid-template-columns:minmax(0,1fr)}
+.focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__grid:has(>.study-tile:nth-child(5):last-child)>.study-tile:last-child {grid-column:1/-1}
+@media(max-width:900px) {
+ .focus-room.focus-room--camera:not(.focus-room--watch) .study-cameras__grid:has(>.study-tile:last-child:nth-child(-n+3)) {grid-template-columns:minmax(0,1fr);max-width:none}
+ .focus-room.focus-room--camera:not(.focus-room--watch) .study-cameras__grid:has(>.study-tile:last-child:nth-child(n+4):nth-child(-n+6)) {grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
+ .focus-room.focus-room--camera:not(.focus-room--watch) .study-cameras__grid:has(>.study-tile:nth-child(5):last-child)>.study-tile:last-child {grid-column:1/-1}
+ .focus-room.focus-room--camera .study-cameras__grid:has(>.study-tile:last-child:nth-child(-n+3)) .study-tile__picture {aspect-ratio:auto;height:clamp(5.4rem,24vw,9rem)}
+ .focus-room.focus-room--camera .study-cameras__grid:has(>.study-tile:nth-child(5):last-child)>.study-tile:last-child .study-tile__picture {aspect-ratio:auto;height:clamp(5rem,24vw,9rem)}
+}
+@media(min-width:901px) {
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__grid:has(>.study-tile:last-child:nth-child(-n+3)) .study-tile__picture {height:100%;min-height:0;aspect-ratio:auto}
 }
