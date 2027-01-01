@@ -40,6 +40,8 @@ class GoalTaskFlowTest extends TestCase
             'description' => 'Practice with a small example.',
             'reason' => 'Builds on your React learning goal.',
             'priority' => 'medium',
+            'estimated_minutes' => 30,
+            'estimate_reason' => 'A short practice exercise.',
             'chunk_id' => $chunkId,
             'chunk_reason' => $chunkId === null ? 'No matching time block was provided.' : 'This activity fits the selected time block.',
         ];
@@ -90,7 +92,7 @@ class GoalTaskFlowTest extends TestCase
             'work_text' => 'Prepare the React portfolio review and write down the key examples.',
         ]);
         $response->assertOk()->assertJsonCount(1, 'suggestions')->assertJsonPath('suggestions.0.title', 'Practice nested routes')
-            ->assertJsonPath('suggestions.0.goal_id', $goal->id)->assertJsonPath('suggestions.0.chunk_id', null)->assertJsonPath('usage.used', 1);
+            ->assertJsonPath('suggestions.0.estimated_minutes', 30)->assertJsonPath('suggestions.0.goal_id', $goal->id)->assertJsonPath('suggestions.0.chunk_id', null)->assertJsonPath('usage.used', 1);
         $this->assertSame(1, $user->tasks()->count());
         Http::assertSent(function ($request) {
             $context = json_decode($request['contents'][0]['parts'][0]['text'], true);

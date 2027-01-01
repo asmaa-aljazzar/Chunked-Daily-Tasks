@@ -18,7 +18,7 @@ The normal landing page is shareable. When `BETA_INVITE_ONLY=true`, new visitors
 ## Staging setup
 - Use a fresh database and an admin account created by the owner. Never seed personal local data or import its account allowlist.
 - Set `APP_ENV=staging`, `APP_DEBUG=false`, `BETA_INVITE_ONLY=true`, and `BETA_TESTING_ENABLED=true` only in the private beta environment. Keep `BETA_ACCESS_USER_IDS` empty for new deployments; it is for specifically authorized existing accounts only.
-- Admitted accounts can enable temporary beta premium feature access via the account menu when the beta-testing flag is enabled. It does not create a subscription or permanent purchases.
+- Admitted accounts can enable temporary beta premium feature access via the account menu when the beta-testing flag is enabled. Testing ON is saved for that authenticated account until the user switches it OFF; the setting persists across sign-in and session renewal, but eligibility and staging configuration are rechecked on every request. Production and ineligible accounts cannot use it. It does not create a subscription or permanent purchases.
 - Set up real test-environment email delivery before inviting testers; email verification is still required.
 - Keep payment providers in sandbox mode. Do not share actual credentials or raw invitations publicly.
 - Turn `BETA_INVITE_ONLY=false` when opening normal registration, after completing launch readiness review. Disable temporary beta entitlement separately.

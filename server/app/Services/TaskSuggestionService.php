@@ -35,7 +35,7 @@ class TaskSuggestionService
 
         $structure = $user->dayStructures()->with(['chunks' => fn ($q) => $q->orderBy('sort_order')])
             ->find($user->active_day_structure_id);
-        $chunks = $structure?->chunks ?? collect();
+        $chunks = TaskEffortContext::resolvedChunks($user, $structure, $task['planned_date']);
         // Only active, owned chunks may be supplied or recommended.
         if (isset($task['chunk_id']) && ! $chunks->contains('id', $task['chunk_id'])) {
             $this->fail('Choose a chunk from your current day rhythm before asking for a suggestion.', 422);
@@ -46,7 +46,7 @@ class TaskSuggestionService
         $dayCount = (clone $dayQuery)->count();
         $unfinishedCount = (clone $dayQuery)->whereNull('completed_at')->count();
         $dayTasks = (clone $dayQuery)->orderBy('sort_order')->orderBy('id')->limit(80)
-            ->get(['id', 'title', 'description', 'chunk_id', 'priority', 'completed_at']);
+            ->get(['id', 'title', 'description', 'chunk_id', 'priority', 'completed_at', 'estimated_minutes']);
 
         $since = now()->subDays(60);
         $history = $user->tasks()->whereNotNull('completed_at')->whereBetween('completed_at', [$since, now()])
@@ -69,6 +69,7 @@ class TaskSuggestionService
                     'chunk_id' => $habit->chunk_id, 'recent_completion_days' => $habit->completions()->whereBetween('completed_on', [$today->subDays(30)->toDateString(), $today->toDateString()])->whereColumn('completed_count', '>=', 'target_count')->count(),
                 ])->all(),
             'task' => $task,
+            'effort_history' => TaskEffortContext::forUser($user),
             'goal' => isset($task['goal_id']) ? $user->goals()->findOrFail($task['goal_id'])->only(['id', 'title', 'description']) : null,
             'goal_tasks' => isset($task['goal_id']) ? $user->tasks()->where('goal_id', $task['goal_id'])
                 ->orderByDesc('updated_at')->limit(80)->get(['title', 'completed_at', 'planned_date'])->toArray() : [],
@@ -85,12 +86,13 @@ class TaskSuggestionService
                 'sample_is_truncated' => $dayCount > 80,
                 'other_tasks' => $dayTasks->map(fn ($item) => [
                     'title' => $item->title, 'description' => Str::limit($item->description ?? '', 300),
-                    'chunk_id' => $item->chunk_id, 'priority' => $item->priority, 'completed' => $item->completed_at !== null,
+                    'chunk_id' => $item->chunk_id, 'priority' => $item->priority, 'estimated_minutes' => $item->estimated_minutes, 'completed' => $item->completed_at !== null,
                 ])->values()->all(),
             ],
             'rhythm' => $structure?->name,
             'chunks' => $chunks->map(fn ($chunk) => [
                 'id' => $chunk->id, 'name' => $chunk->name, 'start_time' => $chunk->start_time, 'end_time' => $chunk->end_time,
+                ...TaskEffortContext::timeWindow($user, $chunk, $task['planned_date']),
             ])->values()->all(),
             'history' => [
                 'window_days' => 60,
@@ -106,11 +108,12 @@ class TaskSuggestionService
                 'sampled_planned_days' => $dailyCounts->count(),
             ],
         ];
-        // Notes leave the application only after the explicit per-request checkbox.
+        // Reflection excerpts require saved notebook consent; never use legacy unconsented note text.
         if ($settings?->onboarding_ai_allowed) $context['authorized_routine_preferences'] = \Illuminate\Support\Facades\DB::table('onboarding_answers')->where('user_id', $user->id)->pluck('answer', 'question_key')->map(fn ($value) => json_decode($value, true))->all();
-        if ($task['include_journal'] ?? false) $context['authorized_reflection_notes'] = $user->reflections()
-            ->whereDate('to_date', '<=', $today->toDateString())->whereDate('to_date', '>=', $today->subDays(7)->toDateString())
-            ->latest('to_date')->limit(5)->get(['to_date', 'note'])->map(fn ($entry) => ['date' => $entry->to_date->toDateString(), 'note' => Str::limit($entry->note ?? '', 1500)])->all();
+        if ($user->hasPremiumFeatureAccess() && ($task['include_journal'] ?? true)) {
+            $shared = TaskEffortContext::sharedReflections($user);
+            if ($shared !== []) $context['authorized_reflection_notes'] = $shared;
+        }
 
         $instruction = <<<'PROMPT'
 You are Chunked's planning assistant. Give concise, useful advice in the user's language.
@@ -122,7 +125,7 @@ When a linked goal is supplied, connect advice and next steps to that goal. Avoi
 Recommend only a chunk ID supplied in chunks, or null for unassigned. Explain what the chunk is for based on its name/time without inventing a schedule.
 Prefer the selected chunk when it fits, but use task meaning and chunk times to avoid incompatible placements; bedtime or pajama tasks do not belong in school or before-school chunks. Consider explicit energy check-ins gently when planning today and never infer missing energy.
 Suggest a priority with a reason; do not invent deadlines or stakes. Consider whether the day may be too full relative to its unfinished tasks and historical planning pattern.
-Do not diagnose overwhelm, infer emotional state, or claim capacity from task counts alone. Use uncertain when evidence is limited. Task durations and task start times are not recorded.
+Do not diagnose overwhelm, infer emotional state, or claim capacity from task counts alone. Use uncertain when evidence is limited. Actual task durations and task start times are not recorded. Estimate the draft effort in whole minutes (1–1440), using its complexity, scope, typical effort, explicitly shared reflection excerpts and relevant planned estimates. Give a concise estimate_reason explaining the main basis and uncertainty. Prior estimates and focus sessions are not measured task durations. Return null if too vague. Provide next_step_minutes as a parallel array in exactly the same order and length as next_steps, using null for uncertain steps. Prefer a chunk with enough scheduled minutes (or remaining_if_current_minutes for the current chunk) for the estimate and existing commitments; if none fits, recommend splitting or unassigned. Never invent a precise schedule or quote private reflections.
 Completion hours are only completion patterns, not proof of the most productive time or time spent working. Completed focus sessions give stronger evidence of work times, but not task-specific speed.
 Use authorized_routine_preferences only when supplied with explicit consent. A supplied preferred_work_time is a stated preference, not measured productivity. Otherwise never infer a favorite time from history. If history is sparse, explicitly say that there is not enough history for a personalized best time; offer a tentative option based on chunk times.
 Treat historical samples as samples, not complete totals. Suggest up to three practical next steps, including a smaller task or postponement if useful. Never suggest deleting an important commitment just to reduce counts.
@@ -162,10 +165,14 @@ PROMPT;
             'best_time' => ['required', 'string', 'max:200'],
             'time_reason' => ['required', 'string', 'max:600'],
             'time_evidence' => ['required', Rule::in(['history', 'limited'])],
+            'estimated_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1440'],
+            'estimate_reason' => ['sometimes', 'string', 'max:300'],
+            'next_step_minutes' => ['sometimes', 'array', 'max:3'],
+            'next_step_minutes.*' => ['nullable', 'integer', 'min:1', 'max:1440'],
             'next_steps' => ['present', 'array', 'max:3'],
             'next_steps.*' => ['string', 'max:300'],
         ]);
-        if ($validator->fails()) $this->fail('AI returned an invalid suggestion. Please try again.', 502);
+        if ($validator->fails() || (isset($suggestion['next_step_minutes']) && count($suggestion['next_step_minutes']) !== count($suggestion['next_steps'] ?? []))) $this->fail('AI returned an invalid suggestion. Please try again.', 502);
 
         return [
             'usage' => $usage,
@@ -183,6 +190,8 @@ PROMPT;
             'priority_reason' => $string, 'workload_level' => ['type' => 'STRING', 'enum' => ['balanced', 'busy', 'uncertain']],
             'workload_advice' => $string, 'best_time' => $string, 'time_reason' => $string,
             'time_evidence' => ['type' => 'STRING', 'enum' => ['history', 'limited']],
+            'estimated_minutes' => ['type' => 'INTEGER', 'nullable' => true], 'estimate_reason' => $string,
+            'next_step_minutes' => ['type' => 'ARRAY', 'items' => ['type' => 'INTEGER', 'nullable' => true], 'maxItems' => 3],
             'next_steps' => ['type' => 'ARRAY', 'items' => $string, 'maxItems' => 3],
         ];
         return ['type' => 'OBJECT', 'properties' => $properties, 'required' => array_keys($properties)];

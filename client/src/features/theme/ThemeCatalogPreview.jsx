@@ -33,9 +33,9 @@ export function ThemeAccessBadge({theme}) {
   </span>
 }
 
-function ThemePreviewScene({theme,mode,phase,active=true}) {
+function ThemePreviewScene({theme,mode,phase,daytimeMode='auto',active=true}) {
   const {t}=useI18n()
-  const special=specialAppearance(theme,mode,phase)
+  const special=specialAppearance(theme,mode,phase,daytimeMode)
   const displayMode=special?.mode??mode
   const colors=resolveThemePalette(special?.theme??theme,displayMode)
   const vars=workspaceThemeVariables(colors,displayMode)
@@ -57,8 +57,10 @@ export default function ThemeCatalogPreview({theme,mode,ready,checkout,onClose,o
   const {t,language}=useI18n()
   const [previewMode,setPreviewMode]=useState(mode)
   const [phaseIndex,setPhaseIndex]=useState(2)
+  const [daytimePreviewMode,setDaytimePreviewMode]=useState('auto')
   const isDaytime=theme.special_key==='daytime'
   const [playing,setPlaying]=useState(false)
+  function daytimeColors(phase){const appearance=specialAppearance(theme,previewMode,phase,daytimePreviewMode);return appearance.theme[appearance.mode+'_colors']}
   useEffect(()=>{
     if(!isDaytime||!playing)return
     const timer=setInterval(()=>setPhaseIndex(nextDaytimePhase),1800)
@@ -75,14 +77,15 @@ export default function ThemeCatalogPreview({theme,mode,ready,checkout,onClose,o
   return <Modal title={theme.special_key?t(theme.name):theme.name} translateTitle={false} onClose={()=>{if(!checkout.paying)onClose()}} mascot={null} className="max-w-lg" footer={actions} dismissOnBackdrop={!checkout.paying}>
     <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><ThemeAccessBadge theme={theme}/>{isDaytime?<div className="daytime-preview-controls">
       <div className="daytime-preview-toolbar"><span className="daytime-preview-caption">{t('Time of day')}</span><button type="button" className="daytime-preview-toggle" role="switch" aria-checked={playing} onClick={()=>setPlaying(value=>!value)}>{playing?<Pause size={13}/>:<Play size={13}/>}<span>{t('Auto preview')}</span><span className="daytime-preview-track" aria-hidden="true"><span/></span></button></div>
-      <div className="special-phase-picker" role="group" aria-label={t('Time of day')}>{dayPalettes.map((p,i)=><button key={p.key} type="button" aria-pressed={phaseIndex===i} onClick={()=>selectPhase(i)}><span style={{background:p.colors.primary}}/>{t(p.label)}</button>)}</div>
+      <div className="special-phase-picker" role="group" aria-label={t('Time of day')}>{dayPalettes.map((p,i)=><button key={p.key} type="button" aria-pressed={phaseIndex===i} onClick={()=>selectPhase(i)}><span style={{background:daytimeColors(p).primary}}/>{t(p.label)}</button>)}</div>
+      <div className="daytime-preview-mode-row"><span className="daytime-preview-caption">{t('Preview mode')}</span><div className="theme-preview-modes" role="group" aria-label={t('Preview mode')}>{['auto','light','dark'].map(option=><button type="button" key={option} aria-pressed={daytimePreviewMode===option} onClick={()=>setDaytimePreviewMode(option)}>{t(option==='auto'?'Automatic':option==='light'?'Light':'Dark')}</button>)}</div></div>
     </div>:<div className="theme-preview-modes" role="group" aria-label={t('Theme mode')}>{['light','dark'].map(option=><button type="button" key={option} aria-pressed={previewMode===option} onClick={()=>setPreviewMode(option)}>{t(option==='light'?'Light':'Dark')}</button>)}</div>}</div>
-    {isDaytime?<div className="daytime-preview-stack" style={{backgroundColor:dayPalettes[phaseIndex].colors.background}} aria-label={t('Theme preview')}>
+    {isDaytime?<div className="daytime-preview-stack" style={{backgroundColor:daytimeColors(dayPalettes[phaseIndex]).background}} aria-label={t('Theme preview')}>
       {dayPalettes.map((phase,i)=><div key={phase.key} className="daytime-preview-layer" data-active={i===phaseIndex} aria-hidden={i!==phaseIndex}>
-        <ThemePreviewScene theme={theme} mode={previewMode} phase={phase} active={i===phaseIndex}/>
+        <ThemePreviewScene theme={theme} mode={previewMode} phase={phase} daytimeMode={daytimePreviewMode} active={i===phaseIndex}/>
       </div>)}
     </div>:<ThemePreviewScene theme={theme} mode={previewMode}/>}
-    {theme.special_key&&<p className="mt-3 text-sm font-medium">{t(theme.special_key==='daytime'?'Six palettes and decorations change with your local time.':'Includes a matching illustrated decoration.')}</p>}
+    {theme.special_key&&<p className="mt-3 text-sm font-medium">{t(theme.special_key==='daytime'?'All six phases, both Light and Dark palettes, and matching decorations are included in one purchase.':'Includes a matching illustrated decoration.')}</p>}
     <p className="mt-3 text-sm text-muted">{t('This is a preview. Your saved appearance stays unchanged until you choose the theme.')}</p>
     {locked&&tier==='individual'&&<p className="mt-2 text-xs font-medium">{t('One-time purchase. Keep this theme permanently, even without Premium.')}</p>}
     {(checkout.error||error)&&<p role="alert" className="mt-2 text-xs text-[var(--theme-danger)]">{t(checkout.error||error)}</p>}

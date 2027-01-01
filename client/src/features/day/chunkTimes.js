@@ -30,6 +30,19 @@ export function chunkAtTime(chunks, minute) {
   return { currentChunk, previousChunk, dayOffset }
 }
 
+export function remainingChunkMinutes(chunk, minute) {
+  if (!chunk?.startTime || !chunk?.endTime || !Number.isFinite(minute)) return null
+  const start = minutes(chunk.startTime), end = minutes(chunk.endTime)
+  const duration = (end-start+1440)%1440, elapsed = (minute-start+1440)%1440
+  return duration && elapsed < duration ? duration-elapsed : null
+}
+
+export function remainingTimeLabel(value,t) {
+  if (value == null) return ''
+  const hours=Math.floor(value/60), minutes=value%60
+  return hours ? t('{hours}h {minutes}m left',{hours,minutes}) : t('{minutes} min left',{minutes})
+}
+
 export function chunkTimeErrors(chunks, t = (text, values) => translate('en', text, values)) {
   const errors = {}
   const timed = []

@@ -19,6 +19,7 @@ class TaskSuggestionController extends Controller
             'planned_date' => ['required', 'date_format:Y-m-d'],
             'chunk_id' => ['nullable', 'integer'],
             'priority' => ['required', Rule::in(['low', 'medium', 'high'])],
+            'estimated_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1440'],
             'include_journal' => ['sometimes', 'boolean'],
             'goal_id' => ['nullable', 'integer', Rule::exists('goals', 'id')->where('user_id', $request->user()->id)],
         ]);

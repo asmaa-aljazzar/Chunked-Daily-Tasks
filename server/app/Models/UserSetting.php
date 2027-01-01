@@ -11,6 +11,8 @@ class UserSetting extends Model
     {
         return [
             'theme_mode' => 'string',
+            'show_chunk_remaining_time' => 'boolean',
+            'beta_testing_enabled' => 'boolean',
             'special_decoration_enabled' => 'boolean',
             'decoration_edges' => 'boolean',
             'sprout_style' => 'array',

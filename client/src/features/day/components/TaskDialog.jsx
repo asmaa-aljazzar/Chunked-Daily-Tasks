@@ -24,6 +24,7 @@ export default function TaskDialog({ draftKey, chunks, date, task, initialChunkI
   const [title, setTitle] = useModalDraft(draftKey, 'title', task?.title ?? '')
   const [description, setDescription] = useModalDraft(draftKey, 'description', task?.description ?? '')
   const [chunkId, setChunkId] = useModalDraft(draftKey, 'chunkId', String(task ? (task.chunkId ?? '') : (initialChunkId ?? '')))
+  const [estimatedMinutes, setEstimatedMinutes] = useModalDraft(draftKey, 'estimatedMinutes', String(task?.estimatedMinutes ?? ''))
   const [priority, setPriority] = useModalDraft(draftKey, 'priority', task?.priority ?? 'medium')
   const [goalId, setGoalId] = useModalDraft(draftKey, 'goalId', String(task ? (task.goalId ?? '') : (initialGoalId ?? '')))
   const [checklistItems, setChecklistItems] = useModalDraft(draftKey, 'checklistItems', task?.checklistItems ?? [])
@@ -39,7 +40,6 @@ export default function TaskDialog({ draftKey, chunks, date, task, initialChunkI
       return readTaskAiPreference(localStorage, userId, legacy)
     } catch { return false }
   })
-  const [includeJournal, setIncludeJournal] = useState(false)
   const [mobilePane, setMobilePane] = useState('task')
   const showAi = premium && aiEnabled
   useEffect(() => {
@@ -49,17 +49,16 @@ export default function TaskDialog({ draftKey, chunks, date, task, initialChunkI
   }, [premium, userId, aiEnabled])
   function toggleAi() {
     setAiEnabled((enabled) => !enabled)
-    setIncludeJournal(false)
     setMobilePane('task')
   }
-  const aiTask = useMemo(() => ({ id: task?.id, title, description, plannedDate: date, chunkId, priority, goalId, includeJournal }), [task?.id, title, description, date, chunkId, priority, goalId, includeJournal])
+  const aiTask = useMemo(() => ({ id: task?.id, title, description, plannedDate: date, chunkId, priority, goalId, estimatedMinutes: estimatedMinutes === '' ? null : Number(estimatedMinutes) }), [task?.id, title, description, date, chunkId, priority, goalId, estimatedMinutes])
   const draggedStep = useRef(null)
   const titleTooLong = title.length > TASK_TITLE_MAX_LENGTH
-  const hasData = task ? Boolean(newChecklistTitle) || JSON.stringify([title, description, chunkId, priority, goalId, checklistItems]) !== JSON.stringify([task.title, task.description || '', String(task.chunkId ?? ''), task.priority || 'medium', String(task.goalId ?? ''), task.checklistItems || []]) : Boolean(title || description || checklistItems.length || newChecklistTitle)
+  const hasData = task ? Boolean(newChecklistTitle) || JSON.stringify([title, description, chunkId, priority, goalId, checklistItems, estimatedMinutes]) !== JSON.stringify([task.title, task.description || '', String(task.chunkId ?? ''), task.priority || 'medium', String(task.goalId ?? ''), task.checklistItems || [], String(task.estimatedMinutes ?? '')]) : Boolean(title || description || checklistItems.length || newChecklistTitle || estimatedMinutes)
   function requestClose() { if (isSaving) return; if (hasData) setCloseConfirm(true); else onClose() }
   function keepDraft() {
     if (onKeepDraft) { onKeepDraft(); return }
-    const values = { title, description, chunkId, priority, goalId, checklistItems, newChecklistTitle }
+    const values = { title, description, chunkId, priority, goalId, checklistItems, newChecklistTitle, estimatedMinutes }
     onClose()
     if (draftKey) for (const [field, value] of Object.entries(values)) try { sessionStorage.setItem(`${draftKey}:${field}`, JSON.stringify(value)) } catch { /* Storage is optional. */ }
   }
@@ -82,6 +81,7 @@ export default function TaskDialog({ draftKey, chunks, date, task, initialChunkI
       plannedDate: date,
       chunkId: chunkId ? Number(chunkId) : null,
       priority,
+      estimatedMinutes: estimatedMinutes === '' ? null : Number(estimatedMinutes),
       goalId: goalId ? Number(goalId) : null,
       completedAt: hasIncompleteStep ? null : task?.completedAt,
       checklistItems: savedChecklist,
@@ -110,10 +110,10 @@ export default function TaskDialog({ draftKey, chunks, date, task, initialChunkI
       <div dir={showAi ? 'ltr' : undefined} className={showAi ? 'mt-4 grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-hidden lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]' : ''}>
         {showAi && <aside id={suggestionId} dir={direction} aria-label={t('AI suggestions')} className={`ai-suggestions-panel min-w-0 min-h-0 overflow-y-auto overscroll-contain rounded-2xl border border-soft bg-[var(--theme-tint)] p-3 sm:p-4 ${mobilePane === 'ai' ? 'block' : 'hidden lg:block'}`}>
           <TaskAiSuggestion task={aiTask} chunks={chunks} isSaving={isSaving} draft panel
-            options={<label className="mt-3 flex items-start gap-2 border-t border-soft pt-2 text-[11px] leading-5 text-[var(--theme-text)]"><input type="checkbox" className="mt-0.5 shrink-0 accent-[var(--primary)]" checked={includeJournal} onChange={(event) => setIncludeJournal(event.target.checked)} />{t('Include recent reflection notes in this AI request')}</label>}
             onApply={(suggestion) => {
               if (Object.hasOwn(suggestion, 'chunk_id')) setChunkId(suggestion.chunk_id == null ? '' : String(suggestion.chunk_id))
               if (Object.hasOwn(suggestion, 'priority')) setPriority(suggestion.priority)
+              if (Object.hasOwn(suggestion, 'estimated_minutes')) setEstimatedMinutes(String(suggestion.estimated_minutes))
             }} />
         </aside>}
       <form dir={showAi ? direction : undefined} id={formId} onSubmit={submit} className={showAi ? `min-h-0 min-w-0 overflow-y-auto overscroll-contain [scrollbar-width:thin] ps-1 pe-2 ${mobilePane === 'task' ? 'block' : 'hidden lg:block'}` : 'mt-5'} onFocus={(event) => {
@@ -150,6 +150,7 @@ export default function TaskDialog({ draftKey, chunks, date, task, initialChunkI
             </Select>
           </label>
         </div>
+        <label className="block text-xs font-semibold text-[var(--theme-text)]">{t('Estimated effort')} <span className="font-normal text-muted">{t('(optional)')}</span><input type="number" min="1" max="1440" step="1" inputMode="numeric" value={estimatedMinutes} onChange={event=>setEstimatedMinutes(event.target.value)} placeholder={t('Minutes')} className="mt-2 min-h-10 w-full rounded-xl border border-soft bg-[var(--theme-surface)] px-3 text-sm font-normal text-[var(--theme-text)]" /></label>
         <GoalSelect value={goalId} onChange={(event) => setGoalId(event.target.value)} error={error?.errors?.goal_id?.[0]} />
           <section aria-label={t("Task checklist")} className="rounded-xl border border-soft bg-[var(--theme-surface)] p-3 sm:p-4">
             <h3 className="m-0 text-xs font-semibold text-[var(--theme-text)]">{t("Break this into steps")}<span className="font-normal text-muted">{t("(optional)")}</span></h3>

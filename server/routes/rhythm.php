@@ -36,6 +36,7 @@ Route::patch('/day-structures/{day_structure}/chunks/reorder', [
 
 // Manage chunks within a specific rhythm owned by the signed-in user.
 Route::post('/day-structures/{day_structure}/chunks/suggestions', ChunkSuggestionController::class)->middleware('throttle:10,1');
+Route::patch('/day-structures/{day_structure}/time-ranges', [DayStructureController::class, 'updateTimeRanges']);
 Route::patch('/day-structures/{day_structure}/chunks', [ChunkController::class, 'saveAll']);
 Route::apiResource('day-structures.chunks', ChunkController::class)
     ->only(['index', 'store', 'show', 'update', 'destroy']);

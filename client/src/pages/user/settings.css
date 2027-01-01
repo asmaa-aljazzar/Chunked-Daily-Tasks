@@ -184,3 +184,25 @@
 .special-collection-grid{gap:1.1rem}
 .special-collection-card{border:1px solid color-mix(in srgb,var(--theme-text) 34%,var(--theme-surface));background:color-mix(in srgb,var(--theme-surface) 90%,var(--theme-text));box-shadow:0 4px 12px color-mix(in srgb,var(--theme-text) 10%,transparent)}
 .special-collection-card .special-collection-preview{border-top:1px solid color-mix(in srgb,var(--theme-text) 20%,transparent);padding-top:.75rem;margin-top:auto}
+
+/* Keep the collection heading and settings navigation outside the list scroll. */
+.special-collections-scroll{position:relative;max-height:var(--special-visible-height,none);grid-template-columns:repeat(2,minmax(0,1fr));min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:auto;overscroll-behavior-x:contain;align-content:start;padding:.25rem .35rem .6rem;scrollbar-width:thin;scrollbar-color:transparent transparent;scroll-padding-block:.25rem;}
+.special-collections-scroll:is(:hover,:focus-within){scrollbar-color:color-mix(in srgb,var(--primary) 35%,transparent) transparent}
+.special-collections-scroll:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:.7rem}
+.special-collections-scroll::-webkit-scrollbar{width:5px}.special-collections-scroll::-webkit-scrollbar-track{background:transparent}.special-collections-scroll::-webkit-scrollbar-thumb{background:transparent;border-radius:999px}
+.special-collections-scroll:is(:hover,:focus-within)::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--primary) 35%,transparent)}
+#settings-special{container-type:inline-size}
+@container(max-width:28rem){.special-collections-scroll{grid-template-columns:minmax(0,1fr)}}
+
+/* Stretch the rail to the content boundary, just like the day chunk rail.
+   Sticky movement stops before the footer, without JavaScript scroll jumps. */
+.settings-nav-rail{grid-area:nav;min-width:0;align-self:stretch;--settings-dock-height:0px}
+.settings-layout[data-horizontal=true] .settings-nav-rail{--settings-dock-height:72px}
+@media(min-width:851px){
+ .settings-nav-rail>.settings-section-nav{position:sticky;top:1rem;max-height:calc(100dvh - 2rem - var(--settings-dock-height));overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:auto;scrollbar-width:thin;scrollbar-color:transparent transparent}
+ .settings-nav-rail>.settings-section-nav:is(:hover,:focus-within){scrollbar-color:color-mix(in srgb,var(--primary) 32%,transparent) transparent}
+}
+@media(max-width:850px){
+ .settings-nav-rail{position:sticky;top:0;z-index:3;align-self:start}
+ .settings-nav-rail>.settings-section-nav{position:static;max-height:none}
+}

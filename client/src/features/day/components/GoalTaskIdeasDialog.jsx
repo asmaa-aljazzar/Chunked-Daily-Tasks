@@ -93,7 +93,7 @@ export default function GoalTaskIdeasDialog({ date, chunk, initialGoalId, onClos
       for (const index of selected) {
         const idea = result.suggestions[index]
         if (!idea || exists(idea)) continue
-        const action = await dispatch(saveDayTask({ title: idea.title, description: idea.description ?? '', goalId: idea.goal_id, plannedDate: idea.planned_date, chunkId: idea.chunk_id, priority: idea.priority }))
+        const action = await dispatch(saveDayTask({ title: idea.title, description: idea.description ?? '', goalId: idea.goal_id, plannedDate: idea.planned_date, chunkId: idea.chunk_id, priority: idea.priority, estimatedMinutes: idea.estimated_minutes ?? null }))
         if (saveDayTask.rejected.match(action)) {
           setError(action.payload?.message ?? 'Some tasks could not be created. Try again.')
           setSelected((current) => current.filter((index) => !completedIndices.includes(index)))
@@ -147,6 +147,7 @@ export default function GoalTaskIdeasDialog({ date, chunk, initialGoalId, onClos
           </label>
           {added && <p className="mb-0 mt-1 text-[11px] text-muted">{t("Already in your day")}</p>}
           {idea.description && <p className="mb-0 mt-1 text-xs text-muted [overflow-wrap:anywhere]">{idea.description}</p>}
+          {Number.isInteger(idea.estimated_minutes) && <div className="mt-2 flex items-center gap-1 rounded-lg bg-[var(--theme-tint)] px-2 py-1.5 text-xs"><Icon name="clock" size={14}/><span>{t('Estimated effort')}: {t('About {minutes} min',{minutes:idea.estimated_minutes})}</span><Why label={t('Why this estimate?')}>{idea.estimate_reason}</Why></div>}
           <Why label={uiT("See why {value1} was suggested", {value1: idea.title})}>{idea.reason}</Why>
           <div className="mt-2 grid grid-cols-2 items-start gap-1.5">
             <div className="min-w-0 rounded-lg bg-[var(--theme-tint)] px-2 py-1.5 text-[11px] text-[var(--theme-ink)]">

@@ -87,7 +87,7 @@ export function DecorationProvider({ user, children }) {
     const update=()=>setPhase(dayPaletteAt(new Date(),user?.timezone))
     update();const timer=setInterval(update,15000);return()=>clearInterval(timer)
   },[explicitTheme?.special_key,user?.timezone])
-  const matching=explicitId?specialDecoration(specialAppearance(explicitTheme,theme?.mode??'light',phase)):theme?.bundledDecoration
+  const matching=explicitId?specialDecoration(specialAppearance(explicitTheme,theme?.mode??'light',phase,theme?.activeTheme?.special_key==='daytime'?theme.daytimeMode:'auto')):theme?.bundledDecoration
   const bundle=effective&&bundleEnabled&&!effective.event_decoration_active?matching:null
   const active = bundle || effective?.active || null
   const decoratedState=bundle?.motif==='water'?{...effective,real_motion:effective.workspace_edges||effective.real_motion}:effective

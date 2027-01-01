@@ -807,8 +807,8 @@ body:has(.dialog-backdrop:not([aria-hidden="true"])) .focus-media__youtube-host 
    so dropdowns cannot collide with the study/settings row at different zooms. */
 .focus-room:not(.focus-room--camera) .focus-room__header { align-items: flex-start; }
 .focus-room__heading {
-  display: flex; min-width: 0; flex: 1 1 12rem; flex-direction: column;
-  align-items: flex-start; gap: .4rem;
+  display: flex; min-width: 0; flex: 1 1 12rem; flex-direction: row; flex-wrap: wrap;
+  align-items: center; gap: .5rem .75rem;
 }
 .focus-room__heading-detail {
   display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; min-width: 0; max-width: 100%;
@@ -926,12 +926,12 @@ body:has(.dialog-backdrop:not([aria-hidden="true"])) .focus-media__youtube-host 
 .focus-mobile-options-group>.focus-mobile-options-list{padding-inline-start:.65rem}
 .focus-mobile-options-panel{padding:.65rem 0;min-width:0}
 @media(max-width:43rem),(max-height:480px) and (pointer:coarse){
- .focus-room[data-mobile-header]:not(.focus-room--compact):not(.focus-room--camera)>.focus-room__header{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:.65rem;row-gap:.25rem;align-items:center;position:relative;inset:auto;grid-row:1;padding:.65rem .75rem;background:var(--theme-background);color:var(--theme-text)}
+ .focus-room[data-mobile-header]:not(.focus-room--compact):not(.focus-room--camera)>.focus-room__header{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr) auto;column-gap:.45rem;row-gap:.25rem;align-items:center;position:relative;inset:auto;grid-row:1;padding:.65rem .75rem;background:var(--theme-background);color:var(--theme-text)}
  .focus-room[data-mobile-header]:not(.focus-room--compact)>.focus-room__header h1{color:var(--theme-text);text-shadow:none}
  .focus-room[data-mobile-header]:not(.focus-room--compact):not(.focus-room--camera) .focus-room__heading{display:contents}
- .focus-room[data-mobile-header]:not(.focus-room--compact):not(.focus-room--camera) .focus-room__heading h1{grid-column:1/-1}
- .focus-room[data-mobile-header]:not(.focus-room--compact):not(.focus-room--camera) .focus-room__heading-detail{grid-column:1;grid-row:2;align-self:center}
- .focus-room[data-mobile-header]:not(.focus-room--compact):not(.focus-room--camera) .focus-mobile-options-trigger{grid-column:2;grid-row:2;align-self:center}
+ .focus-room[data-mobile-header]:not(.focus-room--compact):not(.focus-room--camera) .focus-room__heading h1{grid-column:1;grid-row:1;max-width:clamp(4.3rem,24vw,8rem);font-size:clamp(.85rem,4vw,1.3rem);line-height:1.15}
+ .focus-room[data-mobile-header]:not(.focus-room--compact):not(.focus-room--camera) .focus-room__heading-detail{grid-column:2;grid-row:1;align-self:center;justify-content:flex-start}
+ .focus-room[data-mobile-header]:not(.focus-room--compact):not(.focus-room--camera) .focus-mobile-options-trigger{grid-column:3;grid-row:1;align-self:center}
  .focus-room[data-mobile-header]:not(.focus-room--camera):not(.focus-room--compact){grid-template-rows:auto auto minmax(min-content,1fr)}
  .focus-room[data-mobile-header]:not(.focus-room--camera):not(.focus-room--compact) .focus-room__desk{display:flex;flex-direction:column;justify-content:space-between;min-height:min-content}
  .focus-room[data-mobile-header]:not(.focus-room--camera):not(.focus-room--compact) .focus-room__stage-timer{flex:1 0 auto;min-height:min-content}
@@ -970,4 +970,36 @@ html[data-page-scrolling] .focus-room__mobile-scroll-thumb{opacity:.85}
  .focus-room[data-mobile-header] .focus-room__chunk-label{display:block;font-size:.58rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
  .focus-room[data-mobile-header] .focus-room__chunk-value{display:block;font-size:.72rem;line-height:1.2;overflow-wrap:anywhere;white-space:normal}
  .focus-room[data-mobile-header] .focus-room__chunk-countdown>[role=timer]{font-size:.68rem;white-space:nowrap;align-self:end}
+}
+
+/* Keep the title, live chunk and settings on one adaptive header row. */
+.focus-room__heading h1{flex-shrink:0}
+@media(max-width:43rem),(max-height:480px) and (pointer:coarse){
+ .focus-room[data-mobile-header] .focus-room__heading-detail .focus-room__chunk-countdown{max-width:100%;min-width:0;font-size:.7rem;gap:.35rem;padding:.35rem .5rem}
+ .focus-room[data-mobile-header] .focus-room__heading-detail .focus-room__chunk-countdown:has(.focus-room__chunk-name){display:grid;grid-template-columns:minmax(0,1fr) auto;border-radius:.75rem;line-height:1.15}
+ .focus-room[data-mobile-header] .focus-room__chunk-name{display:grid;gap:.1rem;min-width:0;white-space:normal;overflow:visible}
+ .focus-room[data-mobile-header] .focus-room__chunk-label{font-size:.62rem;font-weight:500;opacity:.85;overflow-wrap:anywhere;white-space:normal}
+ .focus-room[data-mobile-header] .focus-room__chunk-value{font-size:.75rem;line-height:1.15;overflow-wrap:anywhere;white-space:normal}
+ .focus-room[data-mobile-header] .focus-room__chunk-countdown>[role=timer]{font-size:.68rem;white-space:nowrap;align-self:center}
+}
+@media(max-width:360px){
+ .focus-room[data-mobile-header]:not(.focus-room--compact):not(.focus-room--camera)>.focus-room__header{padding-inline:.55rem;column-gap:.3rem}
+ .focus-room[data-mobile-header]:not(.focus-room--compact):not(.focus-room--camera) .focus-room__heading h1{max-width:clamp(3.6rem,21vw,5.3rem)}
+ .focus-room[data-mobile-header] .focus-room__heading-detail .focus-room__chunk-countdown:has(.focus-room__chunk-name){grid-template-columns:minmax(0,1fr);gap:.1rem;padding:.25rem .4rem}
+ .focus-room[data-mobile-header] .focus-room__chunk-countdown>[role=timer]{justify-self:start}
+}
+
+/* Distinguish the activity from the live time remaining without flashing. */
+.focus-room__chunk-countdown{max-width:min(24rem,60vw)}
+.focus-room__chunk-value{font-weight:800;color:color-mix(in srgb,var(--theme-primary,var(--primary)) 72%,var(--theme-ink,var(--theme-text)))}
+[data-theme-mode="dark"] .focus-room__chunk-value{color:var(--theme-primary,var(--primary));text-shadow:0 0 .55em color-mix(in srgb,var(--primary) 38%,transparent)}
+.focus-room__chunk-remaining{display:inline-flex;align-items:center;flex-shrink:0;gap:.3rem;border-inline-start:1px solid color-mix(in srgb,currentColor 22%,transparent);padding-inline-start:.45rem;white-space:nowrap}
+.focus-room__remaining-label{font-size:.65rem;font-weight:500;opacity:.85}
+@media(max-width:43rem),(max-height:480px) and (pointer:coarse){
+ .focus-room[data-mobile-header] .focus-room__chunk-remaining{display:grid;gap:.1rem;line-height:1.15;padding-inline-start:.3rem;justify-items:start}
+ .focus-room[data-mobile-header] .focus-room__remaining-label{font-size:.58rem}
+ .focus-room[data-mobile-header] .focus-room__chunk-remaining>[role=timer]{font-size:.72rem;white-space:nowrap}
+}
+@media(max-width:360px){
+ .focus-room[data-mobile-header] .focus-room__chunk-remaining{padding-inline-start:0;border-inline-start:0;border-top:1px solid color-mix(in srgb,currentColor 22%,transparent);padding-top:.15rem}
 }

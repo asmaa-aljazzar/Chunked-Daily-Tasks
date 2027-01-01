@@ -88,6 +88,7 @@ class SessionUserController extends Controller
         if ($user->role === 'user' && $user->hasVerifiedEmail()) {
             $settings = $user->settings()->first();
             $payload['appearance_testing_available']=\App\Support\AppearanceTesting::available($user);
+            $payload['show_chunk_remaining_time'] = (bool) $settings?->show_chunk_remaining_time;
             $payload['navigation_position'] = $settings?->navigation_position ?? 'sidebar';
             $payload['language'] = $settings?->language ?? 'en';
             $payload['timezone'] = $settings?->timezone ?? 'Asia/Amman';
@@ -97,7 +98,7 @@ class SessionUserController extends Controller
             $payload['default_focus_minutes']=is_int($focusMinutes)&&$focusMinutes>=5&&$focusMinutes<=120?$focusMinutes:25;
             $payload['onboarding'] = ['completed' => $settings?->onboarded_at !== null, 'skipped' => $settings?->onboarding_skipped_at !== null];
             $theme = Theme::effectiveFor($user,$settings);
-            $payload['appearance'] = ['theme' => $theme, 'mode' => $settings?->theme_mode ?? 'light'];
+            $payload['appearance'] = ['theme' => $theme, 'mode' => $settings?->theme_mode ?? 'light', 'daytimeMode' => $settings?->daytime_mode ?? 'auto'];
         }
 
         return response()->json($payload);

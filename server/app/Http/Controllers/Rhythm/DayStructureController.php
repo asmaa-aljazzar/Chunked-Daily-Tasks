@@ -159,6 +159,34 @@ class DayStructureController extends Controller
         return response()->noContent();
     }
 
+    public function updateTimeRanges(Request $request, string $day_structure)
+    {
+        $user = $request->user();
+        $rhythm = $user->dayStructures()->findOrFail($day_structure);
+        abort_unless((int) $user->active_day_structure_id === (int) $rhythm->id, 409, 'Choose your current rhythm before setting time ranges.');
+        if ($rhythm->type === 'custom') PremiumRhythms::authorize($user);
+        abort_if($rhythm->local_times || ($rhythm->type === 'prayer' && $user->settings?->local_time_location && !$rhythm->chunks()->whereNotNull('start_time')->exists()), 422, 'Automatic local times are managed in location settings.');
+        $data = $request->validate([
+            'chunks' => ['required', 'array', 'list', 'min:1', 'max:30'],
+            'chunks.*' => ['required', 'array:id,start_time,end_time'],
+            'chunks.*.id' => ['required', 'integer', 'distinct'],
+            'chunks.*.start_time' => ['present', 'nullable', 'date_format:H:i'],
+            'chunks.*.end_time' => ['present', 'nullable', 'date_format:H:i'],
+        ]);
+        $saved = DB::transaction(function () use ($rhythm, $user, $data) {
+            $locked = $user->dayStructures()->whereKey($rhythm->id)->lockForUpdate()->firstOrFail();
+            $chunks = $locked->chunks()->lockForUpdate()->get()->keyBy('id');
+            $input = collect($data['chunks'])->keyBy('id');
+            abort_unless($chunks->count() === $input->count() && $chunks->keys()->diff($input->keys())->isEmpty(), 422, 'Include every current chunk exactly once.');
+            $proposed = $chunks->map(fn ($chunk) => ['name' => $chunk->name, ...$input[$chunk->id]])->values()->all();
+            ChunkTimes::validate($proposed);
+            app(\App\Services\DayRhythmHistory::class)->freezeReferencedDates($user, $locked);
+            foreach ($chunks as $chunk) $chunk->update(collect($input[$chunk->id])->only(['start_time', 'end_time'])->all());
+            return $locked->load(['chunks' => fn ($query) => $query->orderBy('sort_order')]);
+        });
+        return response()->json($saved);
+    }
+
     public function templates()
     {
         return response()->json(config('chunked.day_templates', []));

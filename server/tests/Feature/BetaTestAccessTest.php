@@ -12,7 +12,7 @@ class BetaTestAccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_beta_access_is_session_scoped_and_never_a_subscription(): void
+    public function test_beta_access_persists_per_eligible_account_and_never_creates_subscription(): void
     {
         $tester=User::factory()->create(['role'=>'user','email_verified_at'=>now()]);
         $other=User::factory()->create(['role'=>'user','email_verified_at'=>now()]);
@@ -35,11 +35,13 @@ class BetaTestAccessTest extends TestCase
         $originalSession=session()->getId();
         $originalCsrf=session()->token();
         $this->withCookie(config('session.cookie'),str_repeat('a',40))
-            ->getJson('/api/user')->assertOk()->assertJsonPath('beta_test_access',false);
+            ->getJson('/api/user')->assertOk()->assertJsonPath('beta_test_access',true);
         $this->withCookie(config('session.cookie'),$originalSession)->withHeader('X-CSRF-TOKEN',$originalCsrf);
         $this->actingAs($other)->getJson('/api/user')->assertOk()->assertJsonPath('beta_test_access',false);
         $this->actingAs($tester)->patchJson('/api/user/appearance-testing',['enabled'=>false])->assertOk()->assertJsonPath('beta_test_access',false)
             ->assertJsonPath('usage.limit',5);
+        $this->assertDatabaseHas('user_settings',['user_id'=>$tester->id,'beta_testing_enabled'=>false]);
+        $this->withCookie(config('session.cookie'),str_repeat('b',40))->getJson('/api/user')->assertOk()->assertJsonPath('beta_test_access',false);
         $this->getJson('/api/insights')->assertForbidden();
         $this->getJson('/api/focus-rooms/capabilities')->assertOk()->assertJsonPath('entitlements.rooms.create',false);
         $this->getJson('/api/decorations')->assertOk()->assertJsonPath('card_transparency_allowed',false);

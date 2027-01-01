@@ -42,7 +42,10 @@ class TaskSuggestionContextTest extends TestCase
                 'best_time' => 'Evening routine',
                 'time_reason' => 'The task fits the evening chunk.',
                 'time_evidence' => 'limited',
-                'next_steps' => [],
+                'next_steps' => ['Prepare clothes'],
+                'estimated_minutes' => 20,
+                'estimate_reason' => 'A short routine with one preparation step.',
+                'next_step_minutes' => [5],
             ])]]]]],
         ])]);
 
@@ -51,7 +54,7 @@ class TaskSuggestionContextTest extends TestCase
             'planned_date' => $today,
             'chunk_id' => $chunk->id,
             'priority' => 'medium',
-        ])->assertOk()->assertJsonPath('suggestion.chunk_id', $chunk->id);
+        ])->assertOk()->assertJsonPath('suggestion.chunk_id', $chunk->id)->assertJsonPath('suggestion.estimated_minutes', 20)->assertJsonPath('suggestion.next_step_minutes.0', 5);
 
         Http::assertSent(function ($request) use ($today, $chunk) {
             $context = json_decode($request['contents'][0]['parts'][0]['text'], true);
@@ -60,27 +63,50 @@ class TaskSuggestionContextTest extends TestCase
                 && $context['chunks'][0]['name'] === $chunk->name
                 && $context['energy_history']['today'] === 'low'
                 && $context['energy_history']['check_in_days'] === 1
+                && $context['effort_history']['sampled_focus_sessions'] === 0
                 && !array_key_exists('authorized_reflection_notes', $context);
         });
     }
 
-    public function test_reflection_notes_require_explicit_paid_consent_and_include_only_own_recent_notes(): void
+    public function test_task_suggestions_include_only_recent_permitted_notebook_excerpts_automatically(): void
     {
         config(['services.gemini.key' => 'test-key', 'services.gemini.model' => 'test-model']);
         Http::preventStrayRequests();
         $free = User::factory()->create(['role' => 'user']);
-        $draft = ['title' => 'Study', 'planned_date' => ActivityDays::today($free)->toDateString(), 'priority' => 'medium', 'include_journal' => true];
-        $this->actingAs($free)->postJson('/api/tasks/suggestions', $draft)->assertForbidden();
         $host = $this->paidHost();
-        foreach ([[$host, 'Allowed recent note', now()], [$host, 'Old note', now()->subDays(20)], [$free, 'Someone else secret', now()]] as [$owner, $note, $date]) {
-            $entry = new Reflection(); $entry->forceFill(['note' => $note, 'from_date' => $date->toDateString(), 'to_date' => $date->toDateString()]); $owner->reflections()->save($entry);
+        $today = ActivityDays::today($host);
+        $draft = ['title' => 'Study', 'planned_date' => $today->toDateString(), 'priority' => 'medium'];
+        $this->actingAs($free)->postJson('/api/tasks/suggestions', [...$draft, 'include_journal' => true])->assertForbidden();
+        $page = ['title' => 'Reflection', 'font' => 'print', 'ink' => 'theme'];
+        foreach ([[$host, 'Allowed recent note', $today, true], [$host, 'Private note', $today, false], [$host, 'Old note', $today->subDays(20), true], [$free, 'Someone else secret', $today, true]] as [$owner, $note, $date, $allowed]) {
+            $this->actingAs($owner)->postJson('/api/reflections/pages', [...$page, 'written_on' => $date->toDateString(), 'ai_allowed' => $allowed, 'content' => [['type' => 'text', 'text' => $note]]])->assertOk();
         }
+        $legacy = new Reflection();
+        $legacy->forceFill(['note' => 'Legacy unconsented note', 'from_date' => $today->toDateString(), 'to_date' => $today->toDateString()]);
+        $host->reflections()->save($legacy);
         Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => '{}']]]]]])]);
-        // The model response is deliberately empty: inspect the outbound privacy boundary, not generated advice.
+        // Inspect what reaches the provider, not the deliberately empty model result.
         $this->actingAs($host)->postJson('/api/tasks/suggestions', $draft);
-        Http::assertSent(function ($request) {
-            $context = json_decode($request['contents'][0]['parts'][0]['text'], true);
-            return count($context['authorized_reflection_notes'] ?? []) === 1 && $context['authorized_reflection_notes'][0]['note'] === 'Allowed recent note';
-        });
+        $this->postJson('/api/tasks/suggestions', [...$draft, 'include_journal' => false]);
+        $this->patchJson('/api/reflections/ai-mode', ['mode' => 'private'])->assertOk();
+        $this->postJson('/api/tasks/suggestions', $draft);
+        $this->postJson('/api/tasks/suggestions', [...$draft, 'include_journal' => true]);
+        $this->actingAs($free)->postJson('/api/tasks/suggestions', $draft);
+        $contexts = Http::recorded()->map(fn ($pair) => json_decode($pair[0]['contents'][0]['parts'][0]['text'], true))->values();
+        $this->assertCount(5, $contexts);
+        $this->assertSame(['Allowed recent note'], array_column($contexts[0]['authorized_reflection_notes'], 'preview'));
+        foreach ($contexts->slice(1) as $context) $this->assertArrayNotHasKey('authorized_reflection_notes', $context);
+    }
+
+    public function test_task_estimates_are_optional_editable_and_owned(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+        $draft = ['title' => 'Study', 'planned_date' => ActivityDays::today($user)->toDateString()];
+        $id = $this->actingAs($user)->postJson('/api/tasks', [...$draft, 'estimated_minutes' => 35])->assertCreated()->assertJsonPath('estimated_minutes', 35)->json('id');
+        $this->patchJson('/api/tasks/'.$id, ['priority' => 'high'])->assertOk()->assertJsonPath('estimated_minutes', 35);
+        $this->patchJson('/api/tasks/'.$id, ['estimated_minutes' => 1441])->assertUnprocessable();
+        $this->patchJson('/api/tasks/'.$id, ['estimated_minutes' => 45])->assertOk()->assertJsonPath('estimated_minutes', 45);
+        $this->patchJson('/api/tasks/'.$id, ['estimated_minutes' => null])->assertOk()->assertJsonPath('estimated_minutes', null);
+        $this->actingAs(User::factory()->create(['role' => 'user']))->patchJson('/api/tasks/'.$id, ['estimated_minutes' => 10])->assertNotFound();
     }
 }

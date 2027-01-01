@@ -13,11 +13,21 @@ export function dayPaletteAt(date=new Date(),timezone='Asia/Amman'){
   catch{hour=date.getHours()}
   return [...dayPalettes].reverse().find(p=>hour>=p.start)??dayPalettes.at(-1)
 }
-export function specialAppearance(theme,mode,phase){
+const alternateDayColors={
+ dawn:{primary:'#f0b3c7',background:'#34232d',surface:'#48313d',text:'#fff1f5',accent:'#e9ad92'},
+ morning:{primary:'#9bd1c2',background:'#19332e',surface:'#29463f',text:'#eefcf6',accent:'#eac37d'},
+ afternoon:{primary:'#efc582',background:'#362a20',surface:'#4b392c',text:'#fff3df',accent:'#dfaa68'},
+ sunset:{primary:'#ffc09a',background:'#3d2929',surface:'#513737',text:'#fff2e7',accent:'#e9aa66'},
+ twilight:{primary:'#825793',background:'#f3e7f5',surface:'#fff8ff',text:'#422d4d',accent:'#c47791'},
+ night:{primary:'#526c9c',background:'#e9edf8',surface:'#f9faff',text:'#283550',accent:'#9b7eaf'},
+}
+export function specialAppearance(theme,mode,phase,daytimeMode='auto'){
   if(!theme?.special_key)return null
   if(theme.special_key==='daytime'){
     const p=phase??dayPaletteAt()
-    return {mode:p.mode,phase:p,theme:{...theme,[p.mode+'_colors']:p.colors},motif:p.motif}
+    const chosen=['light','dark'].includes(daytimeMode)?daytimeMode:p.mode
+    const colors=chosen===p.mode?p.colors:alternateDayColors[p.key]
+    return {mode:chosen,phase:p,theme:{...theme,[chosen+'_colors']:colors},motif:p.motif}
   }
   if(['gothic','vampire'].includes(theme.special_key))return {theme,mode,motif:theme.special_key}
   if(theme.special_key==='ocean-tides')return {theme,mode,motif:'water'}

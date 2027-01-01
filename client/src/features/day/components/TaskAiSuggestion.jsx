@@ -2,18 +2,21 @@ import { hasPremiumFeatureAccess } from '../../billing/featureAccess'
 import UpgradeButton from '../../billing/UpgradeButton'
 import { useI18n } from '../../locale/useI18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSelector } from 'react-redux'
+import { useDispatch, useSelector } from 'react-redux'
+import { fetchAiUsage } from '../../../store/slices/aiUsageSlice.js'
 import api from '../../../api'
 import Skeleton from '../../../components/ui/Skeleton'
-import AiSuggestionCards from './AiSuggestionCards'
+import AiSuggestionCards, { InfoDisclosure } from './AiSuggestionCards'
 import { taskAiSignature } from '../taskAiPreference'
 
-export default function TaskAiSuggestion({ task, chunks, onApply, isSaving = false, draft = false, panel = false, options }) {
+export default function TaskAiSuggestion({ task, chunks, onApply, isSaving = false, draft = false, panel = false }) {
   const { t } = useI18n()
   const [result, setResult] = useState(null)
   const [requestError, setRequestError] = useState(null)
   const [pendingSignature, setPendingSignature] = useState(null)
+  const dispatch = useDispatch()
   const { usage } = useSelector((state) => state.aiUsage)
+  useEffect(() => { dispatch(fetchAiUsage()) }, [dispatch])
   const isPremium = useSelector((state) => hasPremiumFeatureAccess(state.auth.user))
   const requestRef = useRef(null)
   const autoRequested = useRef(null)
@@ -47,7 +50,7 @@ export default function TaskAiSuggestion({ task, chunks, onApply, isSaving = fal
         planned_date: task.plannedDate,
         chunk_id: task.chunkId === '' || task.chunkId == null ? null : Number(task.chunkId),
         priority: task.priority,
-        include_journal: Boolean(task.includeJournal),
+        estimated_minutes: Number.isInteger(task.estimatedMinutes) && task.estimatedMinutes>0 && task.estimatedMinutes<=1440 ? task.estimatedMinutes : null,
         goal_id: task.goalId === '' || task.goalId == null ? null : Number(task.goalId),
       }, { signal: controller.signal, timeout: 45000 })
       if (!controller.signal.aborted) {
@@ -82,14 +85,16 @@ export default function TaskAiSuggestion({ task, chunks, onApply, isSaving = fal
   return (
     <section aria-label={t("AI task suggestion")} className={panel ? '@container min-w-0 [overflow-wrap:anywhere]' : '@container mt-5 mb-3 min-w-0 rounded-2xl border border-[var(--theme-control-border)] bg-[var(--theme-tint)] p-4 [overflow-wrap:anywhere]'}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div><h3 className="m-0 text-sm font-semibold text-[var(--theme-ink)]">{t(panel ? 'AI suggestions' : 'Suggest with AI')}</h3>{usage && <span aria-live="polite" className="mt-1 inline-block rounded-full bg-[var(--theme-surface)] px-2 py-1 text-[10px] font-medium tabular-nums text-[var(--primary)]">{t('{remaining}/{limit} left today / App-wide', { remaining: usage.remaining, limit: usage.limit })}</span>}</div>
-        <button type="button" onClick={requestSuggestion} disabled={!ready || busy} className="min-h-9 rounded-lg border border-[var(--theme-control-border)] bg-[var(--theme-surface)] px-2.5 text-[11px] font-semibold text-[var(--theme-ink)] hover:bg-[var(--theme-tint)] disabled:opacity-50">
-          {t(busy ? 'Thinking…' : suggestion ? 'Refresh suggestion' : draft && !isPremium && signatureIsLarge ? 'Suggest task split' : 'Get suggestion')}
-        </button>
+        <h3 className="m-0 text-sm font-semibold text-[var(--theme-ink)]">{t(panel ? 'AI suggestions' : 'Suggest with AI')}</h3>
+        <InfoDisclosure label={t('Usage details')} heading={<button type="button" onClick={requestSuggestion} disabled={!ready || busy} className="min-h-9 rounded-lg border border-[var(--theme-control-border)] bg-[var(--theme-surface)] px-2.5 text-[11px] font-semibold text-[var(--theme-ink)] hover:bg-[var(--theme-tint)] disabled:opacity-50">
+          {t(busy ? 'Thinking.' : suggestion ? 'Refresh suggestion' : draft && !isPremium && signatureIsLarge ? 'Suggest task split' : 'Get suggestion')}
+        </button>}>
+          {usage ? <><p className="m-0 font-semibold text-[var(--primary)] tabular-nums">{usage.unlimited ? t('AI unlimited') : t('{remaining}/{limit} left today / App-wide', { remaining: usage.remaining, limit: usage.limit })}</p>
+            <p className="m-0 mt-1">{usage.unlimited ? t('Unlimited AI requests for admins.') : t('Resets at midnight ({timezone}). All requests sent to AI count, including failed attempts.', { timezone: usage.timezone })}</p></> : <p className="m-0">{t('AI allowance')}</p>}
+          {isPremium && <p className="m-0 mt-2 border-t border-soft pt-2">{t('Only reflection excerpts you allow in Reflections are included automatically.')}</p>}
+        </InfoDisclosure>
       </div>
-      {options}
-      {draft && isPremium && ready && !currentResult && !busy && !error && <p className="mt-2 text-[10px] text-muted">{t("We’ll suggest a plan after you pause typing.")}</p>}
-      {usage && <details className="mt-2 text-[10px] text-muted"><summary className="w-fit cursor-pointer">{t("Usage details")}</summary><p className="mt-1">{t('Resets at midnight ({timezone}). All requests sent to AI count, including failed attempts.', { timezone: usage.timezone })}</p></details>}
+      {draft && isPremium && ready && !currentResult && !busy && !error && <p className="mt-2 text-[10px] text-muted">{t("We'll suggest a plan after you pause typing.")}</p>}
       {!isPremium && <UpgradeButton feature="More AI requests" className="mt-2" />}
       {dailyLimitReached && <p className="mt-2 rounded-xl border border-[var(--theme-danger-border)] bg-[var(--theme-danger-tint)] p-3 text-xs text-[var(--theme-danger)]">{t("Daily AI limit reached. You can still add, edit, and organize tasks.")}</p>}
       {!task.title?.trim() && <p className="mt-2 text-xs text-muted">{t("Enter a task title to get a suggestion.")}</p>}

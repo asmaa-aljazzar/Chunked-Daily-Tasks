@@ -30,6 +30,7 @@ class UserSettingController extends Controller
             'theme_checkout_test' => str_starts_with((string)config('services.stripe.secret'),'sk_test_'),
             'theme_id' => $selectedThemeId,
             'theme_mode' => $settings->theme_mode ?? 'light',
+            'daytime_mode' => $settings->daytime_mode ?? 'auto',
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -39,6 +40,7 @@ class UserSettingController extends Controller
             'theme_id' => ['sometimes', 'nullable', 'integer', 'exists:themes,id'],
             'theme_mode' => ['sometimes', 'required', 'in:light,dark'],
             'collection_decoration' => ['sometimes','boolean'],
+            'daytime_mode' => ['sometimes', 'required', 'in:auto,light,dark'],
         ]);
 
         $user = $request->user();
@@ -81,9 +83,19 @@ class UserSettingController extends Controller
             $settings->theme_mode = $data['theme_mode'];
         }
 
+        if (array_key_exists('daytime_mode', $data)) $settings->daytime_mode = $data['daytime_mode'];
         $settings->save();
 
         return $this->themes($request);
+    }
+
+    public function updateChunkCountdown(Request $request)
+    {
+        $data = $request->validate(['show_chunk_remaining_time' => ['required', 'boolean']]);
+        $settings = $request->user()->settings()->firstOrCreate([]);
+        $settings->show_chunk_remaining_time = $data['show_chunk_remaining_time'];
+        $settings->save();
+        return response()->json(['show_chunk_remaining_time' => $settings->show_chunk_remaining_time]);
     }
 
     public function updateNavigation(Request $request)

@@ -331,6 +331,7 @@ class TaskController extends Controller
             ],
             'title' => [...$required, 'string', 'max:'.self::TITLE_MAX_LENGTH],
             'description' => ['sometimes', 'nullable', 'string'],
+            'estimated_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1440'],
             'planned_date' => $partial ? ['sometimes', 'nullable', 'date'] : ['required', 'date'],
             'pinned' => ['sometimes', 'boolean'],
             'priority' => ['sometimes', 'required', Rule::in(['low', 'medium', 'high'])],

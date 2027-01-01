@@ -212,7 +212,7 @@ function UserWorkspace({ status, user }) {
   }
 
   function changeThemeMode(mode) {
-    saveThemePreference({ theme_mode: mode }).catch(() => toast.error('Could not save your theme preference.'))
+    saveThemePreference(activeTheme?.special_key==='daytime'?{daytime_mode:mode}:{theme_mode:mode}).catch(() => toast.error('Could not save your theme preference.'))
   }
 
   async function switchLanguage() {
@@ -290,9 +290,10 @@ function UserWorkspace({ status, user }) {
     </div>}
     quickActions={[
       { id: 'sound', label: muted ? 'Turn sounds on' : 'Mute sounds', icon: muted ? 'soundOff' : 'sound', onSelect: toggleSound },
-      ...(!autoMode?[{ id: 'theme', label: themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
+      { id: 'theme', label: themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
         icon: themeMode === 'dark' ? 'sun' : 'moon',
-        onSelect: () => changeThemeMode(themeMode === 'dark' ? 'light' : 'dark') }]:[]),
+        onSelect: () => changeThemeMode(themeMode === 'dark' ? 'light' : 'dark') },
+      ...(activeTheme?.special_key==='daytime'&&!autoMode?[{id:'daytime-auto',label:'Return to automatic Daytime appearance',icon:'clock',onSelect:()=>changeThemeMode('auto')}]:[]),
       ...(testing?.available?[{id:'appearance-testing',label:testing.betaEnabled?'Disable beta testing':'Enable beta testing',icon:'flask',checked:testing.betaEnabled,disabled:testing.busy,onSelect:testing.toggle}]:[]),
     ]}
     items={[

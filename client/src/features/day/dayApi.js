@@ -34,6 +34,7 @@ export function toTask(task) {
     goalId: task.goal_id,
     goalTitle: task.goal?.title ?? null,
     priority: task.priority,
+    estimatedMinutes: task.estimated_minutes ?? null,
     completedAt: task.completed_at,
     sortOrder: task.sort_order,
     checklistItems: (task.checklist_items ?? []).map((item) => ({
@@ -49,7 +50,7 @@ export function toTaskInput(task) {
   const fields = {
     title: 'title', description: 'description', plannedDate: 'planned_date',
     chunkId: 'chunk_id', priority: 'priority', completedAt: 'completed_at',
-    goalId: 'goal_id', pinned: 'pinned',
+    goalId: 'goal_id', pinned: 'pinned', estimatedMinutes: 'estimated_minutes',
   }
   const mapped = Object.fromEntries(Object.entries(fields)
     .filter(([key]) => Object.hasOwn(task, key))

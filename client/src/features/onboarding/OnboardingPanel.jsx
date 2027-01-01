@@ -11,6 +11,7 @@ import { LocationSettingsDialog, LocationSummary } from '../day/components/Locat
 import { useLocationPreferences } from '../day/components/locationContext'
 import { rhythmLabel } from '../day/dayLabels'
 import { onboardingPatch, preferencePatch, validFocusMinutes } from './preferencesAutosave'
+import { hasPremiumFeatureAccess } from '../billing/featureAccess'
 
 const field = 'min-w-0 grid gap-2 text-xs font-semibold'
 const input = 'w-full min-w-0 rounded-xl border border-soft bg-[var(--theme-surface)] px-3 py-2 text-sm'
@@ -22,6 +23,7 @@ export default function OnboardingPanel({ onClose }) {
   const { profile: localProfile } = useLocationPreferences()
   const store = useStore()
   const userId = useSelector(state => state.auth.user?.id)
+  const premium = useSelector(state => hasPremiumFeatureAccess(state.auth.user))
   const [profile, setProfile] = useState(null)
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
@@ -124,7 +126,7 @@ export default function OnboardingPanel({ onClose }) {
           <label className={field}>{t('Language')}<Select value={profile.language} onChange={event => set('language', event.target.value)}><option value="en">English</option><option value="ar">العربية</option></Select></label>
           <label className={field}>{t('Time zone')}<Select value={profile.timezone} onChange={event => set('timezone', event.target.value)}>{[...new Set(['Asia/Amman', profile.timezone, ...Intl.supportedValuesOf('timeZone')])].map(zone => <option key={zone} value={zone}>{zone}</option>)}</Select></label>
           <label className={field}>{t('Preferred work time')}<Select value={profile.answers.preferred_work_time || ''} onChange={event => answer('preferred_work_time', event.target.value)}>{Object.entries({ '': 'No preference', early_morning: 'Early morning', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Night', varies: 'It varies' }).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</Select></label>
-          <label className={field}><span>{t('Preferred day rhythm')}{profile.active_rhythm && <small className="ms-2 font-normal text-muted">{t('Current rhythm')}: {rhythmLabel(profile.active_rhythm, t)}</small>}</span><Select value={profile.answers.day_style || ''} onChange={event => answer('day_style', event.target.value)}>{Object.entries({ '': 'No preference', gentle: 'A gentle day', prayer: 'Prayer periods', school: 'School day', university: 'University', work: 'Work blocks', custom: 'Create custom rhythm' }).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</Select></label>
+          <label className={field}><span>{t('Preferred day rhythm')}{profile.active_rhythm && <small className="ms-2 font-normal text-muted">{t('Current rhythm')}: {rhythmLabel(profile.active_rhythm, t)}</small>}</span><Select value={profile.answers.day_style || ''} onChange={event => answer('day_style', event.target.value)}>{Object.entries({ '': 'No preference', gentle: 'A gentle day', prayer: 'Prayer periods', school: 'School day', university: 'University', work: 'Work blocks', custom: premium ? 'Custom rhythms' : 'Create custom rhythms with Premium' }).map(([key, label]) => <option key={key} value={key} disabled={key === 'custom' && !premium}>{t(label)}</option>)}</Select></label>
           <label className={field}>{t('Default focus minutes')}<input type="number" min="5" max="120" step="1" value={profile.answers.focus_minutes ?? ''} aria-invalid={!validFocusMinutes(profile.answers.focus_minutes)} onChange={event => answer('focus_minutes', event.target.value === '' ? null : Number(event.target.value))} className={input}/></label>
           <div className={field}><span>{t('Local prayer times')}</span><button type="button" className="flex min-h-10 items-center justify-between gap-2 rounded-xl border border-soft px-3 text-start text-sm font-medium hover:bg-[var(--theme-tint)]" onClick={() => setLocation(true)}><span className="min-w-0 flex-1">{localProfile?.location ? <LocationSummary location={localProfile.location}/> : t('Set location')}</span><span className="text-[var(--primary)] text-xs shrink-0">{t('Edit')}</span><Icon name="right" size={16}/></button></div>
           <label className={field + ' sm:col-span-2'}>{t('What would you like help with?')}<textarea rows={2} maxLength={120} value={profile.answers.planning_goal || ''} onChange={event => answer('planning_goal', event.target.value)} className={input + ' resize-none'}/></label>
