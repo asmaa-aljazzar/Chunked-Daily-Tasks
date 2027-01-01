@@ -67,14 +67,14 @@ export default function CameraGrid({ members, userId, media, onCameraSettings, w
       <div className="study-tile__top">
         <span className="study-tile__tag" style={decoration ? {'--decor-primary':decoration.primary_color,'--decor-secondary':decoration.secondary_color} : undefined}>
           <span className="study-tile__name" title={member.name}>{name}</span>
-          <span className={`study-tile__mic${microphoneOn?' is-on':' is-muted'}${speaking?' is-speaking':''}`} role="img" aria-label={speaking?uiT("Speaking"):microphoneOn?uiT("Microphone on"):uiT("Microphone muted")}><Icon name={microphoneOn?'microphone':'microphone-off'} size={15}/></span>
+          {self && onToggleMicrophone ? <button type="button" className={`study-tile__mic study-tile__mic-toggle${microphoneOn?' is-on':' is-muted'}${speaking?' is-speaking':''}`} aria-pressed={microphoneOn} disabled={microphoneDisabled} aria-label={uiT(microphoneOn ? "Mute microphone" : "Unmute microphone")} title={uiT(microphoneOn ? "Mute microphone" : "Unmute microphone")} onClick={onToggleMicrophone}><Icon name={microphoneOn?'microphone':'microphone-off'} size={15}/></button>
+            : <span className={`study-tile__mic${microphoneOn?' is-on':' is-muted'}${speaking?' is-speaking':''}`} role="img" aria-label={speaking?uiT("Speaking"):microphoneOn?uiT("Microphone on"):uiT("Microphone muted")}><Icon name={microphoneOn?'microphone':'microphone-off'} size={15}/></span>}
         </span>
         {self && onCameraSettings && <DropdownMenu portal label={uiT("My camera options")} triggerClassName="study-tile__options" trigger={<Icon name="more" size={17} />} items={[{ label: 'Camera and background', icon: 'camera', onSelect: onCameraSettings }]} />}
       </div>
       <div className="study-tile__picture">
         {member.stream?.video ? <TrackPlayer track={member.stream.video} local={self} /> : <div className="study-tile__placeholder"><UserAvatar user={member}/><small>{member.stream?.camera ? uiT("Connecting video") : uiT("Camera off")}</small></div>}
         <CameraProfileArt decoration={decoration} motion={motion}/>
-        {self && onToggleMicrophone && !microphoneDisabled && <button type="button" className="study-tile__self-mic" aria-pressed={microphoneOn} aria-label={uiT(microphoneOn ? "Mute microphone" : "Unmute microphone")} title={uiT(microphoneOn ? "Mute microphone" : "Unmute microphone")} onClick={onToggleMicrophone}><Icon name={microphoneOn ? "microphone" : "microphone-off"} size={22}/></button>}
       </div>
     </article>})}</div>
     {!camerasHidden && pages > 1 && <nav className="study-cameras__pages" aria-label={uiT("Participant pages")}><button type="button" className="focus-room__secondary" aria-label={uiT("Previous participants")} disabled={current === 0} onClick={() => setPage(current - 1)}><Icon name="left" /></button><span aria-live="polite">{current + 1} / {pages}</span><button type="button" className="focus-room__secondary" aria-label={uiT("Next participants")} disabled={current >= pages - 1} onClick={() => setPage(current + 1)}><Icon name="right" /></button></nav>}

@@ -781,15 +781,9 @@
    overflow-y: auto;
  }
 }
-/* The local camera offers a quick mic toggle without disturbing its layout. */
-.study-tile__self-mic {
- position:absolute; z-index:6; inset:50% auto auto 50%; transform:translate(-50%,-50%);
- display:grid; place-items:center; width:44px; height:44px; border-radius:50%;
- border:1px solid var(--theme-control-border); background:var(--theme-surface); color:var(--theme-text);
- cursor:pointer; opacity:0; pointer-events:none; transition:opacity .15s ease;
-}
-.study-tile__self-mic[aria-pressed="true"] {background:var(--primary);color:var(--theme-on-primary)}
-.study-tile__picture:hover .study-tile__self-mic,
-.study-tile__self-mic:focus-visible {opacity:1;pointer-events:auto}
-.study-tile__self-mic:focus-visible {outline:2px solid var(--primary);outline-offset:2px}
-@media(hover:none), (pointer:coarse) {.study-tile__self-mic {opacity:.92;pointer-events:auto}}
+/* Reuse the microphone indicator in the local participant's name tag. */
+.study-tile__mic-toggle { width: 26px; height: 26px; cursor: pointer; border: 0; background: transparent; }
+.study-tile__mic-toggle:hover:not(:disabled) { background: var(--theme-tint-strong); }
+.study-tile__mic-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.study-tile__mic-toggle:disabled { cursor: not-allowed; }
+@media(pointer:coarse) { .study-tile__mic-toggle { width: 30px; height: 30px; } }
