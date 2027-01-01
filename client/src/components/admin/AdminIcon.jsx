@@ -1,4 +1,5 @@
 const paths = {
+  gift: 'M3 9h18v4H3z M5 13v8h14v-8 M12 9v12 M12 9C4 9 5 3 8 3c2 0 4 3 4 6 M12 9c8 0 7-6 4-6-2 0-4 3-4 6',
   brand: 'M4 5h16v4H4z M4 11h11v4H4z M4 17h6v3H4z',
   message: 'M4 4h16v13H9l-5 4V4Z M8 8h8m-8 4h6',
   overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',

@@ -1,3 +1,4 @@
+import { formatAdminDate } from '../../components/admin/adminDate'
 import { useState } from 'react'
 import api from '../../api'
 import AdminPageHeader from '../../components/admin/AdminPageHeader'
@@ -35,19 +36,19 @@ export default function Feedback() {
     </form>
     {loadError && <p role="alert" className="mb-4 text-sm">{loadError} <button onClick={retry} className="underline">Retry</button></p>}
     {!data && !loadError && <AdminLoading label="Loading feedback"/>}
-    {data && <div className="admin-record-scroll rounded-xl border border-[var(--admin-line)] bg-[var(--admin-surface)]" role="region" aria-label="Feedback inbox" tabIndex={0}>
-      <table className="w-full text-left text-sm"><thead className="bg-[var(--admin-canvas)] text-[var(--admin-muted)]"><tr>{['From','Subject','Category','Status','Received','Actions'].map(label=><th scope="col" key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
-        <tbody>{data.data.map(row=><tr key={row.id} className="border-t border-[var(--admin-line)]">
-          <td className="px-4 py-3"><strong className="break-words">{row.name}</strong><p className="text-xs break-all text-[var(--admin-muted)]">{row.email}</p><span className="text-xs text-[var(--admin-muted)]">{row.user_id ? 'Account' : 'Guest'}</span></td>
-          <td className="max-w-60 break-words px-4 py-3 font-semibold">{row.subject}</td><td className="px-4 py-3 text-xs">{categories[row.category]}</td><td className="px-4 py-3"><span className={'rounded-full px-2 py-1 text-xs font-semibold '+statusClass[row.status]}>{statuses[row.status]}</span></td><td className="whitespace-nowrap px-4 py-3 text-xs">{new Date(row.created_at).toLocaleDateString()}</td>
-          <td className="px-4 py-3"><button className={field} onClick={()=>{setSelected(row);setError('')}}>Read message</button></td>
+    {data && <div className="admin-record-scroll admin-record-table rounded-xl border border-[var(--admin-line)] bg-[var(--admin-surface)]" role="region" aria-label="Feedback inbox" tabIndex={0}>
+      <table role="table" className="w-full text-left text-sm"><thead role="rowgroup" className="bg-[var(--admin-canvas)] text-[var(--admin-muted)]"><tr role="row">{['From','Subject','Category','Status','Received','Actions'].map(label=><th role="columnheader" scope="col" key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
+        <tbody role="rowgroup">{data.data.map(row=><tr role="row" key={row.id} className="border-t border-[var(--admin-line)]">
+          <td role="cell" data-label="From" className="px-4 py-3"><strong className="break-words">{row.name}</strong><p className="text-xs break-all text-[var(--admin-muted)]">{row.email}</p><span className="text-xs text-[var(--admin-muted)]">{row.user_id ? 'Account' : 'Guest'}</span></td>
+          <td role="cell" data-label="Subject" className="max-w-60 break-words px-4 py-3 font-semibold">{row.subject}</td><td role="cell" data-label="Category" className="px-4 py-3 text-xs">{categories[row.category]}</td><td role="cell" data-label="Status" className="px-4 py-3"><span className={'rounded-full px-2 py-1 text-xs font-semibold '+statusClass[row.status]}>{statuses[row.status]}</span></td><td role="cell" data-label="Received" className="whitespace-nowrap px-4 py-3 text-xs">{formatAdminDate(row.created_at)}</td>
+          <td role="cell" data-label="Actions" className="px-4 py-3"><button className={field} onClick={()=>{setSelected(row);setError('')}}>Read message</button></td>
         </tr>)}</tbody>
       </table>{!data.data.length && <p className="p-5 text-sm text-[var(--admin-muted)]">No feedback yet.</p>}
     </div>}
     {data && <AdminPagination label="Feedback pagination" page={filter.page} lastPage={data.last_page} onPageChange={page=>setFilter(f=>({...f,page}))}/>}
     {selected && <Modal title="Feedback message" mascot={null} className="max-w-xl" onClose={()=>{if(!busy)setSelected(null)}}>
       <div className="grid gap-4 text-sm">
-        <div><h3 className="text-lg font-semibold break-words">{selected.subject}</h3><p className="text-xs text-muted">{selected.name} · {selected.email}</p><p className="text-xs text-muted">{categories[selected.category]} · {new Date(selected.created_at).toLocaleString()}</p></div>
+        <div><h3 className="text-lg font-semibold break-words">{selected.subject}</h3><p className="text-xs text-muted">{selected.name} · {selected.email}</p><p className="text-xs text-muted">{categories[selected.category]} · {formatAdminDate(selected.created_at, { time: true })}</p></div>
         <p className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-[var(--admin-canvas)] p-4">{selected.message}</p>
         <div className="grid gap-1 text-xs"><label id="feedback-status">Status</label><Select aria-labelledby="feedback-status" value={selected.status} disabled={busy} onChange={e=>update(e.target.value)}>{Object.entries(statuses).map(([value,label])=><option key={value} value={value}>{label}</option>)}</Select></div>
         {error && <p role="alert">{error}</p>}
