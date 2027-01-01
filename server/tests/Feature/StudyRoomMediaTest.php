@@ -80,6 +80,30 @@ class StudyRoomMediaTest extends TestCase
         $this->postJson($url.'/media/token', $input)->assertServiceUnavailable();
     }
 
+    public function test_explicit_reconnect_replaces_orphaned_reservation_without_a_stale_leave_disconnecting_it(): void
+    {
+        $this->readyMedia();
+        $room = $this->createRoom();
+        $url = '/api/focus-rooms/'.$room->invite;
+        $old = ['session' => (string) Str::uuid(), 'epoch' => $room->media_room];
+        $previousIdentity = $this->postJson($url.'/media/token', $old)->assertOk()->json('identity');
+        $member = $room->activeMemberships()->firstOrFail();
+        $member->update(['media_connected' => true, 'camera_published' => true, 'microphone_published' => true]);
+        $next = ['session' => (string) Str::uuid(), 'epoch' => $room->media_room];
+        $this->postJson($url.'/media/token', $next)->assertConflict();
+        $newIdentity = $this->postJson($url.'/media/token', [...$next, 'takeover' => true])->assertOk()->json('identity');
+        $this->assertNotSame($previousIdentity, $newIdentity);
+        $member->refresh();
+        $this->assertSame($next['session'], $member->media_session);
+        $this->assertFalse($member->camera_published);
+        $this->assertFalse($member->microphone_published);
+        $this->assertFalse($member->media_connected);
+        $this->postJson($url.'/media/leave', $old)->assertNoContent();
+        $this->assertSame($next['session'], $member->fresh()->media_session);
+        $this->postJson($url.'/media/token', $old)->assertConflict();
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/RemoveParticipant') && $request['identity'] === $previousIdentity);
+    }
+
     public function test_required_policy_needs_confirmation_rotates_media_and_gives_a_grace_period(): void
     {
         $this->readyMedia();

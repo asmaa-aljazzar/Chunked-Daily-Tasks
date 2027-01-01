@@ -52,3 +52,17 @@
 .room-tools__feedback > p { margin: 0; }
 .room-tools__retry { display: inline-flex; align-items: center; gap: .4rem; margin-top: .5rem; padding: .4rem .7rem; background: var(--theme-tint-strong); color: var(--theme-ink); border: 1px solid var(--theme-track); border-radius: .6rem; font-weight: 600; cursor: pointer; }
 .room-tools__retry:hover { border-color: var(--primary); }
+
+/* Media status is a compact control with an overlay, never a wide toolbar item. */
+.room-tools__notice { position: relative; flex: 0 0 auto; }
+.room-tools__notice-trigger { list-style: none; color: var(--primary); }
+.room-tools__notice-trigger::-webkit-details-marker { display: none; }
+.room-tools__notice > .room-tools__feedback {
+  position: absolute; z-index: 30; inset-block-start: calc(100% + .4rem); inset-inline-end: 0;
+  width: min(18rem, 75vw); overflow-wrap: anywhere; box-shadow: 0 .5rem 1.5rem #0003;
+}
+.room-tools__notice:not([open]) > .room-tools__feedback { display: none; }
+.room-tools__bar { position: relative; }
+.room-tools__notice { position: absolute; inset-block-start: -.7rem; inset-inline-end: -.55rem; z-index: 12; }
+.room-tools .room-tools__notice-trigger { width: 1.65rem; height: 1.65rem; border: 1px solid var(--theme-control-border); background: var(--theme-surface); }
+.room-tools__notice-trigger:hover, .room-tools__notice[open] .room-tools__notice-trigger { background: var(--theme-tint-strong); }
