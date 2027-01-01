@@ -163,6 +163,31 @@ class StudyRoomMediaTest extends TestCase
         Http::assertSent(fn ($request) => str_ends_with($request->url(), '/UpdateParticipant') && $request['permission']['canSubscribe'] === true);
     }
 
+    public function test_cloud_room_disappearing_during_reconciliation_keeps_watchdog_healthy(): void
+    {
+        $this->readyMedia();
+        $room = $this->createRoom();
+        $member = $room->activeMemberships()->firstOrFail();
+        $member->update(['media_connected' => true, 'camera_published' => true]);
+        Http::fake([
+            '*/ListRooms' => Http::response(['rooms' => [['name' => 'chunked_'.$room->media_room]]]),
+            '*/ListParticipants' => Http::response(['code' => 'not_found', 'msg' => 'room not found'], 404),
+        ]);
+        Cache::forget('study-media:watchdog');
+        app(RoomMediaReconciler::class)->tick();
+        $this->assertTrue(app(LiveKitTransport::class)->ready());
+        $this->assertFalse($member->fresh()->media_connected);
+        $this->assertFalse($member->fresh()->camera_published);
+    }
+
+    public function test_cloud_room_list_failure_is_not_treated_as_normal_departure(): void
+    {
+        $this->readyMedia();
+        Http::fake(['*/ListRooms' => Http::response(['code' => 'not_found'], 404)]);
+        $this->expectException(\Illuminate\Http\Client\RequestException::class);
+        app(LiveKitTransport::class)->rpc('ListRooms', '', []);
+    }
+
     public function test_custom_backgrounds_are_private_and_uploads_require_an_entitlement(): void
     {
         Storage::fake('local');
