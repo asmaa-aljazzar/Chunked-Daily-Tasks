@@ -51,7 +51,7 @@ export default function CameraGrid({ members, userId, media, onCameraSettings, w
   }, [ids, subscribeVisible])
   return <section className="study-cameras" aria-label={uiT("Study participants")}>
     {!watchMode && <div className="study-cameras__heading"><h2>{uiT("In good company") + " "}<span>{members.length}{" " + uiT("studying")}</span></h2>
-      <label className="study-cameras__visibility"><input type="checkbox" checked={!hidden} onChange={(event) => setHidden(!event.target.checked)} />{" " + uiT("Show cameras")}</label>
+      <button type="button" className="study-cameras__visibility study-cameras__visibility-button" aria-pressed={!hidden} onClick={() => setHidden(value=>!value)}><Icon name="sidebar" size={15}/>{uiT(hidden ? "Show other cameras" : "Hide other cameras")}</button>
     </div>}
     {camerasHidden && <p className="text-sm text-muted">{uiT("Other cameras are hidden for you. Your camera and room audio keep their current settings.")}</p>}
     <div className="study-cameras__grid">{visible.map((member) => {

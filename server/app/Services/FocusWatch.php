@@ -24,7 +24,7 @@ class FocusWatch
         $value = Validator::make($input, [
             'items' => 'present|array|list|max:50', 'items.*.url' => 'required|string|max:2048',
             'items.*.label' => 'sometimes|string|max:100', 'index' => 'sometimes|integer|min:0|max:49',
-            'position' => 'sometimes|numeric|min:0|max:86400', 'playing' => 'sometimes|boolean', 'auto_advance'=>'sometimes|boolean', 'enabled' => 'sometimes|boolean', 'playlist_index' => 'sometimes|integer|min:0|max:1000',
+            'position' => 'sometimes|numeric|min:0|max:86400', 'playing' => 'sometimes|boolean', 'auto_advance'=>'sometimes|boolean', 'enabled' => 'sometimes|boolean', 'playlist_index' => 'sometimes|integer|min:0|max:4999',
         ])->validate();
         if (count($value['items']) > $limits['max_videos']) throw ValidationException::withMessages(['items' => 'Multiple videos are included with Premium.']);
         $items = [];
