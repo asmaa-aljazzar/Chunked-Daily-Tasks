@@ -1,5 +1,7 @@
 import api from '../../../api'
+import { decorationEffectPattern, unlockedCameraDecoration, decorationSceneImage } from './cameraDecorationScenes.js'
 import { cleanDeviceId } from './devicePreference'
+import { cameraPhoto, photoEffectPattern } from './cameraPhoto.js'
 
 let sdkPromise
 
@@ -40,11 +42,12 @@ export const backgroundScenes = [
   { id: 'dusk', name: 'Quiet dusk', colors: ['#353c60', '#82769d', '#d0b5a2'] },
 ]
 
-export function sceneImage(id) {
+export function sceneImage(id, width = 1280) {
   const scene = backgroundScenes.find((item) => item.id === id)
   const canvas = document.createElement('canvas')
-  canvas.width = 1280; canvas.height = 720
+  canvas.width = width; canvas.height = Math.round(width * 9 / 16)
   const context = canvas.getContext('2d')
+  context.scale(canvas.width / 1280, canvas.height / 720)
   const gradient = context.createLinearGradient(0, 0, 1280, 720)
   gradient.addColorStop(0, scene.colors[0]); gradient.addColorStop(1, scene.colors[1])
   context.fillStyle = gradient; context.fillRect(0, 0, 1280, 720)
@@ -52,6 +55,23 @@ export function sceneImage(id) {
   context.beginPath(); context.arc(1100, 100, 460, 0, Math.PI * 2); context.fill()
   context.fillRect(100, 100, 220, 420)
   return canvas.toDataURL('image/png')
+}
+
+export async function approvedDecorationImage(effect) {
+  // Re-check server-confirmed ownership whenever a decorated camera is created
+  // or selected. Never restore a locked/expired background from old preferences.
+  const { data } = await api.get('/api/decorations')
+  const item = unlockedCameraDecoration(data, effect)
+  if (!item) throw new Error('This decoration background is locked. Choose an unlocked background.')
+  return decorationSceneImage(item)
+}
+
+export async function approvedPhotoImage(effect) {
+  if (!photoEffectPattern.test(effect)) throw new Error('Choose a valid free photo.')
+  const { data } = await api.get('/api/camera-photos/' + effect.slice(6))
+  const photo = cameraPhoto(data)
+  if (!photo || photo.effect !== effect) throw new Error('This photo is no longer available.')
+  return photo.url
 }
 
 export async function createApprovedCamera({ camera = '', effect = 'none' } = {}) {
@@ -64,6 +84,8 @@ export async function createApprovedCamera({ camera = '', effect = 'none' } = {}
       let options
       if (effect === 'blur') options = { mode: 'background-blur', blurRadius: 12 }
       else if (backgroundScenes.some((item) => item.id === effect)) options = { mode: 'virtual-background', imagePath: sceneImage(effect) }
+      else if (decorationEffectPattern.test(effect)) options = { mode: 'virtual-background', imagePath: await approvedDecorationImage(effect) }
+      else if (photoEffectPattern.test(effect)) options = { mode: 'virtual-background', imagePath: await approvedPhotoImage(effect) }
       else if (effect.startsWith('custom:')) {
         const { data } = await api.get(`/api/camera-backgrounds/${effect.slice(7)}`, { responseType: 'blob' })
         imageUrl = URL.createObjectURL(data)

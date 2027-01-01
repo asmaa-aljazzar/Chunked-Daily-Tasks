@@ -93,6 +93,8 @@ Route::middleware(['auth:sanctum', 'betaAccess', 'userOnly', 'verified'])->group
         Route::post('/{invite}/voice', 'voice')->where('invite', '(?:[A-Za-z0-9]{40}|[A-Z]{6})')->middleware('throttle:100,1,focus-voice');
         Route::post('/{invite}/signals', 'signal')->where('invite', '(?:[A-Za-z0-9]{40}|[A-Z]{6})')->middleware('throttle:240,1,focus-signals');
     });
+    Route::get('/camera-photos', [\App\Http\Controllers\CameraPhotoController::class, 'index'])->middleware('throttle:20,1,camera-photos');
+    Route::get('/camera-photos/{id}', [\App\Http\Controllers\CameraPhotoController::class, 'show'])->where('id', '[1-9][0-9]{0,14}')->middleware('throttle:20,1,camera-photos');
     Route::get('/camera-backgrounds', [\App\Http\Controllers\CameraBackgroundController::class, 'index']);
     Route::post('/camera-backgrounds', [\App\Http\Controllers\CameraBackgroundController::class, 'store'])->middleware('throttle:10,1');
     Route::get('/camera-backgrounds/{id}', [\App\Http\Controllers\CameraBackgroundController::class, 'show'])->whereUuid('id');

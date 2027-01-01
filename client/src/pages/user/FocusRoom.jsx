@@ -1,3 +1,4 @@
+import FocusSessionProgress from '../../features/focus/FocusSessionProgress'
 import { hasPremiumFeatureAccess } from '../../features/billing/featureAccess'
 import { useI18n } from '../../features/locale/useI18n'
 
@@ -72,10 +73,7 @@ function SoloFocusRoom({ openMedia, backdrop, backdropActive, backdropColor, sou
           <button type="button" className="focus-room__primary" onClick={toggle}>{running ? uiT("Pause") : uiT("Start")}</button>
           <button type="button" className="focus-room__secondary" onClick={() => running ? setResetOpen(true) : selectMode(timer.mode)}>{t("Reset")}</button>
         </div>
-        <div className="focus-room__goal">
-          <progress max={settings.goal} value={Math.min(timer.completed, settings.goal)} aria-label={uiT("Focus sessions completed")} />
-          <span role="status">{timer.completed} / {settings.goal}{" " + uiT("sessions")}</span>
-        </div>
+        <FocusSessionProgress completed={timer.completed} goal={settings.goal}/>
       </section>}
       panel={<FocusDayTasks onReaction={setTaskReaction} />} />
     {showSettings && <TimerSettings settings={settings} onClose={() => setShowSettings(false)}

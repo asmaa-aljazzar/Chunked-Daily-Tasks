@@ -1,3 +1,4 @@
+import FocusSessionProgress from './FocusSessionProgress'
 import Select from '../../components/ui/Select'
 import { modalDraftKey, useModalDraft } from '../../hooks/useModalDraft'
 import { useI18n } from '../locale/useI18n'
@@ -320,10 +321,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
           <button type="button" className="focus-room__secondary" disabled={busy}
             onClick={() => running ? setResetOpen(true) : followRoom ? action('reset') : personal.selectMode(phase)}>{t("Reset")}</button>
         </div> : <p>{room.is_fixed ? uiT("This shared timer runs automatically.") : uiT("The host controls this timer.")}</p>}
-        <div className="focus-room__goal">
-          <progress max={goal} value={Math.min(completed, goal)} aria-label={uiT("Focus sessions completed")} />
-          <span role="status">{completed} / {goal}{" " + uiT("sessions")}</span>
-        </div>
+        <FocusSessionProgress completed={completed} goal={goal}/>
       </section> : !error && <p className="focus-room__timer" role="status">{uiT("Joining room…")}</p>}
       roomControls={room && <RoomCommunication room={room} busy={busy} url={url} action={action} media={media} userId={userId} speakerTarget={speakerTarget} onCopyInvite={() => setShowInvite(true)} onCameraToggle={toggleCamera} cameraBusy={cameraBusy} />} />
     {reentry && <Modal title={uiT("Enter this room again?")} mascot={null} className="max-w-md" onClose={() => navigate('/focus-room', { replace: true })}>
