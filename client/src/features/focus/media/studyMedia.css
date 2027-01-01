@@ -736,3 +736,48 @@
    flex:1 1 0; min-width:0;
  }
 }
+
+/* Normal camera rooms: constrain a small group by the usable screen height.
+   A two-column, two-/three-row grid must not push the header off screen. */
+@media (min-width: 901px) {
+ .focus-room.focus-room--camera:not(.focus-room--watch)[data-camera-view="full"] .study-cameras__grid:has(>.study-tile:nth-child(3):nth-last-child(-n+2)) {
+   --study-picture-max: clamp(5rem, calc((100dvh - var(--workspace-dock-height, 0px) - 13rem) / 2 - 2rem), 16rem);
+ }
+ .focus-room.focus-room--camera:not(.focus-room--watch)[data-camera-view="full"] .study-cameras__grid:has(>.study-tile:nth-child(5):nth-last-child(-n+2)) {
+   --study-picture-max: clamp(4.5rem, calc((100dvh - var(--workspace-dock-height, 0px) - 12rem) / 3 - 2rem), 12rem);
+ }
+ .focus-room.focus-room--camera:not(.focus-room--watch)[data-camera-view="full"] .study-cameras__grid:has(>.study-tile:last-child:nth-child(n+3):nth-child(-n+6)) {
+   grid-template-columns: repeat(2,minmax(0,1fr));
+   max-width: min(100%, calc(var(--study-picture-max) * 32 / 9 + .75rem));
+   margin-inline: auto;
+   gap: .75rem;
+ }
+ .focus-room.focus-room--camera:not(.focus-room--watch)[data-camera-view="full"] .study-cameras__grid:has(>.study-tile:last-child:nth-child(n+3):nth-child(-n+6)) .study-tile__picture {
+   aspect-ratio: 16/9;
+   max-height: var(--study-picture-max);
+   min-height: 0;
+ }
+ .focus-room.focus-room--camera:not(.focus-room--watch)[data-camera-view="full"] .study-cameras__grid:has(>.study-tile:nth-child(3):last-child) > .study-tile:last-child,
+ .focus-room.focus-room--camera:not(.focus-room--watch)[data-camera-view="full"] .study-cameras__grid:has(>.study-tile:nth-child(5):last-child) > .study-tile:last-child {
+   grid-column: 1 / -1;
+   width: calc((100% - .75rem) / 2);
+   justify-self: center;
+ }
+ /* Native sticky card; the in-flow music mount scrolls exactly with it. */
+ .focus-room.focus-room--camera:not(.focus-room--watch)[data-study-sound-sidebar=true][data-camera-view="full"] .study-camera-layout__sidebar {
+   position: sticky;
+   inset-block-start: 1rem;
+   align-self: start;
+   max-height: calc(100dvh - var(--workspace-dock-height, 0px) - 2rem);
+   min-height: 0;
+ }
+
+ .focus-room.focus-room--camera:not(.focus-room--watch)[data-study-sound-sidebar=true][data-camera-view="full"] .study-camera-layout__timer-card {
+   max-height: inherit;
+ }
+ .focus-room.focus-room--camera:not(.focus-room--watch)[data-study-sound-sidebar=true][data-camera-view="full"] .study-camera-layout__scroll {
+   flex: 1 1 auto;
+   min-height: 0;
+   overflow-y: auto;
+ }
+}
