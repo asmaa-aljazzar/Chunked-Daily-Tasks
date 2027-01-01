@@ -33,7 +33,9 @@ import RhythmSwitchDialog from './components/RhythmSwitchDialog'
 import { fetchHabits } from '../../store/slices/habitsSlice.js'
 import { habitOccurs, habitProgress } from '../habits/habitTracking'
 import { readDateKey, shiftedDate } from './dayData'
-import { chunkAtTime } from './chunkTimes'
+import ChunkTimeRangeDialog from './components/ChunkTimeRangeDialog'
+import { plannerClock } from './dayData'
+import { chunkAtTime, remainingChunkMinutes } from './chunkTimes'
 import { chooseDayStructure, clearDayMutationError, deleteDayRhythm, deleteDayTask, fetchDay, reviewDayTasks, updateDayOrder, saveDayTask, saveDayChunks, saveRhythmColor, selectCachedDay, setDayTaskCompletion, setTaskChecklistCompletion, invalidateDay } from '../../store/slices/daySlice.js'
 import { loadRhythmTemplates } from './dayApi'
 import { needsRhythmSetup } from './rhythmLibrary'
@@ -74,7 +76,9 @@ export default function Day() {
   const dismissalKey = `chunked:overdue-dismissal:${userId}`
   const [dismissal, setDismissal] = useState(() => readDismissal(dismissalKey))
   const rhythmsByDate = useSelector((state) => state.day.rhythmsByDate)
-  const { currentChunk, previousChunk, previousDate, today, now } = useCurrentChunk(activeDayStructure?.chunks ?? empty)
+  const showCountdown = useSelector(s=>s.auth.user?.show_chunk_remaining_time===true)
+  const [showTimeRanges,setShowTimeRanges] = useState(false)
+  const { currentChunk, previousChunk, previousDate, today, now, timezone } = useCurrentChunk(activeDayStructure?.chunks ?? empty)
   const [searchParams, setSearchParams] = useSearchParams()
   const selectedDate = readDateKey(searchParams.get('date')) ?? today
   const displayedRhythm = selectedDate < today ? rhythmsByDate[selectedDate] ?? activeDayStructure : activeDayStructure
@@ -86,6 +90,7 @@ export default function Day() {
   const pendingHabitSave = Boolean(pendingHabit || Object.keys(checkIns).length)
   const lastHabitLoad = useRef(null)
   const isToday = selectedDate === today
+  const remainingMinutes = showCountdown && isToday ? remainingChunkMinutes(currentChunk,plannerClock(now,timezone).minute) : null
   const refresh = isToday ? now : null
   const [focusChunkId, setFocusChunkId] = useState(null)
   const [showAdd, setShowAdd] = useModalDraft(taskDraftKey, 'showAdd', false)
@@ -389,6 +394,7 @@ export default function Day() {
       plannedDate: task.plannedDate,
       chunkId: task.chunkId,
       priority: task.priority,
+      estimatedMinutes: task.estimatedMinutes,
       goalId: task.goalId,
     }))
   }
@@ -445,6 +451,7 @@ export default function Day() {
     const changes = { id: task.id }
     if (Object.hasOwn(suggestion, 'chunk_id')) changes.chunkId = suggestion.chunk_id
     if (Object.hasOwn(suggestion, 'priority')) changes.priority = suggestion.priority
+    if (Object.hasOwn(suggestion, 'estimated_minutes')) changes.estimatedMinutes = suggestion.estimated_minutes
     const result = await dispatch(saveDayTask(changes))
     if (saveDayTask.fulfilled.match(result)) { setReviewTask(null); toast.success(t('Task moved.')) } else if (!result.meta.condition) toast.error(t(result.payload?.message || 'Could not move the task.'))
   }
@@ -514,7 +521,7 @@ export default function Day() {
         <div className={`grid items-stretch gap-4 ${chunksCollapsed ? 'lg:grid-cols-[minmax(0,1fr)_3.5rem]' : 'lg:grid-cols-[minmax(0,1fr)_290px]'}`}>
           <DayChunkRail collapsed={chunksCollapsed} navPosition={navPosition}>
             <DayChunkSelector key={activeDayStructure?.id ?? 'none'} rhythm={displayedRhythm} chunks={chunks} tasks={[...todayTasks, ...dayHabits]}
-              focusChunkId={showingUnassigned || showingAll ? undefined : focusChunk?.id} currentChunkId={isToday ? currentChunk?.id : undefined}
+              focusChunkId={showingUnassigned || showingAll ? undefined : focusChunk?.id} currentChunkId={isToday ? currentChunk?.id : undefined} remainingMinutes={remainingMinutes}
               onSelect={selectChunk} onMoveTask={moveTask} onMoveTasks={(selected, chunkId) => moveTasks(selected, { chunkId, plannedDate: selectedDate })} loading={tasksLoading} initialized={initialized} onEdit={initialized ? openRhythms : undefined}
               collapsed={chunksCollapsed} onToggleCollapsed={() => setChunksCollapsed((value) => !value)}
               showingUnassigned={showingUnassigned} onSelectUnassigned={selectUnassigned}
@@ -527,6 +534,8 @@ export default function Day() {
             key={`${selectedDate}-${showingAll ? allTasksView : showingUnassigned ? unassignedChunk : focusChunk?.id ?? 'none'}`}
             chunks={chunks} onMoveTasks={moveTasks}
             chunk={showingUnassigned || showingAll ? null : focusChunk}
+            remainingMinutes={focusChunk?.id===currentChunk?.id&&!showingAll&&!showingUnassigned?remainingMinutes:null}
+            onSetTimes={showCountdown&&isToday&&focusChunk&&(!focusChunk.startTime||!focusChunk.endTime)&&!showingAll&&!showingUnassigned?()=>setShowTimeRanges(true):undefined}
             unassigned={showingUnassigned}
             all={showingAll}
             tasks={focusTasks}
@@ -565,6 +574,7 @@ export default function Day() {
             className="min-h-9 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-[var(--theme-on-primary)] hover:bg-[var(--theme-ink)] disabled:opacity-50">{movingFutureTask ? uiT("Moving…") : uiT("Move and complete")}</button>
         </div>
       </Modal>}
+      {showTimeRanges&&<ChunkTimeRangeDialog rhythm={activeDayStructure} onClose={()=>setShowTimeRanges(false)}/>}
       <TaskReviewDialog key={reviewTask?.id ?? 'no-task-review'} task={reviewTask} chunks={chunks} onClose={closeReview} onMove={moveTask} onRemove={removeTask} onUnassign={(task) => moveTask(task, null)} onApplySuggestion={(suggestion) => applyTaskSuggestion(reviewTask, suggestion)} onTogglePin={togglePin} isSaving={isSaving} error={mutationError} />
       {editingRhythm && !rhythmSwitch && !pastChoice && <ChunkEditorDialog draftKey={rhythmDraftKey && rhythmDraftKey + ':fields'} key={editingRhythm.id ?? 'new-rhythm'} structure={editingRhythm} template={editingTemplate} onClose={closeChunkEditor} onCloseAll={closeAllRhythms} onSave={saveChunks} isSaving={isSaving} error={mutationError} />}
       {premiumRhythms && suggestingRhythm && <ChunkSuggestionDialog onCloseAll={closeAllRhythms} chunks={empty} onClose={() => setSuggestingRhythm(false)} onApply={(chosen) => {

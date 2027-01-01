@@ -9,7 +9,7 @@ import './AiSuggestionCards.css'
 
 const priorityLabels = { low: 'Low', medium: 'Usual', high: 'Important' }
 
-function InfoDisclosure({ heading, label, children, textButton = false }) {
+export function InfoDisclosure({ heading, label, children, textButton = false }) {
   const id = useId()
   const [open, setOpen] = useState(false)
   const button = useRef(null)
@@ -87,7 +87,7 @@ export default function AiSuggestionCards({ suggestion, chunkName, history, task
   const saving = isSaving || mutationStatus === 'loading' || creating
   const changes = suggestionChanges(task,suggestion)
   const hasChanges = Object.keys(changes).length > 0
-  const steps = uniqueSuggestedSteps(suggestion.next_steps ?? [])
+  const steps = uniqueSuggestedSteps(suggestion.next_steps ?? [], suggestion.next_step_minutes ?? [])
   const existing = new Set([...created,...tasks.filter(item=>item.plannedDate===task.plannedDate).map(item=>normalizeStep(item.title))])
   const available = steps.filter(step=>!existing.has(step.key))
   const pending = selectedSteps(steps,selected,existing)
@@ -112,7 +112,7 @@ export default function AiSuggestionCards({ suggestion, chunkName, history, task
     try {
       // Sequential saves respect the shared Day mutation lock.
       for (const step of pending) {
-        const result = await dispatch(saveDayTask({ title: step.title, description: step.text.length > step.title.length ? step.text : '', plannedDate: task.plannedDate, chunkId: suggestion.chunk_id, priority: suggestion.priority, goalId: task.goalId || null }))
+        const result = await dispatch(saveDayTask({ title: step.title, description: step.text.length > step.title.length ? step.text : '', plannedDate: task.plannedDate, chunkId: suggestion.chunk_id, priority: suggestion.priority, goalId: task.goalId || null, estimatedMinutes: step.estimatedMinutes ?? null }))
         if (saveDayTask.rejected.match(result)) {
           setError(result.payload?.message ?? 'Could not create this task. Try again.')
           break
@@ -137,6 +137,7 @@ export default function AiSuggestionCards({ suggestion, chunkName, history, task
         </InfoDisclosure>
       </div>}
     </div>
+    {Number.isInteger(suggestion.estimated_minutes) && <div className="mt-2 border-t border-soft pt-2"><InfoDisclosure heading={<p className="m-0 flex items-center gap-1.5 font-semibold text-[var(--theme-ink)]"><Icon name="clock" size={14}/>{t('Estimated effort')}: {t('About {minutes} min', {minutes:suggestion.estimated_minutes})}</p>} label={t('Why this estimate?')}><p className="m-0">{suggestion.estimate_reason || t('Approximate planning estimate, not tracked time.')}</p></InfoDisclosure></div>}
     <div role="tablist" aria-label={t('AI suggestions')} className="ai-result-tabs mt-3 grid grid-cols-2 gap-1 rounded-xl bg-[var(--theme-tint)] p-1">
       {['plan','split'].map((key,index)=><button key={key} ref={node=>{tabRefs.current[index]=node}} id={tabsId+'-'+key} type="button" role="tab" aria-selected={activeTab===key} aria-controls={tabsId+'-panel-'+key} tabIndex={activeTab===key?0:-1} onClick={()=>setActiveTab(key)} onKeyDown={event=>handleTabKey(event,index)} className={`flex min-h-10 min-w-0 items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-center text-[11px] font-semibold leading-tight transition-colors ${activeTab===key?'bg-[var(--theme-surface)] text-[var(--primary)] shadow-sm':'text-muted hover:text-[var(--theme-ink)]'}`}><span>{t(key==='plan'?'A possible plan':'Suggested task split')}</span>{key==='split' && steps.length>0 && <span className="grid min-w-4 shrink-0 place-items-center rounded-full bg-[var(--theme-tint-strong)] px-1 text-[9px] font-semibold text-[var(--primary)]">{steps.length}</span>}</button>)}
     </div>
@@ -169,7 +170,7 @@ export default function AiSuggestionCards({ suggestion, chunkName, history, task
         return <li key={step.key} className="min-w-0">
           <label className={`flex min-h-10 items-start gap-2.5 rounded-md px-1 py-2 text-xs leading-relaxed ${added ? 'text-muted' : 'cursor-pointer hover:bg-[var(--theme-tint)]'}`}>
             {added ? <span className="mt-0.5 inline-grid size-[19px] shrink-0 place-items-center text-[var(--primary)]"><Icon name="check" size={15}/></span> : <TaskStepCheckbox checked={selected.has(step.key)} disabled={saving} onChange={()=>toggleStep(step.key)} />}
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{step.text}{added && <span className="ms-1.5 text-[10px] text-[var(--primary)]">({t('In your day')})</span>}</span>
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{step.text}{step.estimatedMinutes && <span className="ms-2 rounded bg-[var(--theme-tint)] px-1.5 py-0.5 text-[10px] text-[var(--primary)]">{t('About {minutes} min',{minutes:step.estimatedMinutes})}</span>}{added && <span className="ms-1.5 text-[10px] text-[var(--primary)]">({t('In your day')})</span>}</span>
           </label>
         </li>
       })}</ul>

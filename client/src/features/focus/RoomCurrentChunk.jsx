@@ -28,6 +28,7 @@ export function useRoomCurrentChunk() {
 }
 
 function Countdown({ chunk }) {
+  const {t}=useI18n()
   const timezone=useSelector(state=>state.auth.user?.timezone)||'Asia/Amman'
   const [clock, setClock] = useState(() => new Date())
   useEffect(() => {
@@ -39,7 +40,7 @@ function Countdown({ chunk }) {
   const remaining = remainingChunkSeconds(chunk, clock, timezone)
   const time = [Math.floor(remaining / 3600), Math.floor(remaining / 60) % 60, remaining % 60]
     .map((value) => String(value).padStart(2, '0')).join(':')
-  return <span className="shrink-0 tabular-nums" role="timer">{time}</span>
+  return <span className="focus-room__chunk-remaining"><span className="focus-room__remaining-label">{t('Remaining')}</span><span className="shrink-0 tabular-nums" role="timer" aria-label={t('Remaining time in current chunk')}>{time}</span></span>
 }
 
 export default function RoomCurrentChunk({ chunk, chunkName, next, nextName, loading, error }) {

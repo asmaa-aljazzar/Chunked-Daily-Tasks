@@ -9,6 +9,7 @@ import { useAppearanceTesting } from './AppearanceTestingContext'
 
 const ThemeContext=createContext(null)
 const modeOf=appearance=>appearance?.mode==='dark'?'dark':'light'
+const daytimeOf=mode=>['light','dark'].includes(mode)?mode:'auto'
 export function themeFromResponse(data){
   return (data.themes??[]).find(theme=>String(theme.id)===String(data.theme_id))??null
 }
@@ -19,13 +20,14 @@ export function ThemeProvider({user,children}){
   const pendingWrite=useRef(Promise.resolve())
   const sequence=useRef(0)
   const inFlight=useRef(0)
-  const confirmed=useRef({theme:user?.appearance?.theme??null,mode:modeOf(user?.appearance)})
+  const confirmed=useRef({theme:user?.appearance?.theme??null,mode:modeOf(user?.appearance),daytimeMode:daytimeOf(user?.appearance?.daytimeMode)})
   const [activeTheme,setActiveTheme]=useState(()=>user?.appearance?.theme??null)
   const [mode,setMode]=useState(()=>modeOf(user?.appearance))
+  const [daytimeMode,setDaytimeMode]=useState(()=>daytimeOf(user?.appearance?.daytimeMode))
   useEffect(()=>{
     if(inFlight.current)return
-    confirmed.current={theme:user?.appearance?.theme??null,mode:modeOf(user?.appearance)}
-    setActiveTheme(confirmed.current.theme);setMode(confirmed.current.mode)
+    confirmed.current={theme:user?.appearance?.theme??null,mode:modeOf(user?.appearance),daytimeMode:daytimeOf(user?.appearance?.daytimeMode)}
+    setActiveTheme(confirmed.current.theme);setMode(confirmed.current.mode);setDaytimeMode(confirmed.current.daytimeMode)
   },[user?.appearance])
   // A saved seasonal theme may expire while the workspace is open. Re-read
   // the effective server choice without overwriting the stored preference.
@@ -40,11 +42,11 @@ export function ThemeProvider({user,children}){
       try{
         const {data}=await api.get('/api/user/themes',{signal})
         if(disposed||signal.aborted||inFlight.current||sequence.current!==version||store.getState().auth.user?.id!==user.id)return
-        const next={theme:themeFromResponse(data),mode:modeOf({mode:data.theme_mode})}
+        const next={theme:themeFromResponse(data),mode:modeOf({mode:data.theme_mode}),daytimeMode:daytimeOf(data.daytime_mode)}
         const previous=confirmed.current
-        if(previous.mode===next.mode&&previous.theme?.id===next.theme?.id&&JSON.stringify(previous.theme?.light_colors)===JSON.stringify(next.theme?.light_colors)&&JSON.stringify(previous.theme?.dark_colors)===JSON.stringify(next.theme?.dark_colors))return
+        if(previous.daytimeMode===next.daytimeMode&&previous.mode===next.mode&&previous.theme?.id===next.theme?.id&&JSON.stringify(previous.theme?.light_colors)===JSON.stringify(next.theme?.light_colors)&&JSON.stringify(previous.theme?.dark_colors)===JSON.stringify(next.theme?.dark_colors))return
         confirmed.current=next
-        setActiveTheme(next.theme);setMode(next.mode)
+        setActiveTheme(next.theme);setMode(next.mode);setDaytimeMode(next.daytimeMode)
         store.dispatch(updateSavedAppearance({userId:user.id,appearance:next}))
       }catch{/* Keep the last verified choice if the network is unavailable. */}
     }
@@ -55,11 +57,15 @@ export function ThemeProvider({user,children}){
     return()=>{disposed=true;controller?.abort();clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)}
   },[user?.id,user?.role,user?.email_verified_at,user?.timezone,store])
   function saveThemePreference(changes){
-    if(testing?.enabled)return testing.setTheme(changes)
+    if(testing?.betaEnabled){
+      if(!testing.enabled)return Promise.reject(new Error('Testing appearance is still loading.'))
+      return testing.setTheme(changes)
+    }
     if(!user)return Promise.reject(new Error('Sign in to save your theme.'))
     const id=++sequence.current
     inFlight.current++
     if(changes.theme_mode)setMode(changes.theme_mode)
+    if(changes.daytime_mode)setDaytimeMode(daytimeOf(changes.daytime_mode))
     const isCurrentSession=()=>store.getState().auth.user?.id===user.id
     const write=Promise.resolve(pendingWrite.current).catch(()=>{}).then(async()=>{
       if(!isCurrentSession())return
@@ -72,11 +78,11 @@ export function ThemeProvider({user,children}){
           return save()
         })
         if(!isCurrentSession())return
-        confirmed.current={theme:themeFromResponse(data),mode:modeOf({mode:data.theme_mode})}
+        confirmed.current={theme:themeFromResponse(data),mode:modeOf({mode:data.theme_mode}),daytimeMode:daytimeOf(data.daytime_mode)}
         store.dispatch(updateSavedAppearance({userId:user.id,appearance:confirmed.current}))
-        if(id===sequence.current){setActiveTheme(confirmed.current.theme);setMode(confirmed.current.mode)}
+        if(id===sequence.current){setActiveTheme(confirmed.current.theme);setMode(confirmed.current.mode);setDaytimeMode(confirmed.current.daytimeMode)}
       }catch(failure){
-        if(isCurrentSession()&&id===sequence.current){setActiveTheme(confirmed.current.theme);setMode(confirmed.current.mode)}
+        if(isCurrentSession()&&id===sequence.current){setActiveTheme(confirmed.current.theme);setMode(confirmed.current.mode);setDaytimeMode(confirmed.current.daytimeMode)}
         throw failure
       }
     }).finally(()=>{inFlight.current--})
@@ -94,9 +100,10 @@ export function ThemeProvider({user,children}){
     window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh)
     return()=>{clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)}
   },[effectiveTheme?.special_key,timezone])
-  const special=useMemo(()=>specialAppearance(effectiveTheme,effectiveMode,phase),[effectiveTheme,effectiveMode,phase])
+  const effectiveDaytimeMode=testing?.enabled?daytimeOf(testing.theme?.daytime_mode??daytimeMode):daytimeMode
+  const special=useMemo(()=>specialAppearance(effectiveTheme,effectiveMode,phase,effectiveDaytimeMode),[effectiveTheme,effectiveMode,phase,effectiveDaytimeMode])
   const bundledDecoration=useMemo(()=>specialDecoration(special),[special])
-  return <ThemeContext.Provider value={{activeTheme:special?.theme??effectiveTheme,mode:special?.mode??effectiveMode,autoMode:Boolean(special?.phase),phase:special?.phase,bundledDecoration,setActiveTheme,saveThemePreference}}>{children}</ThemeContext.Provider>
+  return <ThemeContext.Provider value={{activeTheme:special?.theme??effectiveTheme,mode:special?.mode??effectiveMode,autoMode:Boolean(special?.phase)&&effectiveDaytimeMode==='auto',daytimeMode:effectiveDaytimeMode,phase:special?.phase,bundledDecoration,setActiveTheme,saveThemePreference}}>{children}</ThemeContext.Provider>
 }
 export function useTheme(){return useContext(ThemeContext)}
 // React portals leave the DOM shell, but not the active account's context.

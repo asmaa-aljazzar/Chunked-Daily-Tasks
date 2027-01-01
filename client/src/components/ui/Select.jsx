@@ -13,15 +13,17 @@ function plainText(value) {
 // Keep the existing option-based API and a hidden native form field for
 // FormData, required validation, defaultValue, reset and real change events.
 // Only the accessible, themed combobox and listbox are visible to users.
-export default function Select({ className = '', children, value, defaultValue, onChange, disabled, required, name, id, form, style, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...props }) {
+export default function Select({ className = '', children, value, defaultValue, onChange, disabled, required, name, id, form, style, hoverLabel, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...props }) {
   const { t } = useI18n()
   const uid = useId()
   const button = useRef(null)
   const native = useRef(null)
   const list = useRef(null)
   const root = useRef(null)
+  const hint = useRef(null)
   const search = useRef({ text: '', time: 0 })
   const [open, setOpen] = useState(false)
+  const [hintOpen,setHintOpen]=useState(false)
   const [active, setActive] = useState(-1)
   const [localValue, setLocalValue] = useState(defaultValue)
   const [validationError, setValidationError] = useState(false)
@@ -46,6 +48,8 @@ export default function Select({ className = '', children, value, defaultValue, 
   const menuId = uid + '-options'
   const triggerId = id || uid
   const menuOpen = open && !disabled && options.length > 0
+  const hintId=uid+'-hint'
+  const showHint=Boolean(hoverLabel && hintOpen && !menuOpen && !disabled)
 
   useEffect(() => {
     const owner = native.current?.form
@@ -58,6 +62,24 @@ export default function Select({ className = '', children, value, defaultValue, 
     owner.addEventListener('reset', reset)
     return () => owner.removeEventListener('reset', reset)
   }, [defaultValue, form])
+
+  useLayoutEffect(() => {
+    if(!showHint)return
+    const popup=hint.current, anchor=button.current
+    if(!popup||!anchor)return
+    if(typeof popup.showPopover==='function') popup.showPopover()
+    function position(){
+      if(!popup.isConnected||!anchor.isConnected)return
+      const rect=anchor.getBoundingClientRect(), width=popup.offsetWidth,height=popup.offsetHeight
+      if(rect.bottom<0||rect.top>innerHeight){setHintOpen(false);return}
+      popup.style.left=Math.max(12,Math.min(rect.left+rect.width/2-width/2,innerWidth-width-12))+'px'
+      popup.style.top=(rect.top-height-7>=12?rect.top-height-7:Math.max(12,Math.min(rect.bottom+7,innerHeight-height-12)))+'px'
+    }
+    position()
+    window.addEventListener('resize',position)
+    window.addEventListener('scroll',position,true)
+    return()=>{if(typeof popup.hidePopover==='function')popup.hidePopover();window.removeEventListener('resize',position);window.removeEventListener('scroll',position,true)}
+  },[showHint,hoverLabel])
 
   useLayoutEffect(() => {
     if (!menuOpen) return
@@ -107,6 +129,7 @@ export default function Select({ className = '', children, value, defaultValue, 
   function show(index = selectedIndex) {
     if (disabled || !options.length) return
     setActive(index >= 0 && !options[index]?.disabled ? index : moveSelectOption(options, -1, 1))
+    setHintOpen(false)
     setOpen(true)
   }
 
@@ -124,7 +147,9 @@ export default function Select({ className = '', children, value, defaultValue, 
   function keyboard(event) {
     if (disabled) return
     const { key } = event
-    if (key === 'Escape' && menuOpen) {
+    if (key === 'Escape' && showHint) {
+      event.preventDefault();event.stopPropagation();setHintOpen(false)
+    } else if (key === 'Escape' && menuOpen) {
       event.preventDefault()
       event.stopPropagation()
       setOpen(false)
@@ -160,16 +185,19 @@ export default function Select({ className = '', children, value, defaultValue, 
 
   return <span ref={root} className="chunked-select-root">
     <button {...props} ref={button} id={triggerId} type="button" role="combobox" aria-haspopup="listbox"
-      aria-label={ariaLabel} aria-labelledby={labelledBy} aria-describedby={describedBy}
+      aria-label={ariaLabel} aria-labelledby={labelledBy} aria-describedby={[describedBy,showHint?hintId:null].filter(Boolean).join(' ') || undefined}
       aria-expanded={menuOpen} aria-controls={menuOpen ? menuId : undefined} aria-required={required || undefined}
       aria-invalid={invalid || validationError || undefined}
       aria-activedescendant={menuOpen && options[active] ? menuId + '-' + active : undefined}
       className={`chunked-select ${className}`} style={style} disabled={disabled}
       onClick={(event) => { event.preventDefault(); if (menuOpen) setOpen(false); else show() }}
-      onKeyDown={keyboard} onBlur={() => setOpen(false)}>
+      onKeyDown={keyboard} onBlur={() => {setOpen(false);setHintOpen(false)}}
+      onPointerEnter={event=>{if(hoverLabel&&event.pointerType==='mouse')setHintOpen(true)}} onPointerLeave={event=>{if(event.pointerType==='mouse')setHintOpen(false)}}
+      onFocus={event=>{if(hoverLabel&&event.currentTarget.matches(':focus-visible'))setHintOpen(true)}}>
       <span className="chunked-select-value">{options[selectedIndex]?.label ?? ''}</span>
       <Icon name="chevron-down" size={15} className="chunked-select-chevron" />
     </button>
+    {showHint&&<span ref={hint} id={hintId} role="tooltip" popover="manual" className="chunked-select-tooltip">{hoverLabel}</span>}
     <select ref={native} hidden tabIndex={-1} aria-hidden="true" className="chunked-select-native" name={name} form={form}
       disabled={disabled} required={required} value={selectedValue}
       onInvalid={(event) => { event.preventDefault(); setValidationError(true); button.current?.focus(); show() }}

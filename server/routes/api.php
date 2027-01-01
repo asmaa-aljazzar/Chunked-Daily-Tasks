@@ -97,6 +97,7 @@ Route::middleware(['auth:sanctum', 'betaAccess', 'userOnly', 'verified'])->group
     Route::post('/activity/visit', \App\Http\Controllers\ActivityStreakController::class);
     Route::get('/user/themes', [\App\Http\Controllers\Settings\UserSettingController::class, 'themes']);
     Route::patch('/user/settings/theme', [\App\Http\Controllers\Settings\UserSettingController::class, 'updateTheme']);
+    Route::patch('/user/settings/chunk-countdown', [\App\Http\Controllers\Settings\UserSettingController::class, 'updateChunkCountdown']);
     Route::patch('/user/settings/navigation', [\App\Http\Controllers\Settings\UserSettingController::class, 'updateNavigation']);
     Route::get('/user/onboarding', [\App\Http\Controllers\Settings\OnboardingController::class, 'show']);
     Route::patch('/user/onboarding', [\App\Http\Controllers\Settings\OnboardingController::class, 'update']);

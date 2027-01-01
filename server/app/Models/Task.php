@@ -20,6 +20,7 @@ class Task extends Model
         'planned_date',
         'pinned',
         'priority',
+        'estimated_minutes',
         'completed_at',
         'sort_order',
     ];
@@ -29,6 +30,7 @@ class Task extends Model
         return [
             'planned_date' => 'date:Y-m-d',
             'pinned' => 'boolean',
+            'estimated_minutes' => 'integer',
             'completed_at' => 'datetime',
         ];
     }

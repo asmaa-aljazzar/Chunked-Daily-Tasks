@@ -42,6 +42,7 @@ export default function TaskReviewDialog({ task, chunks, onClose, onMove, onRemo
         <dt className="text-muted">{t("Date")}</dt><dd className="m-0">{displayDate(task.plannedDate, language, timezone)}</dd>
         <dt className="text-muted">{t("Chunk")}</dt><dd className="m-0">{chunks.find((chunk) => chunk.id === task.chunkId)?.displayName ?? task.chunkName ?? t('Unassigned')}</dd>
         <dt className="text-muted">{t("Priority")}</dt><dd className="m-0">{t({ low: 'Low', medium: 'Usual', high: 'Important' }[task.priority])}</dd>
+        {task.estimatedMinutes != null && <><dt className="text-muted">{t('Estimated effort')}</dt><dd className="m-0">{t('About {minutes} min',{minutes:task.estimatedMinutes})}</dd></>}
         {task.goalTitle && <><dt className="text-muted">{t("Goal")}</dt><dd className="m-0">{task.goalTitle}</dd></>}
       </dl>
       <MoveTaskForm key={task.id} task={task} chunks={chunks} onMove={onMove} onUnassign={onUnassign} isSaving={isSaving} />

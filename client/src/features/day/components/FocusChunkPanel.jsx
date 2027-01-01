@@ -1,3 +1,4 @@
+import { remainingTimeLabel } from '../chunkTimes'
 import { useI18n } from '../../locale/useI18n'
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../../../components/ui/Icon'
@@ -12,7 +13,7 @@ import { timeRange } from '../dayData'
 import Modal from '../../../components/ui/Modal'
 import Select from '../../../components/ui/Select'
 
-export default function FocusChunkPanel({ chunk, chunks = [], unassigned = false, all = false, tasks, habits = [], habitsCollapsed, onToggleHabits, date, habitToday, onAddTask, onQuickAddTask, onToggleTask, onToggleChecklist, onEditTask, onReviewTask, onRemoveTask, onRemoveTasks, onMoveTasks, onDuplicateTask, onSuggestTask, onReorderTasks, onReorderChecklist, reorderBusy, shiningTaskId, loading = false, actionsDisabled = false }) {
+export default function FocusChunkPanel({ chunk, chunks = [], remainingMinutes, onSetTimes, unassigned = false, all = false, tasks, habits = [], habitsCollapsed, onToggleHabits, date, habitToday, onAddTask, onQuickAddTask, onToggleTask, onToggleChecklist, onEditTask, onReviewTask, onRemoveTask, onRemoveTasks, onMoveTasks, onDuplicateTask, onSuggestTask, onReorderTasks, onReorderChecklist, reorderBusy, shiningTaskId, loading = false, actionsDisabled = false }) {
   const { t, language } = useI18n()
   const { items: visibleItems, controls } = usePagination(tasks, 10)
   const name = all ? t('All tasks') : unassigned ? t('Unassigned tasks') : chunk?.displayName ?? chunk?.name ?? t('Chunk tasks')
@@ -89,8 +90,8 @@ export default function FocusChunkPanel({ chunk, chunks = [], unassigned = false
   }
 
   return <section aria-label={t("Selected chunk tasks")} className="flex min-w-0 flex-1 flex-col rounded-xl border border-soft bg-[var(--theme-surface)] p-4 sm:p-5">
-    <header className="flex h-[6rem] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-soft pb-3 sm:h-[4rem]">
-      <div className="min-w-0"><h2 className="m-0 line-clamp-2 text-base font-semibold">{name}</h2><p className="mb-0 mt-1 min-h-4 text-[11px] text-muted">{[!loading && t('{count} tasks', { count: tasks.length }), habits.length > 0 && t('{count} habits', { count: habits.length }), chunk?.startTime && chunk?.endTime && timeRange(chunk, language)].filter(Boolean).join(' / ')}</p></div>
+    <header className="flex min-h-[6rem] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-soft pb-3 sm:min-h-[4rem]">
+      <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="m-0 line-clamp-2 text-base font-semibold">{name}</h2>{remainingMinutes!=null&&<span className="inline-flex items-center gap-1 rounded-full bg-[var(--theme-tint)] px-2 py-1 text-[11px] font-semibold tabular-nums text-[var(--primary)]"><Icon name="clock" size={13}/>{remainingTimeLabel(remainingMinutes,t)}</span>}{onSetTimes&&<button type="button" onClick={onSetTimes} className="rounded-full border border-soft px-2 py-1 text-[11px] font-semibold text-[var(--primary)]">{t('Set time ranges')}</button>}</div><p className="mb-0 mt-1 min-h-4 text-[11px] text-muted">{[!loading && t('{count} tasks', { count: tasks.length }), habits.length > 0 && t('{count} habits', { count: habits.length }), chunk?.startTime && chunk?.endTime && timeRange(chunk, language)].filter(Boolean).join(' / ')}</p></div>
       <TaskPanelActions onAdd={onAddTask} onSuggest={onSuggestTask} disabled={actionsDisabled} />
     </header>
     <DayHabitSection habits={habits} date={date} habitToday={habitToday} collapsed={habitsCollapsed} onToggle={onToggleHabits} />

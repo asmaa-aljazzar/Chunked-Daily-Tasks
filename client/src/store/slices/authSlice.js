@@ -65,6 +65,7 @@ const authSlice = createSlice({
         state.betaRevision++
       }
     },
+    updateChunkCountdown(state, {payload:{userId,enabled}}) { if(state.user?.id===userId) state.user.show_chunk_remaining_time=enabled===true },
     updateSavedLanguage(state, { payload: { userId, language } }) {
       if (state.user?.id === userId && ['en', 'ar'].includes(language)) state.user.language = language
     },
@@ -137,5 +138,5 @@ const authSlice = createSlice({
   },
 })
 
-export const { setSessionUser, clearSessionUser, updateBetaTestAccess, updateSavedLanguage, updateSavedPreferences, updateSavedAppearance, updateSavedProfile, updateSavedSproutStyle } = authSlice.actions
+export const { setSessionUser, clearSessionUser, updateBetaTestAccess, updateSavedLanguage, updateSavedPreferences, updateSavedAppearance, updateSavedProfile, updateSavedSproutStyle, updateChunkCountdown } = authSlice.actions
 export default authSlice.reducer

@@ -24,7 +24,7 @@ function canvasTextColor(color) {
   return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2] > 0.179 ? '#111' : '#fff'
 }
 
-export default function FocusStage({ title, headerDetail, backdrop, backdropActive, backdropColor, timer, time, timerAction, panel, panelLabel, panelSubtitle, panelSubtitleTitle, actions, settings, sound, status, cameraGrid, roomControls, speakerSlot, running = false, paused = false, onPauseTimer, onResumeTimer, onStopTimer, timerControlsDisabled = false, timerControlReason = '', watch, openWatch, timerPhase = 'focus', completedSessions = 0, sessionGoal = 0, soundPreferences = {}, participants, joinCue = 0 }) {
+export default function FocusStage({ title, headerDetail, backdrop, backdropActive, backdropColor, timer, time, timerAction, panel, panelLabel, solo = false, actions, settings, sound, status, cameraGrid, roomControls, speakerSlot, running = false, paused = false, onPauseTimer, onResumeTimer, onStopTimer, timerControlsDisabled = false, timerControlReason = '', watch, openWatch, timerPhase = 'focus', completedSessions = 0, sessionGoal = 0, soundPreferences = {}, participants, joinCue = 0 }) {
   const {t:uiT} = useI18n()
 
   const { t } = useI18n()
@@ -178,14 +178,14 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
 
   if (cameraGrid || watch) return <section ref={stage} className={`focus-room focus-room--camera${watch ? ' focus-room--watch' : ''}${hidePet ? ' focus-room--hide-pet' : ''}`} data-camera-view={view} data-mobile-header={mobileHeader || undefined} data-nav-dock={navPosition} data-goal-exceeded={goalExceeded || undefined} style={backdropColor ? { backgroundColor: backdropColor, color: canvasTextColor(backdropColor) } : undefined} aria-labelledby={titleId}>
     <header className={`focus-room__header${collapsedSidebar && navPosition === 'sidebar' ? ' focus-room__header--offset' : ''}`}>
-      <div className="flex min-w-0 flex-1 flex-wrap items-start gap-2"><div className="order-2 basis-full text-sm">{headerDetail}</div><h1 className="order-1 break-words" id={titleId}>{title}</h1></div>
+      <div className="focus-room__heading"><h1 className="break-words" id={titleId}>{title}</h1>{headerDetail && <div className="focus-room__heading-detail">{headerDetail}</div>}</div>
       <div className="focus-room__header-actions">{mobileHeader ? mobileOptionsButton : <>{actions}{settings?.length > 0 && <DropdownMenu portal label={uiT("Study room settings")} triggerClassName="focus-room__secondary focus-room__icon" trigger={<Icon name="settings" size={18} />} menuClassName="w-56" items={settings} />}</>}</div>
     </header>
     {status && <div className="focus-room__status">{status}</div>}
     <div className="focus-room__camera-scene">{backdrop}{visible && <RoomDecorations context={decoration} watch={Boolean(watch)} backdropActive={backdropActive}/>}</div>
     <div className="study-camera-layout"><main hidden={timerOnly}>{!timerOnly && <>{watch}{cameraGrid && (watch ? <details className="mt-4"><summary className="cursor-pointer text-sm font-semibold">{uiT("Cameras")}</summary>{cameraGrid}</details> : cameraGrid)}</>}</main><aside ref={cameraPopover} className="study-camera-layout__sidebar" aria-label={uiT("Room timer and controls")}>
       {sceneOnly && <button type="button" className="study-camera-layout__compact-timer" aria-label={uiT("{value1}, {value2} controls", {value1: time ?? 'Room timer', value2: cameraControlsOpen ? uiT("hide") : uiT("show")})} aria-expanded={cameraControlsOpen} onClick={() => setCameraControlsOpen((open) => !open)}><Icon name="clock" size={16} /><span role="timer">{time}</span><Icon name={cameraControlsOpen ? 'chevron-down' : 'settings'} size={15} /></button>}
-      <div className="study-camera-layout__scroll" hidden={sceneOnly && !cameraControlsOpen}>{timer}{speakerSlot}{panel && <><button type="button" className="focus-room__secondary mt-2 w-full" aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)}>{panelLabel || uiT("Tasks")}</button>{panelOpen && <div ref={panelAnchor} className="mt-3">{panel}</div>}</>}</div>
+      <div className="study-camera-layout__scroll" hidden={sceneOnly && !cameraControlsOpen}>{timer}{speakerSlot}{panel && <><button type="button" className="focus-room__secondary mt-2 w-full" aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)}>{t(panelLabel || "Tasks")}</button>{panelOpen && <div ref={panelAnchor} className="mt-3">{panel}</div>}</>}</div>
       <div className="study-camera-layout__dock focus-room__room-tools" hidden={sceneOnly && !cameraControlsOpen}><SurfaceVisibilityContext.Provider value={visible && (!sceneOnly || cameraControlsOpen)}>{roomControls}</SurfaceVisibilityContext.Provider></div>
     </aside></div>
     {sound && <div className="focus-room__music-slot">{sound}</div>}
@@ -203,7 +203,7 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
 
   return <section ref={stage} className={`focus-room${compact ? ' focus-room--compact' : ''}${sceneOnly ? ' focus-room--scene-only' : ''}${timerOnly ? ' focus-room--timer-only' : ''}${hidePet ? ' focus-room--hide-pet' : ''}`}
     style={backdropColor && !timerOnly ? { backgroundColor: backdropColor, color: canvasTextColor(backdropColor) } : undefined}
-    data-nav-dock={navPosition} data-mobile-header={mobileHeader || undefined} data-goal-exceeded={goalExceeded || undefined} data-solo={panelLabel === 'Current chunk' || undefined} aria-labelledby={titleId}>
+    data-nav-dock={navPosition} data-mobile-header={mobileHeader || undefined} data-goal-exceeded={goalExceeded || undefined} data-solo={solo || undefined} aria-labelledby={titleId}>
     <header className={`focus-room__header${collapsedSidebar && navPosition === 'sidebar' ? ' focus-room__header--offset' : ''}`} hidden={compact && !roomControls}>
       <div className="focus-room__heading">
         <h1 className="break-words" id={titleId}>{title}</h1>
@@ -220,9 +220,7 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
           <button type="button" className="focus-room__secondary focus-room__panel-toggle"
             aria-expanded={panelOpen} aria-controls={panelId} onClick={() => setPanelOpen((open) => !open)}>
             <Icon name={panelOpen ? 'chevron-up' : 'chevron-down'} size={18} />
-            <span className="min-w-0">{t(panelLabel)}
-              {panelSubtitle && <span className="focus-room__panel-subtitle" title={panelSubtitleTitle}>{panelSubtitle}</span>}
-            </span>
+            <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]">{t(panelLabel || 'Tasks')}</span>
           </button>
           <aside className="focus-room__chunk" id={panelId} hidden={!panelOpen}>{panel}</aside>
         </div>}

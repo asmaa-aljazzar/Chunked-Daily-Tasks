@@ -7,6 +7,7 @@ import Select from '../../components/ui/Select'
 import { clearModalDraft, modalDraftKey, useModalDraft } from '../../hooks/useModalDraft'
 import { clearDayMutationError, fetchDay, saveDayTask, setDayTaskCompletion, setTaskChecklistCompletion, updateDayOrder } from '../../store/slices/daySlice.js'
 import useCurrentChunk from '../day/hooks/useCurrentChunk'
+import { chunkLabel } from '../day/dayLabels'
 import TaskDialog from '../day/components/TaskDialog'
 import FocusTaskItem from './FocusTaskItem'
 import { useFocusWorkspace } from './FocusSessionContext'
@@ -21,7 +22,8 @@ export default function FocusDayTasks({ sharing, onShare, sharingBusy = false, o
   const dispatch = useDispatch()
   const store = useStore()
   const userId = useSelector((state) => state.auth.user?.id)
-  const chunks = useSelector((state) => state.day.activeDayStructure?.chunks ?? empty)
+  const rhythm = useSelector((state) => state.day.activeDayStructure)
+  const chunks = rhythm?.chunks ?? empty
   const { today, currentChunk } = useCurrentChunk(chunks)
   const tasks = useSelector((state) => state.day.tasksByDate[today]?.tasks ?? empty)
   const loadError = useSelector((state) => state.day.error)
@@ -85,14 +87,14 @@ export default function FocusDayTasks({ sharing, onShare, sharingBusy = false, o
 
   return <div className="grid min-w-0 gap-3">
     <div className="focus-room__task-header grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-      <Select aria-label={uiT("Choose task chunk")} value={effectiveChoice} onChange={(event) => choose(event.target.value)} className={!effectiveChoice ? 'focus-room__current-select' : undefined}>
-        <option value="">{uiT("Follow time")}{currentChunk ? ` · ${currentChunk.name}` : ''}</option>
-        {chunks.map((chunk) => <option key={chunk.id} value={chunk.id}>{chunk.name}</option>)}
+      <Select aria-label={uiT("Choose task chunk")} hoverLabel={focusChunk ? chunkLabel(rhythm,focusChunk,t) : t("Unassigned")} value={effectiveChoice} onChange={(event) => choose(event.target.value)} className={!effectiveChoice ? 'focus-room__current-select' : undefined}>
+        <option value="">{uiT("Follow time")}{currentChunk ? ` · ${chunkLabel(rhythm,currentChunk,t)}` : ''}</option>
+        {chunks.map((chunk) => <option key={chunk.id} value={chunk.id}>{chunkLabel(rhythm,chunk,t)}</option>)}
         <option value="unassigned">{t("Unassigned")}</option>
       </Select>
       <Link className={`inline-flex items-center gap-1 whitespace-nowrap text-sm ${sessionReviewMode ? 'pointer-events-none opacity-40' : ''}`} to="/day" tabIndex={sessionReviewMode ? -1 : undefined}><Icon name="compass" size={16} />{t("Open Day")}</Link>
     </div>
-    <span className="text-xs text-muted">{focusChunk?.name || uiT("Unassigned")} · {list.filter((task) => task.completedAt).length}/{list.length}{" " + uiT("complete")}</span>
+    <span className="text-xs text-muted">{focusChunk ? chunkLabel(rhythm,focusChunk,t) : uiT("Unassigned")} · {list.filter((task) => task.completedAt).length}/{list.length}{" " + uiT("complete")}</span>
     {(feedback || error) && <p role="alert" className="text-sm text-[var(--theme-danger)]">{feedback || error.message}</p>}
     {loadError ? <button type="button" className="focus-room__secondary" onClick={() => dispatch(fetchDay(today))}>{uiT("Retry loading tasks")}</button>
       : list.length ? <ul className="focus-room__tasks max-h-[48dvh] overflow-y-auto overscroll-contain pe-1" aria-label={t("My Day tasks")}>

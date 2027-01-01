@@ -39,7 +39,7 @@ function SoloFocusRoom({ openMedia, backdrop, backdropActive, backdropColor, sou
   const userId = useSelector((state) => state.auth.user?.id)
   const defaultFocusMinutes=useSelector(state=>state.auth.user?.default_focus_minutes)
   const chunkContext = useRoomCurrentChunk()
-  const { today, chunkName } = chunkContext
+  const { today } = chunkContext
   const { settings, timer, seconds, running, toggle, selectMode, updateSettings, resetToday } = useFocusTimer(userId,defaultFocusMinutes)
   const [resetOpen, setResetOpen] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
@@ -48,7 +48,7 @@ function SoloFocusRoom({ openMedia, backdrop, backdropActive, backdropColor, sou
   const time = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
 
   return <>
-    <FocusStage title={t("Focus Room")} backdrop={backdrop} backdropActive={backdropActive} backdropColor={backdropColor} sound={sound} panelLabel="Current chunk" panelSubtitle={chunkName || undefined} panelSubtitleTitle={chunkName} time={time}
+    <FocusStage title={t("Focus Room")} backdrop={backdrop} backdropActive={backdropActive} backdropColor={backdropColor} sound={sound} solo panelLabel={chunkContext.currentChunk && chunkContext.chunkName ? t("{value1} tasks", {value1: chunkContext.chunkName}) : t("Today's tasks")} time={time}
       watch={watch} openWatch={openWatch}
       timerPhase={timer.mode} completedSessions={timer.completed} sessionGoal={settings.goal} soundPreferences={settings}
       running={running} paused={!running && timer.remaining < timer.duration} onPauseTimer={() => { if (running) toggle(); return true }} onResumeTimer={() => { if (!running) toggle(); return true }} onStopTimer={() => { selectMode(timer.mode); return true }}

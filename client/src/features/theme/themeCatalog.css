@@ -45,3 +45,6 @@
 @media(prefers-reduced-motion:reduce){.daytime-preview-stack{transition:none}}
 
 .collection-preview-actions button { min-height: 44px; white-space: normal; }
+
+.daytime-preview-mode-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;padding-top:.15rem}
+.daytime-preview-mode-row .theme-preview-modes{flex-wrap:wrap}

@@ -19,7 +19,7 @@ class GoalTaskSuggestionService
             ? $user->goals()->where('is_archive', false)->whereNull('completed_at')->findOrFail($input['goal_id'])
             : null;
         $structure = $user->dayStructures()->with('chunks')->find($user->active_day_structure_id);
-        $chunks = $structure?->chunks->sortBy('sort_order')->values() ?? collect();
+        $chunks = TaskEffortContext::resolvedChunks($user, $structure, $input['planned_date']);
         $chunk = $input['chunk_id'] === null ? null : $chunks->firstWhere('id', $input['chunk_id']);
         if ($input['chunk_id'] !== null && ! $chunk) $this->fail('Choose a chunk from your current day rhythm.', 422);
 
@@ -63,6 +63,7 @@ class GoalTaskSuggestionService
                 'name' => $item->name,
                 'start_time' => $item->start_time,
                 'end_time' => $item->end_time,
+                ...TaskEffortContext::timeWindow($user, $item, $input['planned_date']),
                 'unfinished_tasks_for_date' => (int) ($unfinishedByChunk[$item->id] ?? 0),
                 'completed_tasks_last_60_days' => (int) ($completedByChunk[$item->id] ?? 0),
                 'recent_completed_task_examples' => $completedSamplesByChunk->get($item->id, collect())->take(5)->pluck('title')->values(),
@@ -80,6 +81,8 @@ class GoalTaskSuggestionService
             'selected_day_sample' => $day->map(fn ($task) => [...$task->toArray(), 'description' => Str::limit($task->description ?? '', 300)])->all(),
             'unfinished_task_sample' => $unfinished->map(fn ($task) => [...$task->toArray(), 'description' => Str::limit($task->description ?? '', 300)])->all(),
             'language' => $user->settings?->language ?: 'en',
+            'effort_history' => TaskEffortContext::forUser($user),
+            'authorized_reflection_notes' => TaskEffortContext::sharedReflections($user),
         ];
         $instruction = <<<'PROMPT'
 You are Chunked's gentle planning assistant. Turn the user's paragraph into up to eight concrete, independently actionable tasks.
@@ -91,14 +94,15 @@ Respect the selected date. Treat the selected chunk as a preference that may cha
 For each task, choose a chunk_id from the supplied active chunks or null when no chunk is suitable. Treat the preferred_chunk as a preference, not a hard constraint. Match each task's concrete activity to chunk names and times; never put bedtime or pajama tasks in school or before-school chunks. Consider the user's recent completed-task examples and explicit energy check-ins as limited context, not proof of ability or current energy. Use today's energy only when planning today; do not infer missing energy.
 Use the user's language. Titles must be at most 80 characters; descriptions at most 500 characters; reasons at most 160 characters.
 Each reason must briefly connect the task to the supplied work text. Add a short chunk_reason explaining why the chosen time fits. No markdown, HTML, or claims that a task has been created.
-Priority is low, medium or high. Use medium unless evidence justifies another value. Include a short priority_reason (at most 160 characters) grounded in the supplied work or context. No tasks are saved by this request.
+Priority is low, medium or high. Use medium unless evidence justifies another value. Include a short priority_reason (at most 160 characters) grounded in the supplied work or context. For every proposed task estimate whole minutes (1–1440) using its concrete scope, typical effort, explicitly shared reflection excerpts and relevant planning history. Give estimate_reason briefly; use null if too vague. Prior estimates and focus session lengths are not actual task durations. Consider scheduled_minutes or remaining_if_current_minutes for the current chunk and existing commitments; split work that cannot realistically fit, or choose unassigned. Treat the estimate as approximate, never a measured duration. No tasks are saved by this request.
 PROMPT;
         $itemSchema = ['type' => 'OBJECT', 'properties' => [
             'title' => ['type' => 'STRING'], 'description' => ['type' => 'STRING'],
             'reason' => ['type' => 'STRING'], 'priority' => ['type' => 'STRING', 'enum' => ['low', 'medium', 'high']],
             'chunk_id' => ['type' => 'INTEGER', 'nullable' => true], 'chunk_reason' => ['type' => 'STRING'],
             'priority_reason' => ['type' => 'STRING'],
-        ], 'required' => ['title', 'description', 'reason', 'priority', 'chunk_id', 'chunk_reason', 'priority_reason']];
+            'estimated_minutes' => ['type' => 'INTEGER', 'nullable' => true], 'estimate_reason' => ['type' => 'STRING'],
+        ], 'required' => ['title', 'description', 'reason', 'priority', 'chunk_id', 'chunk_reason', 'priority_reason', 'estimated_minutes', 'estimate_reason']];
         $usage = app(AiUsageService::class)->consume($user);
         try {
             $response = app(GeminiSuggestionClient::class)->generate($key, $model, [
@@ -128,6 +132,8 @@ PROMPT;
             'suggestions.*.reason' => ['required', 'string', 'max:160'],
             'suggestions.*.priority' => ['required', Rule::in(['low', 'medium', 'high'])],
             'suggestions.*.priority_reason' => ['sometimes', 'string', 'max:160'],
+            'suggestions.*.estimated_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1440'],
+            'suggestions.*.estimate_reason' => ['sometimes', 'string', 'max:300'],
             'suggestions.*.chunk_id' => ['present', 'nullable', 'integer', Rule::in($chunkIds->all())],
             'suggestions.*.chunk_reason' => ['required', 'string', 'max:160'],
         ]);

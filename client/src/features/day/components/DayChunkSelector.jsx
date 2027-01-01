@@ -1,3 +1,4 @@
+import { remainingTimeLabel } from '../chunkTimes'
 import { rhythmLabel } from '../dayLabels'
 import { useI18n } from '../../locale/useI18n'
 import { rhythmColor } from '../rhythmColors'
@@ -23,7 +24,7 @@ function CompletionCount({ tasks, loading }) {
   </span>
 }
 
-export default function DayChunkSelector({ rhythm, chunks, tasks, focusChunkId, currentChunkId, onSelect, onEdit, loading = false, initialized = true, showingUnassigned, onSelectUnassigned, showingAll, onSelectAll, collapsed, onToggleCollapsed, onMoveTask, onMoveTasks }) {
+export default function DayChunkSelector({ rhythm, chunks, tasks, focusChunkId, currentChunkId, remainingMinutes, onSelect, onEdit, loading = false, initialized = true, showingUnassigned, onSelectUnassigned, showingAll, onSelectAll, collapsed, onToggleCollapsed, onMoveTask, onMoveTasks }) {
   const { t, language } = useI18n()
   const { items: visibleChunks, controls } = usePagination(chunks, 5)
   function dropTarget(chunkId) {
@@ -74,7 +75,7 @@ export default function DayChunkSelector({ rhythm, chunks, tasks, focusChunkId, 
           <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${current ? 'bg-[var(--primary)] shadow-[0_0_6px_var(--primary)] motion-safe:animate-pulse' : 'bg-[var(--theme-control-border)]'}`} />
           {current && <span className="sr-only">{t("Current chunk:")}</span>}
           <span className="min-w-0 flex-1"><span className={`block truncate text-xs leading-4 text-[var(--theme-text)] ${focused ? 'font-semibold' : 'font-medium'}`}>{chunk.displayName ?? chunk.name}</span>{chunk.startTime && chunk.endTime && <span className="block truncate text-[10px] leading-3 text-muted">{timeRange(chunk, language)}</span>}</span>
-          <CompletionCount tasks={chunkTasks} loading={loading} />
+          {current&&!focused&&remainingMinutes!=null?<span className="shrink-0 text-[10px] font-semibold text-[var(--primary)]">{remainingTimeLabel(remainingMinutes,t)}</span>:<CompletionCount tasks={chunkTasks} loading={loading} />}
         </button>
       })}
       {initialized && chunks.length === 0 && <p className="m-0 my-1 grid min-h-16 w-full place-items-center px-3 py-4 text-center text-xs leading-5 text-muted">{t("No chunks in this rhythm.")}</p>}

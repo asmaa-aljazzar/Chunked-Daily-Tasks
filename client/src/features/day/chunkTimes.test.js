@@ -29,3 +29,6 @@ test('current and previous chunks follow times across midnight and gaps', () => 
   assert.equal(chunkAtTime(chunks, 480).currentChunk, morning)
   assert.deepEqual(chunkAtTime(chunks, 600), { currentChunk: undefined, previousChunk: morning, dayOffset: 0 })
 })
+
+import { remainingChunkMinutes } from './chunkTimes.js'
+test('remaining time applies only inside the chunk and handles midnight',()=>{const c={startTime:'22:00',endTime:'02:00'};assert.equal(remainingChunkMinutes(c,23*60),180);assert.equal(remainingChunkMinutes(c,60),60);assert.equal(remainingChunkMinutes(c,120),null);assert.equal(remainingChunkMinutes(c,600),null);assert.equal(remainingChunkMinutes({},600),null)})

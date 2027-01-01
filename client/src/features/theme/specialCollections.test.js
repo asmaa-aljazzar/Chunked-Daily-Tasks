@@ -50,3 +50,5 @@ test('Gothic and Vampire include illustrated covers and frames in both modes',()
     }
   }
 })
+
+test('every daytime phase has a readable light and dark variant and preserves its motif',()=>{const theme={id:7,special_key:'daytime'};for(const phase of dayPalettes)for(const mode of ['light','dark']){const a=specialAppearance(theme,'light',phase,mode);assert.equal(a.mode,mode);assert.equal(a.motif,phase.motif);const c=a.theme[mode+'_colors'];for(const bg of [c.background,c.surface]){assert.ok(contrast(c.text,bg)>=4.5);assert.ok(contrast(c.primary,bg)>=4.5)}}})

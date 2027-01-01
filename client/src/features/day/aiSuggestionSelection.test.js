@@ -15,3 +15,10 @@ test('bulk add only includes explicitly selected tasks not already in the day',(
   assert.deepEqual(selectedSteps(steps,new Set(['one','two']),new Set(['one'])).map(s=>s.title),['Two'])
   assert.deepEqual(selectedSteps(steps,new Set(),new Set()),[])
 })
+
+test('estimates remain associated with each unique step and apply only valid changes',()=>{
+  assert.deepEqual(uniqueSuggestedSteps(['Read','read','Write'],[20,30,45]).map(s=>s.estimatedMinutes),[20,45])
+  assert.deepEqual(suggestionChanges({estimatedMinutes:20},{estimated_minutes:30}),{estimated_minutes:30})
+  assert.deepEqual(suggestionChanges({estimatedMinutes:30},{estimated_minutes:30}),{})
+  assert.deepEqual(suggestionChanges({estimatedMinutes:30},{estimated_minutes:-5}),{})
+})

@@ -171,6 +171,7 @@ const initialState = {
   completionsDuringRead: {},
 }
 export const syncGoalDeletedTasks = createAction('day/syncGoalDeletedTasks')
+export const timeRangesSaved = createAction('day/timeRangesSaved')
 export const localTimePreferencesChanged = createAction('day/localTimePreferencesChanged')
 
 function syncChangedTasks(state, tasks, deletedIds = [], invalidateRead = true) {
@@ -257,6 +258,13 @@ const daySlice = createSlice({
       })
       .addCase(syncGoalDeletedTasks, (state, action) => {
         syncChangedTasks(state, action.payload)
+      })
+      .addCase(timeRangesSaved, (state, action) => {
+        const rhythm = action.payload
+        syncRhythm(state, rhythm)
+        if (state.activeDayStructure?.id === rhythm.id) state.activeDayStructure = rhythm
+        state.requestId = null
+        for (const cached of Object.values(state.tasksByDate)) cached.fetchedAt = 0
       })
       .addCase(localTimePreferencesChanged, (state) => {
         state.requestId = null
