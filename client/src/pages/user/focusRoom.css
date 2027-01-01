@@ -995,6 +995,16 @@ html[data-page-scrolling] .focus-room__mobile-scroll-thumb{opacity:.85}
 [data-theme-mode="dark"] .focus-room__chunk-value{color:var(--theme-primary,var(--primary));text-shadow:0 0 .55em color-mix(in srgb,var(--primary) 38%,transparent)}
 .focus-room__chunk-remaining{display:inline-flex;align-items:center;flex-shrink:0;gap:.3rem;border-inline-start:1px solid color-mix(in srgb,currentColor 22%,transparent);padding-inline-start:.45rem;white-space:nowrap}
 .focus-room__remaining-label{font-size:.65rem;font-weight:500;opacity:.85}
+/* Reserve the timer text's full footprint, including in fonts without tabular figures. */
+.focus-room__chunk-remaining > [role=timer] {
+  display:inline-block; flex:none; inline-size:8ch; font-variant-numeric:tabular-nums;
+  text-align:center; direction:ltr; white-space:nowrap;
+}
+.focus-watch__timer-toggle > [role=timer],
+.study-camera-layout__compact-timer > [role=timer] {
+  display:inline-block; flex:none; inline-size:5ch; font-variant-numeric:tabular-nums;
+  text-align:center; direction:ltr; white-space:nowrap;
+}
 @media(max-width:43rem),(max-height:480px) and (pointer:coarse){
  .focus-room[data-mobile-header] .focus-room__chunk-remaining{display:grid;gap:.1rem;line-height:1.15;padding-inline-start:.3rem;justify-items:start}
  .focus-room[data-mobile-header] .focus-room__remaining-label{font-size:.58rem}
