@@ -325,3 +325,90 @@
    fixed-height flex item and leave the image behind. */
 .focus-room.focus-room--camera {flex:1 0 auto;min-height:100dvh;}
 .focus-room.focus-room--camera > .focus-room__camera-scene {position:fixed;inset:0;min-height:100dvh;}
+
+/* Sound sits directly below the timer without remounting the active player. */
+.study-camera-layout__timer-card {display:contents}
+.focus-room.focus-room--watch[data-watch-sound-sidebar=true] .study-camera-layout__sidebar {
+  position:relative;inset:auto;max-height:none;overflow:visible;background:transparent;border:0;
+  border-radius:0;gap:.55rem;
+}
+.focus-room.focus-room--watch[data-watch-sound-sidebar=true] .study-camera-layout__timer-card {
+  display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;
+  border:1px solid var(--theme-track);border-radius:1.25rem;background:var(--theme-surface);
+}
+.focus-room.focus-room--watch[data-watch-sound-sidebar=true] .study-camera-layout__scroll {
+  flex:1;display:flex;flex-direction:column;justify-content:center;padding:.5rem .65rem;
+}
+.focus-room.focus-room--watch[data-watch-sound-sidebar=true] .study-camera-layout__sidebar .focus-room__timer {
+  gap:.45rem;padding:.2rem 0 .35rem;min-height:0;
+}
+.focus-room.focus-room--watch[data-watch-sound-sidebar=true] .study-camera-layout__sidebar .focus-room__sprout {--room-pet-size:3rem}
+.focus-room.focus-room--watch[data-watch-sound-sidebar=true] .study-camera-layout__sidebar .focus-room__time {font-size:clamp(2.4rem,6dvh,3.5rem)}
+.focus-room.focus-room--watch[data-watch-sound-sidebar=true] .study-camera-layout__sidebar .focus-room__goal {margin-top:0}
+.focus-room.focus-room--watch[data-watch-sound-sidebar=true] .study-camera-layout__dock {padding:.35rem}
+.focus-room.focus-room--watch[data-watch-sound-sidebar=true] .room-session-speakers:has(.room-tools__speakers:empty),
+.focus-room.focus-room--watch[data-watch-sound-sidebar=true] .room-session-speakers:empty {display:none}
+.focus-room.focus-room--watch[data-watch-sound-sidebar=true] .study-camera-layout__sound {
+  position:relative;inset:auto!important;width:100%;max-width:none;min-width:0;flex:none;z-index:4;
+}
+.focus-media__persistent-player[data-sidebar] .focus-media__music-bar {padding:.45rem;gap:.3rem;background:var(--theme-surface);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:center}
+.focus-media__persistent-player[data-sidebar] .focus-media__music-bar:not([data-compact]) .focus-media__music-toggle {grid-area:1/1}
+.focus-media__persistent-player[data-sidebar] .focus-media__track-select {grid-area:1/2/2/4;display:block;width:100%;min-width:0;padding:.25rem;font-size:.72rem;text-align:start}
+.focus-media__persistent-player[data-sidebar] .focus-media__music-bar>div:has(.focus-media__source-menu) {grid-area:1/4}
+.focus-media__persistent-player[data-sidebar] .focus-media__collapse {grid-area:1/5}
+.focus-media__persistent-player[data-sidebar] .focus-media__music-bar:not([data-compact]) .focus-media__previous {grid-area:2/1}
+.focus-media__persistent-player[data-sidebar] .focus-media__music-bar:not([data-compact]) .focus-media__play {grid-area:2/2}
+.focus-media__persistent-player[data-sidebar] .focus-media__music-bar:not([data-compact]) .focus-media__next {grid-area:2/3}
+.focus-media__persistent-player[data-sidebar] .focus-media__music-bar:not([data-compact]) .focus-media__mute {grid-area:2/4}
+.focus-media__persistent-player[data-sidebar] .focus-media__volume-slider {grid-area:2/5;display:block;width:100%;min-width:0;accent-color:var(--primary)}
+.focus-media__persistent-player[data-sidebar] .focus-room__icon {width:2.15rem;min-height:2.15rem;padding:0}
+.focus-media__persistent-player[data-sidebar] .focus-media__music-embed {inset-inline:auto 0}
+@media(min-width:901px){
+ .focus-room.focus-room--watch[data-watch-sound-sidebar=true] .study-camera-layout {align-items:stretch}
+ .focus-room.focus-room--watch[data-watch-sound-sidebar=true] .study-camera-layout__sidebar {align-self:stretch}
+ .focus-room.focus-room--watch[data-watch-sound-sidebar=true] .study-camera-layout > main {display:grid;align-content:start}
+}
+@media(pointer:coarse){.focus-media__persistent-player[data-sidebar] .focus-room__icon{min-height:44px;width:44px}}
+
+/* Keep the actual timer compact rather than stretching white space to the
+   video height on very large displays; both columns share the same top edge. */
+@media(min-width:901px){
+ .focus-room.focus-room--watch[data-watch-sound-sidebar=true] .study-camera-layout {align-items:start}
+ .focus-room.focus-room--watch[data-watch-sound-sidebar=true] .study-camera-layout__sidebar {align-self:start}
+ .focus-room.focus-room--watch[data-watch-sound-sidebar=true] .study-camera-layout__timer-card {flex:none}
+}
+
+/* Watch mode: compact countdown in the header opens the actual controls in a
+   dialog. The side column is reserved for cameras and music, not a tall timer. */
+.focus-room.focus-room--watch[data-watch-stage=true] {grid-template-rows:auto auto auto auto}
+.focus-room.focus-room--watch[data-watch-stage=true] .study-camera-layout {grid-template-columns:minmax(0,1fr);align-items:start;gap:.7rem}
+.focus-room.focus-room--watch[data-watch-stage=true] .study-camera-layout__sidebar {
+  position:relative;inset:auto;order:1;width:auto;max-width:100%;max-height:none;
+  background:transparent;border:0;overflow:visible;justify-self:end;gap:.55rem;
+}
+.focus-room.focus-room--watch[data-watch-stage=true] .study-camera-layout__timer-card {
+  display:flex;flex-direction:column;flex:none;background:var(--theme-surface);
+  border:1px solid var(--theme-control-border);border-radius:1rem;overflow:hidden;
+}
+.focus-room.focus-room--watch[data-watch-stage=true] .study-camera-layout__dock {border-top:0;padding:.35rem}
+.focus-room.focus-room--watch[data-watch-stage=true] .study-camera-layout__sidebar .room-session-speakers:empty {display:none}
+.focus-room.focus-room--watch[data-watch-camera-side=true] .study-camera-layout__sidebar {width:100%;justify-self:stretch;align-self:start}
+.study-watch-cameras--side {margin:0;min-width:0;scroll-margin-block-start:1rem}
+.study-watch-cameras--side .study-watch-cameras__strip {max-height:clamp(10rem,calc(100dvh - 20rem),34rem);overflow-y:auto}
+.focus-room.focus-room--camera .study-watch-cameras--side .study-cameras__grid {
+ grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-auto-columns:auto;overflow:visible;gap:.45rem;scroll-snap-type:none
+}
+.watch-timer-modal .focus-room__timer {min-height:0;padding:.5rem .45rem 1rem;gap:.75rem;background:transparent;color:var(--theme-text)}
+.watch-timer-modal .focus-room__timer .focus-room__sprout {--room-pet-size:4rem}
+.watch-timer-modal .focus-room__time {font-size:clamp(3rem,9vw,4.5rem)}
+.watch-timer-modal .focus-room__phases {width:auto;max-width:100%;justify-content:center;flex-wrap:wrap}
+.watch-timer-modal .focus-room__goal {margin:0}
+@media(min-width:901px){
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-camera-layout {grid-template-columns:minmax(0,1fr) minmax(15rem,20rem);gap:1rem}
+}
+@media(max-width:900px){
+ .study-watch-cameras--side .study-watch-cameras__strip {max-height:min(48dvh,25rem)}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-camera-layout {grid-template-columns:minmax(0,1fr)}
+}
+
+.focus-room.focus-room--camera .study-watch-cameras--side .study-cameras__grid:has(> .study-tile:only-child) {grid-template-columns:minmax(0,1fr)}

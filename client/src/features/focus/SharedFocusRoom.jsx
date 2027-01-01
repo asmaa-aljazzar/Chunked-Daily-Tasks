@@ -256,9 +256,8 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
       ...(room?.camera_policy !== 'disabled' && room ? [{ label: 'Camera & background', icon: 'camera', onSelect: async () => { await media.muteMicrophone(); setPreviewPolicy(room.camera_policy) } }] : []),
     ] },
     { label: 'Watch', icon: 'play', items: [
-      { label: 'My videos', onSelect: () => { setWatchHidden(false); setFollowWatch(false); openWatch() } },
-      { label: "Follow owner's video", checked: followWatch, onSelect: () => { setWatchHidden(false); setFollowWatch(!followWatch) } },
-      ...(!room?.is_fixed ? [{ label: 'Watch together', onSelect: () => { setWatchHidden(false); setRoomWatchOpen(true) } }] : []),
+      ...(!room?.is_fixed ? [{ label: 'Watch together', checked:followWatch, onSelect: () => { setWatchHidden(false); setFollowWatch(true); setRoomWatchOpen(true) } }] : []),
+      { label: 'My videos (only me)', checked: !followWatch || Boolean(room?.is_fixed), onSelect: () => { setWatchHidden(false); setFollowWatch(false); openWatch() } },
     ] },
     { label: 'Tasks', icon: 'check', items: [
       { label: 'My Day tasks', onSelect: () => setTaskList('my') },
@@ -275,10 +274,11 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
   const showingList = room && (taskList === 'my' || taskList === 'room' || otherList)
 
   const me = room?.members.find((member) => member.id === userId)
+  const personalWatch = !watchHidden && (!followWatch || room?.is_fixed) ? watch : null
   const sharedWatch = !watchHidden && followWatch && room?.watch_state?.enabled !== false && room?.watch_state?.items?.length
   return <><FocusStage title={room?.name ?? uiT("Study room")} backdrop={backdrop} backdropActive={backdropActive} backdropColor={backdropColor} sound={sound} time={room ? time : null}
     headerDetail={<><RoomCurrentChunk chunk={chunkContext.currentChunk} {...chunkContext} />{inviteLink && <button type="button" className="inline-flex min-h-9 pointer-coarse:min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-soft bg-[var(--theme-surface)] px-2 py-1 text-xs font-semibold text-[var(--theme-text)]" title={uiT("Share invite link")} onClick={() => setShowInvite(true)}><Icon name="link" size={15} />{uiT("Invite")}</button>}</>}
-    watch={watchHidden ? null : sharedWatch ? <FocusWatch onEnd={async () => { if (!host || await action('watch', { ...room.watch_state, enabled: false, playing: false })) setWatchHidden(true) }} shared onPlaylist={setRoomPlaylist} editable={host} state={room.watch_state} onQueue={() => setRoomWatchOpen(true)} onChange={(state) => action('watch', state)} /> : watch}
+    watch={watchHidden ? null : sharedWatch ? <FocusWatch onEnd={async () => { if (!host || await action('watch', { ...room.watch_state, enabled: false, playing: false })) setWatchHidden(true) }} shared onPlaylist={setRoomPlaylist} editable={host} state={room.watch_state} onQueue={() => setRoomWatchOpen(true)} onChange={(state) => action('watch', state)} /> : personalWatch}
     openWatch={sharedWatch ? () => setRoomWatchOpen(true) : openWatch}
     timerPhase={phase} completedSessions={completed} sessionGoal={goal} soundPreferences={personal.settings} joinCue={joinCue}
     participants={room?.camera_policy === 'disabled' ? room.members : null}
@@ -288,7 +288,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
     onResumeTimer={controlsTimer ? async () => { if (running) return true; if (followRoom) return action("start"); personal.toggle(); return true } : undefined}
     onStopTimer={controlsTimer ? async () => { if (followRoom) return action('reset'); personal.selectMode(phase); return true } : undefined}
     speakerSlot={<div ref={setSpeakerTarget} className="room-session-speakers" />}
-    cameraGrid={room?.camera_policy !== 'disabled' && room ? <CameraGrid watchMode={Boolean(!watchHidden && (sharedWatch || watch))} members={room.members} userId={userId} media={media} onCameraSettings={() => setPreviewPolicy(room.camera_policy)} /> : null}
+    cameraGrid={room?.camera_policy !== 'disabled' && room ? <CameraGrid watchMode={Boolean(!watchHidden && (sharedWatch || personalWatch))} members={room.members} userId={userId} media={media} onCameraSettings={() => setPreviewPolicy(room.camera_policy)} /> : null}
     timerAction={timerAction}
     settings={room ? settings : []}
     actions={room ? <>
