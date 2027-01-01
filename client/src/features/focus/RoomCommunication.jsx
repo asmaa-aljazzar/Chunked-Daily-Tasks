@@ -51,6 +51,9 @@ export default function RoomCommunication({ room, busy, url, action, media, user
   const joined = sfu ? media.connection === 'connected' && media.voiceJoined : voice.joined
   const muted = sfu ? media.muted : voice.muted
   const failure = sfu ? media.error : voice.error
+  const reservationConflict = sfu && failure === "Room media is already open in another tab."
+  const connecting = sfu && ["connecting", "reconnecting"].includes(media.connection)
+  const feedback = reservationConflict ? uiT("An existing or interrupted media connection is reserved. Reconnect here to replace it.") : failure ? uiT(failure) : connecting ? uiT("Connecting camera and voice. Your timer continues.") : !room.voice_open ? uiT("Microphones are disabled by the owner.") : ""
   const status = sfu ? media.connection : voice.status
   const peers = new Map(voice.participants.map((peer) => [peer.user_id, peer]))
   const streams = new Map(media.remote.map((peer) => [peer.identity, peer]))
@@ -110,10 +113,12 @@ export default function RoomCommunication({ room, busy, url, action, media, user
       <Tool label={lastMessage && lastMessage !== lastRead && panel !== 'chat' ? uiT("Open chat, new messages") : uiT("Open chat")} icon="chat" badge={lastMessage && lastMessage !== lastRead && panel !== 'chat' ? '•' : undefined} active={panel === 'chat'} aria-expanded={panel === 'chat'} onClick={() => togglePanel('chat')} />
       <Tool label={blocked ? uiT("{value1}; enable room audio", {value1: micLabel}) : micLabel} icon={joined && !muted ? 'microphone' : 'microphone-off'} active={joined && !muted} speaking={speakingIds.has(userId)} aria-pressed={joined && !muted} disabled={!room.voice_open || voice.connecting || (sfu && (media.working || ['connecting', 'reconnecting'].includes(media.connection)))} onClick={microphone} />
       {sfu && room.camera_policy !== 'disabled' && <Tool label={media.localVideo ? uiT("Turn camera off") : uiT("Turn camera on")} icon={media.localVideo ? 'camera' : 'camera-off'} active={Boolean(media.localVideo)} aria-pressed={Boolean(media.localVideo)} disabled={cameraBusy || media.connection !== 'connected'} onClick={onCameraToggle} />}
+    {feedback && <details className="room-tools__notice">
+      <summary className="room-tools__button room-tools__notice-trigger" title={feedback} aria-label={uiT("Media connection status")}><Icon name={connecting ? "repeat" : "info"} size={19}/></summary>
+      <span className="sr-only" role={failure ? "alert" : "status"}>{feedback}</span>
+      <div className="room-tools__feedback"><p>{feedback}</p>{failure && sfu && room.media?.enabled && media.connection === 'disconnected' && <button type="button" className="room-tools__retry" onClick={() => media.reconnect(reservationConflict)}><Icon name="repeat" size={15} />{" " + uiT(reservationConflict ? "Reconnect here" : "Retry connection")}</button>}</div>
+    </details>}
     </div>
-    {failure && <div className="room-tools__feedback"><p role="alert">{failure}</p>{sfu && room.media?.enabled && media.connection === 'disconnected' && <button type="button" className="room-tools__retry" onClick={media.reconnect}><Icon name="repeat" size={15} />{" " + uiT("Retry connection")}</button>}</div>}
-    {sfu && ['connecting', 'reconnecting'].includes(media.connection) && <p role="status" className="room-tools__feedback">{uiT("Connecting camera and voice… Your timer continues.")}</p>}
-    {!room.voice_open && <p className="room-tools__feedback">{uiT("Microphones are disabled by the owner.")}</p>}
     {joined && <span className="sr-only" role="status">{status}{uiT(". Microphone") + " "}{muted ? uiT("muted") : uiT("on")}.</span>}
     {panel === 'people' && <SidePanel title={uiT("People ({value1}/{value2})", {value1: room.members.length, value2: room.member_limit})} onClose={closePanel}>
       <button type="button" className="focus-room__secondary mt-4 inline-flex items-center gap-2" onClick={onCopyInvite}><Icon name="link" size={18} />{uiT("Share invite link")}</button>

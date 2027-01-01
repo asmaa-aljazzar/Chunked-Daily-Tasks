@@ -8,6 +8,7 @@ export default function useStudyMedia(url, epoch, enabled) {
   const visible = useRef(new Set())
   const release = useRef(Promise.resolve())
   const [retry, setRetry] = useState(0)
+  const takeoverNext = useRef(false)
   const [connection, setConnection] = useState('disconnected')
   const [error, setError] = useState('')
   const [remote, setRemote] = useState([])
@@ -53,6 +54,8 @@ export default function useStudyMedia(url, epoch, enabled) {
     let room
     let reservation
     const previousRelease = release.current
+    const takeover = takeoverNext.current
+    takeoverNext.current = false
     async function connect() {
       setActiveEpoch(epoch); setConnection('connecting'); setError(''); setMuted(true); setLocalVideo(null); setRemote([]); setSpeaking([])
       try {
@@ -61,7 +64,7 @@ export default function useStudyMedia(url, epoch, enabled) {
         if (!live) return
         // Let an in-flight reservation settle before releasing it. This avoids a stale
         // Strict Mode cleanup removing the replacement connection's reservation.
-        reservation = api.post(`${url}/media/token`, { session: sessionId, epoch }, { timeout: 12000 })
+        reservation = api.post(`${url}/media/token`, { session: sessionId, epoch, takeover }, { timeout: 12000 })
         const { data } = await reservation
         if (!live) return
         room = new sdk.Room({ adaptiveStream: true, dynacast: true, videoCaptureDefaults: { resolution: { width: 640, height: 360, frameRate: 20 } } })
@@ -162,5 +165,5 @@ export default function useStudyMedia(url, epoch, enabled) {
   return { connection: current ? connection : 'disconnected', error: current ? error : epoch && !enabled ? 'Room media is temporarily unavailable. The media server and policy worker must be ready.' : '', remote: current ? remote : [], localVideo: current ? localVideo : null,
     muted: current ? muted : true, working, publishCamera, stopCamera, toggleMicrophone, muteMicrophone, subscribeVisible,
     speaking: current && voiceJoined ? speaking : [], voiceJoined, leaveVoice, joinVoice,
-    reconnect: () => setRetry((value) => value + 1), startAudio: () => engine.current?.startAudio() }
+    reconnect: (takeover = false) => { takeoverNext.current = takeover === true; setRetry((value) => value + 1) }, startAudio: () => engine.current?.startAudio() }
 }

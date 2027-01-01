@@ -9,20 +9,32 @@ use App\Services\RoomMemberships;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class RoomMediaController extends Controller
 {
     public function token(Request $request, string $invite, LiveKitTransport $media)
     {
-        $input = $request->validate(['session' => 'required|uuid', 'epoch' => 'required|uuid']);
+        $input = $request->validate(['session' => 'required|uuid', 'epoch' => 'required|uuid', 'takeover' => 'sometimes|boolean']);
         abort_unless($media->ready(), 503, 'The local media service or policy worker is unavailable.');
         return DB::transaction(function () use ($request, $invite, $input, $media) {
             $room = $this->room($invite);
             abort_unless($room->media_room === $input['epoch'], 409, 'Room permissions changed. Refresh the connection.');
             app(RoomMemberships::class)->reconcile($room);
             $member = app(RoomMemberships::class)->touch($room, $request->user());
-            abort_if($member->media_session && $member->media_session !== $input['session']
-                && ($member->media_connected || $member->media_token_issued_at?->gt(now()->subSeconds(90))), 409, 'Room media is already open in another tab.');
+            if ($member->media_session && $member->media_session !== $input['session']) {
+                $reserved = $member->media_connected || $member->media_token_issued_at?->gt(now()->subSeconds(90));
+                abort_if($reserved && empty($input['takeover']), 409, 'Room media is already open in another tab.');
+                // Only an explicit reconnect can replace an active reservation.
+                // Rotate the identity so an old token or delayed leave cannot remove the new connection.
+                try { $media->remove($room, $member->media_identity); }
+                catch (\Throwable) { abort(503, 'Room media could not reconnect. Try again.'); }
+                $member->update([
+                    'media_identity' => (string) Str::uuid(), 'media_connected' => false,
+                    'camera_published' => false, 'microphone_published' => false,
+                    'camera_deadline' => $room->camera_policy === 'required' ? now()->addSeconds(config('focus_rooms.camera_grace_seconds', 60)) : null,
+                ]);
+            }
             $member->update(['media_session' => $input['session'], 'media_token_issued_at' => now()]);
             try { $media->create($room); $token = $media->token($room, $member); }
             catch (\Throwable) { abort(503, 'Room media could not connect. Check the local media server and try again.'); }
