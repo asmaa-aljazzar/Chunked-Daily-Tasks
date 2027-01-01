@@ -38,6 +38,7 @@ class UserSettingController extends Controller
         $data = $request->validate([
             'theme_id' => ['sometimes', 'nullable', 'integer', 'exists:themes,id'],
             'theme_mode' => ['sometimes', 'required', 'in:light,dark'],
+            'collection_decoration' => ['sometimes','boolean'],
         ]);
 
         $user = $request->user();
@@ -62,7 +63,14 @@ class UserSettingController extends Controller
                 $settings->theme_fallback_id=$previous?->id;
             }
             $settings->theme_id = $theme->id;
-            if ($theme->special_key) $settings->special_decoration_enabled = true;
+            if ($theme->special_key && ($data['collection_decoration'] ?? true)) {
+                $settings->special_decoration_enabled = true;
+                $settings->special_decoration_theme_id = $theme->id;
+                \App\Support\EventAppearance::clear($settings,'decoration');
+                $settings->birthday_mode=false;
+            } elseif ($theme->special_key && array_key_exists('collection_decoration',$data) && (!$settings->special_decoration_theme_id || (int)$settings->special_decoration_theme_id===(int)$theme->id)) {
+                $settings->special_decoration_enabled = false;
+            }
         } elseif (array_key_exists('theme_id', $data)) {
             $settings->theme_id = null;
             $settings->theme_fallback_id = null;

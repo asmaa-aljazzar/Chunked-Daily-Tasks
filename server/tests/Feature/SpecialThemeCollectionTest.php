@@ -40,6 +40,24 @@ class SpecialThemeCollectionTest extends TestCase {
         $this->actingAs($other)->patchJson('/api/user/settings/theme',['theme_id'=>$theme->id])->assertForbidden();
     }
 
+    public function test_purchased_collection_theme_and_decoration_can_be_chosen_independently(): void {
+        $user=User::factory()->create(['role'=>'user']);
+        $gothic=Theme::where('special_key','gothic')->firstOrFail();
+        $ocean=Theme::where('special_key','ocean-tides')->firstOrFail();
+        $this->actingAs($user)->patchJson('/api/decorations/preference',['special_decoration_theme_id'=>$gothic->id])->assertForbidden();
+        foreach ([$gothic,$ocean] as $theme) DB::table('cosmetic_owned_items')->insert(['user_id'=>$user->id,'item_key'=>'theme:'.$theme->id,'created_at'=>now(),'updated_at'=>now()]);
+        $this->patchJson('/api/decorations/preference',['special_decoration_theme_id'=>$gothic->id])->assertOk()->assertJsonPath('special_decoration_theme.id',$gothic->id);
+        $this->getJson('/api/user/themes')->assertOk()->assertJsonPath('theme_id',null);
+        $this->patchJson('/api/user/settings/theme',['theme_id'=>$ocean->id,'collection_decoration'=>false])->assertOk()->assertJsonPath('theme_id',$ocean->id);
+        $this->getJson('/api/decorations')->assertOk()->assertJsonPath('special_decoration_theme.id',$gothic->id)->assertJsonPath('special_decoration_enabled',true);
+        $this->patchJson('/api/user/settings/theme',['theme_id'=>$ocean->id,'collection_decoration'=>true])->assertOk();
+        $this->getJson('/api/decorations')->assertOk()->assertJsonPath('special_decoration_theme.id',$ocean->id)->assertJsonPath('special_decoration_enabled',true);
+        $this->patchJson('/api/user/settings/theme',['theme_id'=>$ocean->id,'collection_decoration'=>false])->assertOk();
+        $this->getJson('/api/decorations')->assertOk()->assertJsonPath('special_decoration_enabled',false);
+        $this->patchJson('/api/decorations/preference',['special_decoration_theme_id'=>$gothic->id])->assertOk();
+        $this->patchJson('/api/decorations/preference',['mode'=>'off'])->assertOk()->assertJsonPath('special_decoration_enabled',false)->assertJsonPath('special_decoration_theme_id',null);
+    }
+
     public function test_custom_premium_decorations_are_hidden_and_restored_on_renewal(): void {
         $this->freezeTime();
         $user=User::factory()->create(['role'=>'user']);

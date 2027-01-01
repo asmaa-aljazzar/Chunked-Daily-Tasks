@@ -865,6 +865,11 @@ export const workspaceArabicMessages = {
   "Matching theme": "السمة المطابقة",
   "Seasonal themes": "السمات الموسمية",
 
+  "Use theme only": "استخدام السمة فقط",
+  "Use decoration only": "استخدام الزينة فقط",
+  "Use both": "استخدام كليهما",
+  "Theme selected": "السمة محددة",
+  "Decoration selected": "الزينة محددة",
   "Special collections": "مجموعات مميزة",
   "Exclusive themes with matching decorations. Buy once and keep them forever, with or without Premium.": "سمات حصرية مع زخارف متناسقة. اشترها مرة واحدة واحتفظ بها دائمًا، سواء اشتركت في بريميوم أم لا.",
   "One-time purchases": "شراء لمرة واحدة",
