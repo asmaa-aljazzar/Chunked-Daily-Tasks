@@ -58,9 +58,8 @@ export default function FocusWatch({ state, onChange, onQueue, onPlaylist, onEnd
     const index = Math.max(0, Math.min(state.items.length - 1, (state.index || 0) + direction))
     onChange({ ...state, index, position: 0, playing: true })
   }
-  return <section className="overflow-hidden rounded-[1.5rem] border-[.65rem] border-[var(--theme-ink,#253a30)] bg-black shadow-xl" aria-label={shared ? uiT("Watch together") : uiT("Watch")}>
-    <div ref={host} className="focus-watch__screen aspect-video w-full" />
-    <div className="flex flex-wrap items-center gap-2 bg-[var(--theme-surface)] px-3 py-2 text-[var(--theme-text)]">
+  return <section className="focus-watch" aria-label={shared ? uiT("Watch together") : uiT("Watch")}>
+    <div className="focus-watch__controls">
       <span className="min-w-0 flex-1 truncate text-xs font-semibold">{shared ? uiT("Watch together") : uiT("Watch")} · {media.label}</span>
       <button type="button" aria-label={uiT("Previous video")} disabled={!editable || !ready} className="focus-room__secondary focus-room__icon" onClick={() => skip(-1)}><Icon name="left" size={16} /></button>
       <button type="button" aria-label={playing ? uiT("Pause video") : uiT("Play video")} disabled={!ready} className="focus-room__secondary focus-room__icon" onClick={() => editable ? onChange({ ...state, playing: !playing, position: getPosition() }) : play()}><Icon name={playing ? 'pause' : 'play'} size={17} /></button>
@@ -68,6 +67,7 @@ export default function FocusWatch({ state, onChange, onQueue, onPlaylist, onEnd
       <button type="button" className="focus-room__secondary text-xs" onClick={onQueue}>{uiT("Videos") + " "}{state.items.length > 1 ? `(${state.items.length})` : ''}</button>
       {onEnd && <button type="button" onClick={onEnd} className="focus-room__secondary focus-room__icon" aria-label={shared && editable ? uiT("End Watch together") : uiT("End Watch")} title={shared && editable ? uiT("End Watch together") : uiT("End Watch")}><Icon name="close" size={17} /></button>}
     </div>
+    <div ref={host} className="focus-watch__screen aspect-video w-full" />
     {player.unavailable && <p role="alert" className="m-0 bg-[var(--theme-surface)] p-3 text-xs text-[var(--theme-text)]">{uiT("This video cannot be embedded. Choose another video.")}</p>}
   </section>
 }
