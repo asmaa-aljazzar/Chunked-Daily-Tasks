@@ -1,6 +1,7 @@
 import { lazy, Suspense, useContext, useEffect, useId, useLayoutEffect, useRef } from 'react'
 import SurfaceVisibilityContext from './SurfaceVisibilityContext'
 import { focusInitialModalField } from './modalInitialFocus'
+import { fitVisualViewport } from './fitVisualViewport'
 import { createPortal } from 'react-dom'
 import SproutMascot from '../user/SproutMascot'
 import { useI18n } from '../../features/locale/useI18n'
@@ -57,7 +58,7 @@ export default function Modal(props) {
   return visible ? <ModalContent {...props} /> : null
 }
 
-function ModalContent({ eyebrow, title, translateTitle = true, titleAside, mascot = <SproutMascot />, titleClassName = 'mt-2 text-3xl font-normal text-[var(--theme-text,#253a30)]', onClose, onCloseAll, onBack, children, footer, className = '', contentClassName = '', rightInset, dismissOnBackdrop = true, dismissOnEscape = true }) {
+function ModalContent({ eyebrow, title, translateTitle = true, titleAside, mascot = <SproutMascot />, titleClassName = 'mt-2 text-3xl font-normal text-[var(--theme-text,#253a30)]', onClose, onCloseAll, onBack, children, footer, className = '', contentClassName = '', rightInset, dismissOnBackdrop = true, dismissOnEscape = true, keyboardAware = false }) {
   const {t:uiT} = useI18n()
 
   const { t } = useI18n()
@@ -68,6 +69,10 @@ function ModalContent({ eyebrow, title, translateTitle = true, titleAside, masco
   const backdropRef = useRef(null)
   const closeRef = useRef(onCloseAll ?? onClose)
   const escapeRef = useRef(dismissOnEscape)
+
+  useLayoutEffect(() => {
+    if (keyboardAware) return fitVisualViewport(backdropRef.current)
+  }, [keyboardAware])
 
   useLayoutEffect(() => {
     const backdrop = backdropRef.current
@@ -121,7 +126,7 @@ function ModalContent({ eyebrow, title, translateTitle = true, titleAside, masco
   // Keep the overlay outside page containers that can clip or transform it.
   return createPortal(
     <div className="chunked-user-shell contents" style={themeVariables}>
-    <div ref={backdropRef} className={`dialog-backdrop fixed inset-0 z-[100] grid place-items-center overflow-x-hidden overflow-y-auto overscroll-contain p-4 ${rightInset == null ? 'bg-black/40 backdrop-blur-sm' : 'bg-black/25 sm:justify-items-end sm:pr-[var(--dialog-right)]'}`}
+    <div ref={backdropRef} data-keyboard-aware={keyboardAware || undefined} className={`dialog-backdrop fixed inset-0 z-[100] grid place-items-center overflow-x-hidden overflow-y-auto overscroll-contain p-4 ${rightInset == null ? 'bg-black/40 backdrop-blur-sm' : 'bg-black/25 sm:justify-items-end sm:pr-[var(--dialog-right)]'}`}
       style={rightInset == null ? undefined : { '--dialog-right': `clamp(1rem, ${rightInset}px, 50vw)` }}
       onMouseDown={(event) => { if (dismissOnBackdrop && event.target === event.currentTarget) (onCloseAll ?? onClose)() }}>
       <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`surface flex max-h-[calc(100dvh-2rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-[22px] border border-soft p-2 shadow-2xl outline-none [overflow-wrap:anywhere] ${activeDecoration ? 'modal-decorated-panel' : ''} ${className}`}>
