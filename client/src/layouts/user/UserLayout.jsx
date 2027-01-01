@@ -43,6 +43,7 @@ import { hasPremiumFeatureAccess } from '../../features/billing/featureAccess'
 import SiteFooter from '../../components/user/SiteFooter'
 import { useI18n } from '../../features/locale/useI18n'
 import { rememberBootTheme } from '../../features/theme/themeBoot'
+import { readHorizontalCollapse, toggleHorizontalCollapse, writeHorizontalCollapse } from './navigationCollapse'
 
 const collapsedKey = 'chunked:sidebar-collapsed'
 
@@ -86,6 +87,10 @@ function UserWorkspace({ status, user }) {
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem(collapsedKey) === 'true' } catch { return false }
   })
+  const [horizontalCollapse, setHorizontalCollapse] = useState(() => { try { return readHorizontalCollapse(globalThis.localStorage, user?.id) } catch { return { top: false, bottom: false } } })
+  const horizontalOpenButton = useRef(null)
+  const horizontalCloseButton = useRef(null)
+  const restoreHorizontalFocus = useRef(false)
   const [edgeOpen, setEdgeOpen] = useState(false)
   const collapsedButton = useRef(null)
   const sidebarButton = useRef(null)
@@ -99,6 +104,7 @@ function UserWorkspace({ status, user }) {
   const { muted, toggleSound, soundVolume, setSoundVolume, soundPreferences, setSoundPreference, playSound, playWriting, playCheckSound, playVictory } = useSoundEffects()
   const bottom = navPosition === 'bottom'
   const horizontal = navPosition === 'top' || bottom
+  const horizontalCollapsed = horizontal && horizontalCollapse[navPosition] === true
   const right = navPosition === 'right'
   const colors = useMemo(() => resolveThemePalette(activeTheme, themeMode), [activeTheme, themeMode])
   const premium = isPremiumMember(user)
@@ -130,6 +136,11 @@ function UserWorkspace({ status, user }) {
     const button = collapsed ? collapsedButton : sidebarButton
     button.current?.focus()
   }, [collapsed])
+  useEffect(() => {
+    if (!restoreHorizontalFocus.current) return
+    restoreHorizontalFocus.current = false
+    (horizontalCollapsed ? horizontalOpenButton : horizontalCloseButton).current?.focus()
+  }, [horizontalCollapsed])
 
   useEffect(() => {
     if (!celebration) return
@@ -186,6 +197,14 @@ function UserWorkspace({ status, user }) {
     setCollapsed(next)
     setEdgeOpen(false)
     try { localStorage.setItem(collapsedKey, String(next)) } catch { /* Use the current session state. */ }
+  }
+
+  function toggleHorizontalNavigation() {
+    const next = toggleHorizontalCollapse(horizontalCollapse, navPosition)
+    restoreHorizontalFocus.current = true
+    setHorizontalCollapse(next)
+    setEdgeOpen(false)
+    try { writeHorizontalCollapse(globalThis.localStorage, user?.id, next) } catch { /* Session remains usable. */ }
   }
 
   function setNavPosition(position) {
@@ -340,14 +359,28 @@ function UserWorkspace({ status, user }) {
         {signOutError && <p role="alert" className="mt-2 text-xs text-[var(--theme-danger)]">{uiT("Could not sign out. Try again.")}</p>}
       </aside>}
 
-      <div dir={direction} className={`user-workspace min-w-0 flex-1 ${bottom ? 'md:pb-[72px]' : ''}`}>
-        {horizontal && <header data-nav-dock={navPosition} className={`user-navigation-surface hidden h-[72px] shrink-0 items-center justify-between gap-2 border-soft px-4 md:flex lg:gap-4 lg:px-8 ${bottom ? 'fixed inset-x-0 bottom-0 z-40 border-t' : 'border-b'}`}>
+      <div dir={direction} data-navigation-dock={navPosition} data-horizontal-collapsed={horizontalCollapsed || undefined} className={`user-workspace min-w-0 flex-1 ${bottom && !horizontalCollapsed ? 'md:pb-[72px]' : ''}`}>
+        {horizontalCollapsed && <>
+          <div aria-hidden="true" className={`fixed inset-x-0 z-30 hidden h-2 md:block ${bottom ? 'bottom-0' : 'top-0'}`} onPointerEnter={event => { if (event.pointerType === 'mouse') setEdgeOpen(true) }} />
+          {!edgeOpen && <button type="button" ref={horizontalOpenButton} aria-label={uiT("Open navigation")} title={uiT("Open navigation")} aria-expanded={false} onClick={toggleHorizontalNavigation}
+            className={`horizontal-nav-reveal fixed left-1/2 z-40 hidden -translate-x-1/2 place-items-center border border-soft bg-[var(--theme-surface)] text-[var(--primary)] hover:bg-[var(--theme-tint)] md:grid ${bottom ? 'bottom-0 rounded-t-xl' : 'top-0 rounded-b-xl'}`}>
+            <Icon name={bottom ? 'chevron-up' : 'chevron-down'} size={18}/></button>}
+        </>}
+        {horizontal && (!horizontalCollapsed || edgeOpen) && <header data-nav-dock={navPosition} data-nav-overlay={horizontalCollapsed || undefined}
+          onPointerLeave={event => { if (horizontalCollapsed && event.pointerType === 'mouse' && !event.currentTarget.contains(document.activeElement) && !document.activeElement?.closest('[aria-label="Account menu"]')) setEdgeOpen(false) }}
+          onBlur={event => { if (horizontalCollapsed && !event.currentTarget.contains(event.relatedTarget) && !event.relatedTarget?.closest?.('[aria-label="Account menu"]') && !event.currentTarget.matches(':hover')) setEdgeOpen(false) }}
+          onKeyDown={event => { if (horizontalCollapsed && event.key === 'Escape') { setEdgeOpen(false); requestAnimationFrame(() => horizontalOpenButton.current?.focus()) } }}
+          className={`user-navigation-surface hidden h-[72px] shrink-0 items-center justify-between gap-2 border-soft px-4 md:flex lg:gap-4 lg:px-8 ${bottom ? 'fixed inset-x-0 bottom-0 z-40 border-t' : horizontalCollapsed ? 'fixed inset-x-0 top-0 z-40 border-b' : 'border-b'}`}>
           <SidebarDecorations decoration={activeDecoration} state={decorationState} motion={decorationMotion} horizontal/>
           <div className="flex shrink-0 items-center gap-1">
             <Wordmark premium={premium} />
             <NavigationGrip position={navPosition} onDock={setNavPosition} />
+            <button type="button" ref={horizontalCloseButton} aria-label={horizontalCollapsed ? uiT("Keep navigation open") : uiT("Close navigation")} title={horizontalCollapsed ? uiT("Keep navigation open") : uiT("Close navigation")}
+              aria-expanded={!horizontalCollapsed} onClick={toggleHorizontalNavigation} className="grid size-9 shrink-0 place-items-center rounded-lg border border-soft text-[var(--theme-text)] hover:bg-current/5">
+              <Icon name={horizontalCollapsed ? (bottom ? 'chevron-up' : 'chevron-down') : (bottom ? 'chevron-down' : 'chevron-up')} size={18}/>
+            </button>
           </div>
-          <UserNavigation horizontal />
+          <UserNavigation horizontal onNavigate={() => setEdgeOpen(false)} />
           <div className="flex shrink-0 items-center gap-2">
             <ActivityStreak activity={activity} compact pulseKey={streakPulseKey} />
             {languageIndicator}
@@ -389,7 +422,7 @@ function UserWorkspace({ status, user }) {
               collapsedSidebar: !horizontal && collapsed, habitCelebration: celebration?.kind === 'habit' ? celebration : null,
               goalCelebration: celebration?.kind === 'goal' ? celebration : null, celebrateHabit, celebrateGoal, celebrateDay, celebrateActivity, celebrateTask, streakPulseKey }} /></Suspense>
           </PersistentFocusSession>
-          {!pathname.startsWith('/focus-room') && <SiteFooter sidebarSide={!horizontal && !collapsed ? right ? 'right' : 'left' : null} bottomNav={bottom} />}
+          {!pathname.startsWith('/focus-room') && <SiteFooter sidebarSide={!horizontal && !collapsed ? right ? 'right' : 'left' : null} bottomNav={bottom && !horizontalCollapsed} />}
         </main>
       </div>
     </div></FocusDestinationContext.Provider>

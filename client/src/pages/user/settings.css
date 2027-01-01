@@ -197,7 +197,7 @@
 /* Stretch the rail to the content boundary, just like the day chunk rail.
    Sticky movement stops before the footer, without JavaScript scroll jumps. */
 .settings-nav-rail{grid-area:nav;min-width:0;align-self:stretch;--settings-dock-height:0px}
-.settings-layout[data-horizontal=true] .settings-nav-rail{--settings-dock-height:72px}
+.settings-layout[data-horizontal=true] .settings-nav-rail{--settings-dock-height:var(--workspace-dock-height,72px)}
 @media(min-width:851px){
  .settings-nav-rail>.settings-section-nav{position:sticky;top:1rem;max-height:calc(100dvh - 2rem - var(--settings-dock-height));overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:auto;scrollbar-width:thin;scrollbar-color:transparent transparent}
  .settings-nav-rail>.settings-section-nav:is(:hover,:focus-within){scrollbar-color:color-mix(in srgb,var(--primary) 32%,transparent) transparent}
