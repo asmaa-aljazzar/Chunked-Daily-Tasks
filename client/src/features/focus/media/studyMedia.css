@@ -697,3 +697,14 @@
 @media(min-width:901px) {
  .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__grid:has(>.study-tile:last-child:nth-child(-n+3)) .study-tile__picture {height:100%;min-height:0;aspect-ratio:auto}
 }
+
+/* The collapsed music toolbar should hug its controls, rather than painting
+   the full expanded track/volume width behind five icons. */
+.focus-room.focus-room--watch[data-watch-stage=true] .focus-watch-toolbar__music.focus-room__music-slot:has(.focus-media__music-bar[data-compact]) {
+  flex:0 1 auto; width:max-content; max-width:100%; min-width:0;
+}
+.focus-media__persistent-player[data-watch-toolbar]:has(.focus-media__music-bar[data-compact]),
+.focus-media__persistent-player[data-watch-toolbar] .focus-media__music-bar[data-compact] {
+  width:max-content; max-width:100%;
+}
+.focus-media__persistent-player .focus-media__music-bar[data-compact] { flex-wrap:wrap; justify-content:center; }
