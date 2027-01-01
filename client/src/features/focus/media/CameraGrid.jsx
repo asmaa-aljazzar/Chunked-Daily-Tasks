@@ -5,7 +5,9 @@ import SurfaceVisibilityContext from '../../../components/ui/SurfaceVisibilityCo
 import Icon from '../../../components/ui/Icon'
 import DropdownMenu from '../../../components/ui/DropdownMenu'
 import { participantPage } from './participantPage'
-import { DecorationCameraOrnaments, useDecoration } from '../../decorations/DecorationProvider'
+import { useDecoration } from '../../decorations/DecorationProvider'
+import { CameraProfileArt } from '../../decorations/ProfileDecorationArt'
+import { dayPalettes, specialAppearance, specialDecoration } from '../../theme/specialCollections'
 
 export function TrackPlayer({ track, audio = false, local = false }) {
   const {t:uiT} = useUiI18n()
@@ -27,7 +29,7 @@ export default function CameraGrid({ members, userId, media, onCameraSettings })
   const {t:uiT} = useUiI18n()
 
   const surfaceVisible = useContext(SurfaceVisibilityContext)
-  const { active: activeDecoration } = useDecoration()
+  const { active: activeDecoration, state: decorationState, motion: profileMotion } = useDecoration()
   const subscribeVisible = media.subscribeVisible
   const [page, setPage] = useState(0)
   const [hidden, setHidden] = useState(false)
@@ -52,12 +54,26 @@ export default function CameraGrid({ members, userId, media, onCameraSettings })
     </div>
     {hidden && <p className="text-sm text-muted">{uiT("Other cameras are hidden for you. Your camera and room audio keep their current settings.")}</p>}
     <div className="study-cameras__grid">{visible.map((member) => {
-      const decoration = member.id === userId ? activeDecoration : member.decoration
-      return <article key={member.id} className={`study-tile${decoration ? ' study-tile--decorated' : ''}${member.stream?.microphone && media.speaking.includes(member.media_identity) ? ' is-speaking' : ''}`} style={decoration ? { '--decor-primary': decoration.primary_color, '--decor-secondary': decoration.secondary_color } : undefined} data-decor-frame={decoration?.frame} aria-label={`${member.id === userId ? 'You' : member.name}, ${member.stream?.camera ? 'camera on' : 'camera off'}`}>
-      {member.stream?.video ? <TrackPlayer track={member.stream.video} local={member.id === userId} /> : <div className="study-tile__placeholder"><UserAvatar user={member}/><small>{member.stream?.camera ? uiT("Connecting video") : uiT("Camera off")}</small></div>}
-      <DecorationCameraOrnaments decoration={decoration} />
-      {member.id === userId && onCameraSettings && <div className="absolute right-2 top-2 z-10"><DropdownMenu portal label={uiT("My camera options")} triggerClassName="grid size-8 place-items-center rounded-full bg-black/55 text-white" trigger={<Icon name="more" size={17} />} items={[{ label: 'Camera and background', icon: 'camera', onSelect: onCameraSettings }]} /></div>}
-      <footer><span title={member.name}>{member.id === userId ? uiT("You") : member.name}</span><span aria-label={member.stream?.microphone ? uiT("Microphone on") : uiT("Microphone muted")}>{member.stream?.microphone ? uiT("Mic on") : uiT("Muted")}</span></footer>
+      const self = member.id === userId
+      const remoteSpecial = member.profile_special
+      const remoteDecoration = remoteSpecial ? specialDecoration(specialAppearance(remoteSpecial.theme, remoteSpecial.mode, dayPalettes.find(p => p.key === remoteSpecial.phase), remoteSpecial.daytime_mode)) : member.decoration
+      const decoration = self ? (decorationState?.profile_enabled === false ? null : activeDecoration) : remoteDecoration
+      const motion = self ? (decorationState?.frame_animated ? (profileMotion === 'off' ? 'subtle' : profileMotion) : 'off') : (member.profile_frame_motion || 'off')
+      const microphoneOn = self ? Boolean(media.voiceJoined && !media.muted) : Boolean(member.stream?.microphone ?? member.microphone_published)
+      const speaking = microphoneOn && media.speaking.includes(member.media_identity)
+      const name = self ? uiT("You") : member.name
+      return <article key={member.id} className={`study-tile${decoration ? ' study-tile--decorated' : ''}${speaking ? ' is-speaking' : ''}`} aria-label={`${name}, ${member.stream?.camera ? uiT("Camera on") : uiT("Camera off")}`}>
+      <div className="study-tile__top">
+        <span className="study-tile__tag" style={decoration ? {'--decor-primary':decoration.primary_color,'--decor-secondary':decoration.secondary_color} : undefined}>
+          <span className="study-tile__name" title={member.name}>{name}</span>
+          <span className={`study-tile__mic${microphoneOn?' is-on':' is-muted'}${speaking?' is-speaking':''}`} role="img" aria-label={speaking?uiT("Speaking"):microphoneOn?uiT("Microphone on"):uiT("Microphone muted")}><Icon name={microphoneOn?'microphone':'microphone-off'} size={15}/></span>
+        </span>
+        {self && onCameraSettings && <DropdownMenu portal label={uiT("My camera options")} triggerClassName="study-tile__options" trigger={<Icon name="more" size={17} />} items={[{ label: 'Camera and background', icon: 'camera', onSelect: onCameraSettings }]} />}
+      </div>
+      <div className="study-tile__picture">
+        {member.stream?.video ? <TrackPlayer track={member.stream.video} local={self} /> : <div className="study-tile__placeholder"><UserAvatar user={member}/><small>{member.stream?.camera ? uiT("Connecting video") : uiT("Camera off")}</small></div>}
+        <CameraProfileArt decoration={decoration} motion={motion}/>
+      </div>
     </article>})}</div>
     {!hidden && pages > 1 && <nav className="study-cameras__pages" aria-label={uiT("Participant pages")}><button type="button" className="focus-room__secondary" aria-label={uiT("Previous participants")} disabled={current === 0} onClick={() => setPage(current - 1)}><Icon name="left" /></button><span aria-live="polite">{current + 1} / {pages}</span><button type="button" className="focus-room__secondary" aria-label={uiT("Next participants")} disabled={current >= pages - 1} onClick={() => setPage(current + 1)}><Icon name="right" /></button></nav>}
   </section>

@@ -49,6 +49,42 @@ class StudyRoomInviteTest extends TestCase
             ->assertOk()->assertJsonPath('share_origin', 'https://chunked.example');
     }
 
+    public function test_room_camera_frame_obeys_the_members_profile_decoration_and_hide_preference(): void
+    {
+        [$host, $room] = $this->room();
+        $decoration = \App\Models\Decoration::create([
+            'name'=>'Camera summer', 'motif'=>'summer','frame'=>'orbit',
+            'primary_color'=>'#866431','secondary_color'=>'#74BFD0','is_active'=>true,'access_tier'=>'free',
+        ]);
+        $settings = $host->settings()->firstOrCreate([]);
+        $settings->forceFill(['decoration_id'=>$decoration->id,'decoration_mode'=>'manual',
+            'decoration_profile_enabled'=>true,'special_decoration_enabled'=>false])->save();
+        $path = '/api/focus-rooms/'.$room['invite'];
+        $this->actingAs($host)->getJson($path)->assertOk()
+            ->assertJsonPath('members.0.decoration.motif','summer')
+            ->assertJsonPath('members.0.decoration.frame','orbit')
+            ->assertJsonPath('members.0.profile_special',null)
+            ->assertJsonPath('members.0.profile_frame_motion','off');
+        $settings->forceFill(['decoration_profile_enabled'=>false])->save();
+        $this->getJson($path)->assertOk()->assertJsonPath('members.0.decoration',null)
+            ->assertJsonPath('members.0.profile_special',null);
+    }
+
+    public function test_room_camera_special_profile_requires_ownership_and_respects_profile_visibility(): void
+    {
+        [$host, $room] = $this->room();
+        $theme = \App\Models\Theme::where('special_key','daytime')->firstOrFail();
+        $settings = $host->settings()->firstOrCreate([]);
+        $settings->forceFill(['special_decoration_theme_id'=>$theme->id,'special_decoration_enabled'=>true,
+            'decoration_profile_enabled'=>true])->save();
+        $path = '/api/focus-rooms/'.$room['invite'];
+        $this->actingAs($host)->getJson($path)->assertOk()->assertJsonPath('members.0.profile_special',null);
+        \Illuminate\Support\Facades\DB::table('cosmetic_owned_items')->insert(['user_id'=>$host->id,'item_key'=>'theme:'.$theme->id,'created_at'=>now(),'updated_at'=>now()]);
+        $this->getJson($path)->assertOk()->assertJsonPath('members.0.profile_special.theme.special_key','daytime');
+        $settings->forceFill(['decoration_profile_enabled'=>false])->save();
+        $this->getJson($path)->assertOk()->assertJsonPath('members.0.profile_special',null);
+    }
+
     public function test_registration_verification_continues_into_room_without_code(): void
     {
         Notification::fake();

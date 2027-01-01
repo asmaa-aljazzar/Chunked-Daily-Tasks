@@ -360,7 +360,8 @@ class StudyRoomController extends FocusRoomController
         $decorations = \App\Models\Decoration::whereIn('id', $memberSettings->pluck('decoration_id')->filter())
             ->orWhere(fn ($query) => $query->whereNull('user_id')->where('is_active', true)->where(fn ($season) => $season->whereNotNull('season')))
             ->get()->keyBy('id');
-        $result['members'] = $result['members']->map(function ($user) use ($memberships, $memberSettings, $decorations) {
+        $specialThemeIds = \App\Models\Theme::whereNotNull('special_key')->pluck('id')->all();
+        $result['members'] = $result['members']->map(function ($user) use ($memberships, $memberSettings, $decorations, $specialThemeIds) {
             $member = $memberships[$user->id];
             $settings = $memberSettings[$user->id] ?? null;
             $dayUser = clone $user;
@@ -370,17 +371,40 @@ class StudyRoomController extends FocusRoomController
             $owned=\App\Models\Decoration::ownedKeys($user);
             $premium=$user->role==='admin'||$user->hasPremiumFeatureAccess();
             $allowed=$decorations->filter(fn($item)=>$item->cosmeticAccess($user,$owned,$premium)['unlocked']);
-            $automatic = \App\Models\Decoration::automaticFor($allowed, $today, $birthdayMode);
+            // Match profile consent and selection rules, not the viewer's theme.
             $selected = $settings?->decoration_id ? $allowed->get($settings->decoration_id) : null;
-            $chosen = \App\Models\Decoration::birthdayCollection($allowed,$birthdayMode) ?? (($settings?->decoration_mode ?? 'auto') === 'off' ? null
-                : (($settings?->decoration_mode ?? 'auto') === 'manual' ? $selected
-                    : $automatic));
-            if ($chosen && (($chosen->user_id !== null && ($chosen->user_id !== $user->id || !\App\Models\Decoration::canCustomize($user)))
-                || ($chosen->user_id === null && !$chosen->visibleFor($user,$today,$birthdayMode,$owned)))) $chosen = null;
+            if ($selected && !$selected->visibleFor($dayUser,$today,$birthdayMode,$owned)) $selected = null;
+            $birthday = \App\Models\Decoration::birthdayCollection($allowed,$birthdayMode);
+            $birthdayKey = $birthday?->eventKey($today);
+            $legacyBirthday = $birthdayKey && array_key_exists($birthdayKey,$settings?->event_appearance_choices??[]) ? null : $birthday;
+            $eventDecoration = \App\Support\EventAppearance::selected($dayUser,$settings,'decoration',$today);
+            $profileEnabled = $eventDecoration
+                ? (bool)($settings?->event_appearance_choices[$eventDecoration->eventKey($today)]['profile_enabled'] ?? true)
+                : ($settings?->decoration_profile_enabled ?? true);
+            $chosen = $profileEnabled ? ($eventDecoration ?? $legacyBirthday ?? (($settings?->decoration_mode ?? 'auto') === 'off' ? null : $selected)) : null;
+            $frameMotion = $profileEnabled && $settings?->decoration_frame_animated && \App\Models\Decoration::canAnimateFrame($dayUser)
+                ? (in_array($settings->decoration_motion,['subtle','full'],true) ? $settings->decoration_motion : 'subtle') : 'off';
+            $specialProfile = null;
+            if ($profileEnabled && !$eventDecoration && ($settings?->special_decoration_enabled ?? true) && $settings
+                && array_intersect([$settings->special_decoration_theme_id,$settings->theme_id,$settings->theme_fallback_id],$specialThemeIds)) {
+                $activeTheme = \App\Models\Theme::effectiveFor($dayUser,$settings);
+                $special = $settings->special_decoration_theme_id
+                    ? \App\Models\Theme::query()->selectable($dayUser)->find($settings->special_decoration_theme_id,\App\Models\Theme::PUBLIC_FIELDS)
+                    : $activeTheme;
+                if ($special && $special->special_key) {
+                    $hour = now($today->timezone)->hour;
+                    $phase = match (true) { $hour>=21 || $hour<5 => 'night', $hour>=19 => 'twilight', $hour>=16 => 'sunset', $hour>=11 => 'afternoon', $hour>=7 => 'morning', default => 'dawn' };
+                    $daytimeMode = $activeTheme?->special_key==='daytime' ? ($settings->daytime_mode ?? 'auto') : 'auto';
+                    $mode = $activeTheme?->special_key==='daytime'
+                        ? (in_array($daytimeMode,['light','dark'],true) ? $daytimeMode : (in_array($phase,['twilight','night'],true)?'dark':'light'))
+                        : ($settings->theme_mode ?? 'light');
+                    $specialProfile = ['theme'=>$special->only(['id','name','special_key','light_colors','dark_colors']),'phase'=>$phase,'mode'=>$mode,'daytime_mode'=>$daytimeMode];
+                }
+            }
             return [...$user->toArray(), 'media_identity' => $member->media_identity, 'media_connected' => $member->media_connected,
                 'camera_published' => $member->camera_published, 'microphone_published' => $member->microphone_published,
                 'camera_deadline' => $member->camera_deadline?->toIso8601String(), 'joined_at' => $member->joined_at->toIso8601String(),
-                'decoration' => $chosen?->only(['frame', 'motif', 'primary_color', 'secondary_color'])];
+                'decoration' => $chosen?->only(['frame', 'motif', 'primary_color', 'secondary_color','season']), 'profile_special'=>$specialProfile, 'profile_frame_motion'=>$frameMotion];
         });
         $result['messages'] = $room->chatMessages()->latest('created_at')->latest('id')->limit(80)->get(['id', 'name', 'text', 'created_at'])->reverse()->values();
         $background = $room->background;

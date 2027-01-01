@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import MotionScene from './MotionScene'
-import { DARK_COLLECTION_MOTIFS, DarkCollectionCover, DarkAvatarFrame } from './DarkCollectionArt'
+import { DARK_COLLECTION_MOTIFS, DarkCollectionCover, DarkAvatarFrame, DarkCharm } from './DarkCollectionArt'
 
 const points = [[48,38],[106,72],[156,29],[224,57],[283,19],[355,66],[422,33],[480,85],[530,28]]
 const star = 'M0 -10 Q2 -2 10 0 Q2 2 0 10 Q-2 2 -10 0 Q-2 -2 0 -10Z'
@@ -89,4 +89,31 @@ export function AvatarArt({ decoration, motion = 'subtle' }) {
     motif==='balloons'?<>{[[16,41],[102,34],[94,89]].map(([x,y],i)=><g key={i} transform={`translate(${x} ${y})`}><g className="profile-art__balloon"><ellipse rx="9" ry="12" fill={i%2?p:s}/><ellipse cx="-2.5" cy="-4" rx="2" ry="5" fill="#fff" opacity=".4"/><path d="M0 12q-5 7 0 15" stroke={p} fill="none"/></g></g>)}</> :
     <>{[[24,24],[96,22],[98,91],[21,94]].map(([x,y],i)=><g key={i} transform={`translate(${x} ${y}) scale(${i%2?.65:1})`}><path d={motif==='snow'?'M0 -11V11M-10 -6 10 6M-10 6 10 -6M0 -5 -4 -8M0 -5 4 -8M0 5 -4 8M0 5 4 8':star} fill={motif==='snow'?'none':s} stroke={motif==='snow'?s:p} strokeWidth="1.7" strokeLinecap="round" className="profile-art__twinkle" style={{animationDelay:`${i*-.6}s`}}/></g>)}</>}
   </svg>
+}
+
+
+// Use the same illustrated motifs and palette as AvatarArt, reflowed into
+// small corner charms instead of stretching the circular avatar ring.
+export function CameraProfileArt({ decoration, motion = 'off' }) {
+  if (!decoration) return null
+  const motif=decoration.motif
+  const p=decoration.season==='birthday'?'#f26d8c':decoration.primary_color
+  const s=decoration.season==='birthday'?'#ffcf69':decoration.secondary_color
+  function corner(variant) {
+    const color=variant?p:s
+    if(DARK_COLLECTION_MOTIFS.includes(motif)) return <DarkCharm motif={motif} variant={variant} x={20} y={20} size={.82} primary={p} secondary={s}/>
+    if(motif==='petals'||motif==='leaves') return <><Flower x={15} y={13} scale={.8} color={color}/><Flower x={28} y={24} scale={.48} color={variant?s:p}/></>
+    if(motif==='summer') return variant?<g fill="none" stroke="#6ccadd" strokeWidth="3" strokeLinecap="round" className="profile-art__balloon"><path d="M4 14q9-11 16 0t16 0M7 26q9-11 16 0t13 0"/></g>:<g transform="translate(20 20)"><circle r="9" fill="#ffce58"/><g stroke="#ffde83" strokeWidth="2" strokeLinecap="round">{Array.from({length:8},(_,i)=><path key={i} d="M0 -13V-18" transform={'rotate('+i*45+')'}/>)}</g></g>
+    if(motif==='lanterns'||motif==='eid')return <Lantern x={20} y={19} scale={.62}/>
+    if(motif==='fireworks')return <Firework x={20} y={20} scale={.42} color={color}/>
+    if(motif==='fire')return <g fill="none" strokeWidth="3.5" strokeLinecap="round" className="profile-art__glow"><path d="M7 34Q0 18 11 7Q7 22 18 25Q13 14 24 4Q18 20 29 27Q35 24 35 16Q40 29 30 36" stroke={color}/></g>
+    if(motif==='water')return <g fill="none" strokeLinecap="round" strokeWidth="3" className="profile-art__balloon"><path d="M3 14Q11 5 20 14T37 14" stroke={p}/><path d="M3 25Q11 16 20 25T37 25" stroke={s}/></g>
+    if(motif==='balloons')return <g className="profile-art__balloon"><ellipse cx="13" cy="15" rx="8" ry="10" fill={p}/><ellipse cx="27" cy="12" rx="8" ry="10" fill={s}/><path d="M13 25q-4 5 0 11M27 22q5 5 0 13" fill="none" stroke={color}/><path d="M10 10v4M24 7v4" stroke="#fff" opacity=".65" strokeLinecap="round"/></g>
+    if(motif==='bats')return <path d="M20 17Q12 4 2 10Q8 13 5 23Q13 18 20 23Q27 18 35 23Q32 13 38 10Q28 4 20 17Z" fill={p} stroke={s} strokeWidth="1.3" className="profile-art__balloon"/>
+    return <g fill={motif==='snow'?'none':s} stroke={motif==='snow'?color:p} strokeWidth="1.6" strokeLinecap="round"><g transform="translate(16 16)"><path className="profile-art__twinkle" d={motif==='snow'?'M0 -11V11M-10 -6 10 6M-10 6 10 -6M0 -5 -4 -8M0 -5 4 -8M0 5 -4 8M0 5 4 8':star}/></g><g transform="translate(30 29) scale(.6)"><path className="profile-art__twinkle" d={star}/></g></g>
+  }
+  return <span aria-hidden="true" className="study-tile__profile-art" data-motion={motion} data-frame={decoration.frame} style={{'--decor-primary':p,'--decor-secondary':s}}>
+    <span className="study-tile__profile-rim"/>
+    {[0,1].map(variant=><svg key={variant} className={`study-tile__profile-charm study-tile__profile-charm--${variant}`} viewBox="0 0 40 40" aria-hidden="true">{corner(variant)}</svg>)}
+  </span>
 }

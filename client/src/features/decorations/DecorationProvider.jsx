@@ -5,7 +5,6 @@ import { SproutStyleContext } from './sproutStyle'
 import { updateSavedAppearance, updateSavedSproutStyle } from '../../store/slices/authSlice.js'
 import { useStore } from 'react-redux'
 import { useBirthday } from '../birthday/BirthdayProvider'
-import { Balloon, Flower2, Ghost, Lamp, Leaf, Snowflake, Sparkles, Star, PartyPopper } from 'lucide-react'
 import { AvatarArt, ProfileCover } from './ProfileDecorationArt'
 import './decorations.css'
 
@@ -102,14 +101,6 @@ export function DecorationProvider({ user, children }) {
 }
 
 
-const icons = { stars: Star, balloons: Balloon, petals: Flower2, snow: Snowflake, lanterns: Lamp, sparkles: Sparkles, leaves: Leaf, bats: Ghost, fireworks: PartyPopper, summer: Sparkles, eid: Lamp, gothic: Lamp, vampire: Ghost }
-
-
-function MotifIcon({ motif, size = 20 }) {
-  const Component = icons[motif] || Sparkles
-  return <Component size={size} strokeWidth={1.5} />
-}
-
 export function DecorationAmbient({ decoration, motion = 'subtle', preview = false }) {
   if (!decoration || !preview) return null
   return <ProfileCover decoration={decoration} motion={['fire','water'].includes(decoration.motif) && motion === 'subtle' ? 'off' : motion} className="decoration-cover-preview" />
@@ -141,9 +132,4 @@ export function ProfileCard({ user, decoration, motion = 'subtle', compact = fal
       </div>
     </div>
   </div>
-}
-
-export function DecorationCameraOrnaments({ decoration }) {
-  if (!decoration) return null
-  return <span className="study-tile__decor" aria-hidden="true"><span><MotifIcon motif={decoration.motif} size={18} /></span><span><MotifIcon motif={decoration.motif} size={18} /></span></span>
 }
