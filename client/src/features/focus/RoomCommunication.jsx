@@ -6,6 +6,7 @@ import SidePanel from '../../components/ui/SidePanel'
 import Modal from '../../components/ui/Modal'
 import Icon from '../../components/ui/Icon'
 import useRoomVoice from './useRoomVoice'
+import RoomMediaNotice from './RoomMediaNotice'
 import { createVoiceActivity } from './voiceActivity'
 
 function AudioOutput({ stream, track, register, onBlocked }) {
@@ -127,11 +128,7 @@ export default function RoomCommunication({ room, busy, url, action, media, user
       <Tool label={lastMessage && lastMessage !== lastRead && panel !== 'chat' ? uiT("Open chat, new messages") : uiT("Open chat")} icon="chat" badge={lastMessage && lastMessage !== lastRead && panel !== 'chat' ? '•' : undefined} active={panel === 'chat'} aria-expanded={panel === 'chat'} onClick={() => togglePanel('chat')} />
       <Tool label={blocked ? uiT("{value1}; enable room audio", {value1: micLabel}) : micLabel} icon={joined && !muted ? 'microphone' : 'microphone-off'} active={joined && !muted} speaking={speakingIds.has(userId)} aria-pressed={joined && !muted} disabled={!room.voice_open || voice.connecting || (sfu && (media.working || ['connecting', 'reconnecting'].includes(media.connection)))} onClick={microphone} />
       {sfu && room.camera_policy !== 'disabled' && <Tool label={media.localVideo ? uiT("Turn camera off") : uiT("Turn camera on")} icon={media.localVideo ? 'camera' : 'camera-off'} active={Boolean(media.localVideo)} aria-pressed={Boolean(media.localVideo)} disabled={cameraBusy || media.connection !== 'connected'} onClick={onCameraToggle} />}
-    {feedback && <details className="room-tools__notice">
-      <summary className="room-tools__button room-tools__notice-trigger" title={feedback} aria-label={uiT("Media connection status")}><Icon name={connecting ? "repeat" : "info"} size={19}/></summary>
-      <span className="sr-only" role={failure ? "alert" : "status"}>{feedback}</span>
-      <div className="room-tools__feedback"><p>{feedback}</p>{failure && sfu && room.media?.enabled && media.connection === 'disconnected' && <button type="button" className="room-tools__retry" onClick={() => media.reconnect(reservationConflict)}><Icon name="repeat" size={15} />{" " + uiT(reservationConflict ? "Reconnect here" : "Retry connection")}</button>}</div>
-    </details>}
+      {feedback && <RoomMediaNotice feedback={feedback} failure={Boolean(failure)} connecting={connecting} retryLabel={uiT(reservationConflict ? "Reconnect here" : "Retry connection")} onRetry={failure && sfu && room.media?.enabled && media.connection === 'disconnected' ? () => media.reconnect(reservationConflict) : undefined} />}
     </div>
     {joined && <span className="sr-only" role="status">{status}{uiT(". Microphone") + " "}{muted ? uiT("muted") : uiT("on")}.</span>}
     {panel === 'people' && <SidePanel title={uiT("People ({value1}/{value2})", {value1: room.members.length, value2: room.member_limit})} onClose={closePanel}>
