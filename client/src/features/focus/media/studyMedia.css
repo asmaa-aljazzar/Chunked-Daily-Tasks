@@ -464,6 +464,7 @@
 .focus-room.focus-room--camera:not(.focus-room--watch) .study-cameras__grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));max-width:60rem}
 .focus-room.focus-room--camera:not(.focus-room--watch) .study-cameras__grid:has(> .study-tile:only-child){grid-template-columns:minmax(0,1fr);max-width:25rem}
 .focus-room.focus-room--camera:not(.focus-room--watch) .study-cameras__grid:has(> .study-tile:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr));max-width:48rem}
+.focus-room.focus-room--camera:not(.focus-room--watch) .study-cameras__grid:has(> .study-tile:nth-child(3):last-child){grid-template-columns:repeat(2,minmax(0,1fr));max-width:48rem}
 @media(max-width:480px){.focus-room.focus-room--camera:not(.focus-room--watch) .study-cameras__grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(pointer:coarse){.study-cameras__visibility-button{min-height:44px}}
 
@@ -683,19 +684,19 @@
  .focus-watch-toolbar__communication .focus-watch-toolbar__camera-toggle {width:44px;height:44px;min-width:44px;border:0;border-radius:50%;background:var(--theme-tint);margin:0}
  .focus-watch-toolbar__communication .focus-watch-toolbar__camera-toggle[aria-expanded=true] {background:var(--theme-tint-strong)}
 }
-/* Participant-count layouts: three or fewer fill individual rows, four to
-   six use two columns. An odd final card uses the full remaining row. */
-.focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__grid:has(>.study-tile:last-child:nth-child(-n+3)) {grid-template-columns:minmax(0,1fr)}
+/* Participant-count layouts: two or fewer fill individual rows, three to
+   six use two columns. At five, the last card fills the remaining row. */
+.focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__grid:has(>.study-tile:last-child:nth-child(-n+2)) {grid-template-columns:minmax(0,1fr)}
 .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__grid:has(>.study-tile:nth-child(5):last-child)>.study-tile:last-child {grid-column:1/-1}
 @media(max-width:900px) {
- .focus-room.focus-room--camera:not(.focus-room--watch) .study-cameras__grid:has(>.study-tile:last-child:nth-child(-n+3)) {grid-template-columns:minmax(0,1fr);max-width:none}
- .focus-room.focus-room--camera:not(.focus-room--watch) .study-cameras__grid:has(>.study-tile:last-child:nth-child(n+4):nth-child(-n+6)) {grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
+ .focus-room.focus-room--camera:not(.focus-room--watch) .study-cameras__grid:has(>.study-tile:last-child:nth-child(-n+2)) {grid-template-columns:minmax(0,1fr);max-width:none}
+ .focus-room.focus-room--camera:not(.focus-room--watch) .study-cameras__grid:has(>.study-tile:last-child:nth-child(n+3):nth-child(-n+6)) {grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
  .focus-room.focus-room--camera:not(.focus-room--watch) .study-cameras__grid:has(>.study-tile:nth-child(5):last-child)>.study-tile:last-child {grid-column:1/-1}
- .focus-room.focus-room--camera .study-cameras__grid:has(>.study-tile:last-child:nth-child(-n+3)) .study-tile__picture {aspect-ratio:auto;height:clamp(5.4rem,24vw,9rem)}
+ .focus-room.focus-room--camera .study-cameras__grid:has(>.study-tile:last-child:nth-child(-n+2)) .study-tile__picture {aspect-ratio:auto;height:clamp(5.4rem,24vw,9rem)}
  .focus-room.focus-room--camera .study-cameras__grid:has(>.study-tile:nth-child(5):last-child)>.study-tile:last-child .study-tile__picture {aspect-ratio:auto;height:clamp(5rem,24vw,9rem)}
 }
 @media(min-width:901px) {
- .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__grid:has(>.study-tile:last-child:nth-child(-n+3)) .study-tile__picture {height:100%;min-height:0;aspect-ratio:auto}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__grid:has(>.study-tile:last-child:nth-child(-n+2)) .study-tile__picture {height:100%;min-height:0;aspect-ratio:auto}
 }
 
 /* The collapsed music toolbar should hug its controls, rather than painting
