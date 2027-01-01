@@ -106,6 +106,7 @@ export default function useStudyMedia(url, epoch, enabled) {
     if (!room || room.state !== 'connected') { track.stop(); setError('Connect media before enabling your camera.'); return }
     try {
       const existing = [...room.localParticipant.videoTrackPublications.values()]
+      if (existing.some((publication) => publication.track === track)) return
       for (const publication of existing) if (publication.track) await room.localParticipant.unpublishTrack(publication.track, true)
       await room.localParticipant.publishTrack(track, { source: 'camera', simulcast: true, videoEncoding: { maxBitrate: 600000, maxFramerate: 20 } })
       if (engine.current !== room) { track.stop(); return }

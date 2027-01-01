@@ -366,6 +366,8 @@ export const workspaceArabicMessages = {
   "Media connection status": "حالة اتصال الوسائط",
   "Reconnect here": "إعادة الاتصال هنا",
   "An existing or interrupted media connection is reserved. Reconnect here to replace it.": "يوجد اتصال وسائط قائم أو منقطع. أعِد الاتصال هنا لاستبداله.",
+  "Camera is live in the room": "الكاميرا تعمل في الغرفة",
+  "Changing the camera or background pauses your broadcast until you confirm the new preview.": "يؤدي تغيير الكاميرا أو الخلفية إلى إيقاف البث مؤقتًا حتى تؤكد المعاينة الجديدة.",
   "Room tasks": "مهام الغرفة",
   "Create tasks for everyone in this room. Changes are shared immediately.": "أنشئ مهامًا لجميع أعضاء الغرفة. تتم مشاركة التغييرات فورًا.",
   "The room owner creates and updates the shared tasks.": "ينشئ مالك الغرفة المهام المشتركة ويحدّثها.",

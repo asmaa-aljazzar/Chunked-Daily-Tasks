@@ -25,7 +25,7 @@ export function TrackPlayer({ track, audio = false, local = false }) {
     {blocked && <button type="button" className="study-tile__play" onClick={() => element?.play().then(() => setBlocked(false)).catch(() => {})}>{audio ? uiT("Enable room audio") : uiT("Play video")}</button>}</>
 }
 
-export default function CameraGrid({ members, userId, media, onCameraSettings, watchMode = false }) {
+export default function CameraGrid({ members, userId, media, onCameraSettings, watchMode = false, onToggleMicrophone, microphoneDisabled = false }) {
   const {t:uiT} = useUiI18n()
 
   const surfaceVisible = useContext(SurfaceVisibilityContext)
@@ -74,6 +74,7 @@ export default function CameraGrid({ members, userId, media, onCameraSettings, w
       <div className="study-tile__picture">
         {member.stream?.video ? <TrackPlayer track={member.stream.video} local={self} /> : <div className="study-tile__placeholder"><UserAvatar user={member}/><small>{member.stream?.camera ? uiT("Connecting video") : uiT("Camera off")}</small></div>}
         <CameraProfileArt decoration={decoration} motion={motion}/>
+        {self && onToggleMicrophone && !microphoneDisabled && <button type="button" className="study-tile__self-mic" aria-pressed={microphoneOn} aria-label={uiT(microphoneOn ? "Mute microphone" : "Unmute microphone")} title={uiT(microphoneOn ? "Mute microphone" : "Unmute microphone")} onClick={onToggleMicrophone}><Icon name={microphoneOn ? "microphone" : "microphone-off"} size={22}/></button>}
       </div>
     </article>})}</div>
     {!camerasHidden && pages > 1 && <nav className="study-cameras__pages" aria-label={uiT("Participant pages")}><button type="button" className="focus-room__secondary" aria-label={uiT("Previous participants")} disabled={current === 0} onClick={() => setPage(current - 1)}><Icon name="left" /></button><span aria-live="polite">{current + 1} / {pages}</span><button type="button" className="focus-room__secondary" aria-label={uiT("Next participants")} disabled={current >= pages - 1} onClick={() => setPage(current + 1)}><Icon name="right" /></button></nav>}
