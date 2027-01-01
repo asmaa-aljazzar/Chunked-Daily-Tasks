@@ -3,12 +3,18 @@ import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 
 import { FocusSessionContext, useFocusWorkspace } from './FocusSessionContext'
 import { toast } from 'sonner'
 import DropdownMenu from '../../components/ui/DropdownMenu'
+import SidePanel from '../../components/ui/SidePanel'
 import Icon from '../../components/ui/Icon'
 import UserNavigation from '../../components/user/UserNavigation'
 import SurfaceVisibilityContext from '../../components/ui/SurfaceVisibilityContext'
 import useTimerSounds from './useTimerSounds'
 import RoomDecorations from '../decorations/RoomDecorations'
 import { useDecoration } from '../decorations/DecorationProvider'
+
+function MobileRoomSettings({ items, close }) {
+  const { t } = useI18n()
+  return <div className="focus-mobile-options-list">{items.map(item => item.items ? <details key={item.label} className="focus-mobile-options-group"><summary>{item.icon && <Icon name={item.icon} size={17}/>}<span>{item.translate === false ? item.label : t(item.label)}</span><Icon name="chevron-down" size={14}/></summary><MobileRoomSettings items={item.items} close={close}/></details> : <button key={item.label} type="button" disabled={item.disabled} aria-pressed={item.checked} className={item.danger ? 'focus-mobile-option-danger' : ''} onClick={() => { close(); item.onSelect?.() }}>{item.icon && <Icon name={item.icon} size={17}/>}<span>{item.translate === false ? item.label : t(item.label)}</span>{item.checked && <Icon name="check" size={16}/>}</button>)}</div>
+}
 
 const views = { full: 'Full view', scene: 'Scene only', timer: 'Timer only', sceneTimer: 'Scene + timer' }
 
@@ -31,6 +37,9 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
   const [edgeOpen, setEdgeOpen] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
   const [cameraControlsOpen, setCameraControlsOpen] = useState(false)
+  const [mobileHeader, setMobileHeader] = useState(() => window.matchMedia('(max-width: 43rem), (max-height: 480px) and (pointer: coarse)').matches)
+  const [mobileOptionsOpen, setMobileOptionsOpen] = useState(false)
+  useEffect(() => { const query = window.matchMedia('(max-width: 43rem), (max-height: 480px) and (pointer: coarse)'); const change = () => { setMobileHeader(query.matches); if (!query.matches) setMobileOptionsOpen(false) }; query.addEventListener('change', change); return () => query.removeEventListener('change', change) }, [])
   const { navPosition, collapsedSidebar, celebrateGoal, muted, soundVolume } = useFocusWorkspace()
   const previousCompleted = useRef(null)
   useTimerSounds({ joinCue, running, phase: timerPhase, cues: soundPreferences.cues !== false, clockTick: soundPreferences.clockTick, muted, volume: (soundVolume ?? 40) / 100 })
@@ -48,6 +57,7 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
   const session = useContext(FocusSessionContext)
   const report = session?.report
   const visible = session?.visible !== false
+  useEffect(() => { if (!visible) setMobileOptionsOpen(false) }, [visible])
   const registerTimerControls = session?.registerTimerControls
   const canPause = Boolean(onPauseTimer)
   const canResume = Boolean(onResumeTimer)
@@ -61,6 +71,7 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
   const viewMenu = useRef(null)
   const panelAnchor = useRef(null)
   const stage = useRef(null)
+  const mobileScrollThumb = useRef(null)
   const cameraPopover = useRef(null)
   useEffect(() => {
     const changed = () => setFullscreen(Boolean(document.fullscreenElement?.contains(stage.current)))
@@ -74,6 +85,30 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
   const timerOnly = view === 'timer'
   const sceneView = sceneOnly || view === 'sceneTimer'
   const compact = view !== 'full'
+  useLayoutEffect(() => {
+    if (!mobileHeader || !visible || compact) return
+    const thumb = mobileScrollThumb.current
+    const canvas = stage.current?.closest('.main-canvas')
+    if (!canvas || !thumb) return
+    let frame = 0
+    const measure = () => {
+      frame = 0
+      const rect = canvas.getBoundingClientRect()
+      const max = canvas.scrollHeight - canvas.clientHeight
+      if (max <= 0) { thumb.hidden = true; return }
+      const height = Math.max(22, rect.height * canvas.clientHeight / canvas.scrollHeight)
+      thumb.hidden = false
+      thumb.style.height = `${height}px`
+      thumb.style.top = `${rect.top + (rect.height - height) * canvas.scrollTop / max}px`
+      thumb.style.left = `${canvas.dataset.scrollEdge === 'left' ? rect.left + 1 : rect.right - 4}px`
+    }
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(measure) }
+    const observer = new ResizeObserver(schedule)
+    observer.observe(canvas); observer.observe(stage.current)
+    canvas.addEventListener('scroll', schedule, { passive:true }); window.addEventListener('resize', schedule)
+    measure()
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); canvas.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule) }
+  }, [mobileHeader, visible, compact])
   const hasCameras = Boolean(cameraGrid || watch)
   useEffect(() => {
     if (!hasCameras || !sceneOnly || !cameraControlsOpen || !visible) return
@@ -133,10 +168,18 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
     } catch { toast.error('Could not enter fullscreen. Try your browser fullscreen shortcut.') }
   }
 
-  if (cameraGrid || watch) return <section ref={stage} className={`focus-room focus-room--camera${watch ? ' focus-room--watch' : ''}${hidePet ? ' focus-room--hide-pet' : ''}`} data-camera-view={view} data-nav-dock={navPosition} data-goal-exceeded={goalExceeded || undefined} style={backdropColor ? { backgroundColor: backdropColor, color: canvasTextColor(backdropColor) } : undefined} aria-labelledby={titleId}>
+  const closeMobileOptions = () => setMobileOptionsOpen(false)
+  const mobileOptionsButton = <button type="button" className="focus-room__secondary focus-mobile-options-trigger" aria-label={uiT('Focus Room settings')} aria-haspopup="dialog" aria-expanded={mobileOptionsOpen} onClick={() => setMobileOptionsOpen(true)}><Icon name="settings" size={18}/></button>
+  const mobileOptionsDrawer = mobileHeader && mobileOptionsOpen && <SidePanel title={t('Focus Room settings')} onClose={closeMobileOptions} className="focus-mobile-options-drawer">
+    {actions && <div className="focus-mobile-options-actions" onClick={event => { if (event.target.closest('button:not(:disabled),a[href]')) closeMobileOptions() }}>{actions}</div>}
+    {settings?.length > 0 && <MobileRoomSettings items={settings} close={closeMobileOptions}/>}
+    {panel && <details className="focus-mobile-options-group"><summary><Icon name="check" size={17}/><span>{t(panelLabel || 'Tasks')}</span><Icon name="chevron-down" size={14}/></summary><div className="focus-mobile-options-panel">{panel}</div></details>}
+  </SidePanel>
+
+  if (cameraGrid || watch) return <section ref={stage} className={`focus-room focus-room--camera${watch ? ' focus-room--watch' : ''}${hidePet ? ' focus-room--hide-pet' : ''}`} data-camera-view={view} data-mobile-header={mobileHeader || undefined} data-nav-dock={navPosition} data-goal-exceeded={goalExceeded || undefined} style={backdropColor ? { backgroundColor: backdropColor, color: canvasTextColor(backdropColor) } : undefined} aria-labelledby={titleId}>
     <header className={`focus-room__header${collapsedSidebar && navPosition === 'sidebar' ? ' focus-room__header--offset' : ''}`}>
       <div className="flex min-w-0 flex-1 flex-wrap items-start gap-2"><div className="order-2 basis-full text-sm">{headerDetail}</div><h1 className="order-1 break-words" id={titleId}>{title}</h1></div>
-      <div className="focus-room__header-actions">{actions}{settings?.length > 0 && <DropdownMenu portal label={uiT("Study room settings")} triggerClassName="focus-room__secondary focus-room__icon" trigger={<Icon name="settings" size={18} />} menuClassName="w-56" items={settings} />}</div>
+      <div className="focus-room__header-actions">{mobileHeader ? mobileOptionsButton : <>{actions}{settings?.length > 0 && <DropdownMenu portal label={uiT("Study room settings")} triggerClassName="focus-room__secondary focus-room__icon" trigger={<Icon name="settings" size={18} />} menuClassName="w-56" items={settings} />}</>}</div>
     </header>
     {status && <div className="focus-room__status">{status}</div>}
     <div className="focus-room__camera-scene">{backdrop}{visible && <RoomDecorations context={decoration} watch={Boolean(watch)} backdropActive={backdropActive}/>}</div>
@@ -154,17 +197,19 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
         { label: 'Hide pet', icon: hidePet ? 'check' : undefined, onSelect: () => setHidePet((value) => !value) },
       ]} /><button type="button" className="focus-room__inline-dismiss" aria-label={fullscreen ? uiT("Exit fullscreen") : uiT("Enter fullscreen")} title={fullscreen ? uiT("Exit fullscreen") : uiT("Enter fullscreen")} onClick={toggleFullscreen}><Icon name="fullscreen" size={17} /></button></div>
     {watch && <button type="button" className="focus-room__view-menu focus-room__view-trigger" onClick={openWatch}><Icon name="play" size={16} />{t("Videos")}</button>}
+    {mobileHeader && !compact && <span ref={mobileScrollThumb} className="focus-room__mobile-scroll-thumb" aria-hidden="true" hidden/>}
+    {mobileOptionsDrawer}
   </section>
 
   return <section ref={stage} className={`focus-room${compact ? ' focus-room--compact' : ''}${sceneOnly ? ' focus-room--scene-only' : ''}${timerOnly ? ' focus-room--timer-only' : ''}${hidePet ? ' focus-room--hide-pet' : ''}`}
     style={backdropColor && !timerOnly ? { backgroundColor: backdropColor, color: canvasTextColor(backdropColor) } : undefined}
-    data-nav-dock={navPosition} data-goal-exceeded={goalExceeded || undefined} data-solo={panelLabel === 'Current chunk' || undefined} aria-labelledby={titleId}>
+    data-nav-dock={navPosition} data-mobile-header={mobileHeader || undefined} data-goal-exceeded={goalExceeded || undefined} data-solo={panelLabel === 'Current chunk' || undefined} aria-labelledby={titleId}>
     <header className={`focus-room__header${collapsedSidebar && navPosition === 'sidebar' ? ' focus-room__header--offset' : ''}`} hidden={compact && !roomControls}>
       <div className="focus-room__heading">
         <h1 className="break-words" id={titleId}>{title}</h1>
         {headerDetail && <div className="focus-room__heading-detail">{headerDetail}</div>}
       </div>
-      <div className="focus-room__header-stack">
+      {mobileHeader ? mobileOptionsButton : <div className="focus-room__header-stack">
         <div className="focus-room__header-actions">
           {actions}
           {settings?.length > 0 && <DropdownMenu portal label={uiT("Focus Room settings")}
@@ -181,7 +226,7 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
           </button>
           <aside className="focus-room__chunk" id={panelId} hidden={!panelOpen}>{panel}</aside>
         </div>}
-      </div>
+      </div>}
     </header>
     {status && <div className="focus-room__status" hidden={compact}>{status}</div>}
     <div className={`focus-room__desk${backdropActive && !timerOnly ? ' focus-room__desk--scene' : ''}`}>
@@ -247,5 +292,7 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
       </div>}
       </div>
     </div>
+    {mobileHeader && !compact && <span ref={mobileScrollThumb} className="focus-room__mobile-scroll-thumb" aria-hidden="true" hidden/>}
+    {mobileOptionsDrawer}
   </section>
 }

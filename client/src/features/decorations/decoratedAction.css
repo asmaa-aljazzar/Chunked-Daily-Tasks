@@ -28,13 +28,3 @@
 .decorated-action--block{width:100%;margin:0}
 .decoration-special-cta[data-motion=off]:before{animation:none;display:none}
 .decoration-special-cta:disabled{opacity:.55;cursor:not-allowed;transform:none}
-
-/* Gallery buttons show a single matching ornament, not a second busy cover. */
-.decoration-card__choose--illustrated{position:relative;isolation:isolate;overflow:hidden;min-height:44px}
-.decoration-card__choose-label{position:relative;z-index:1;display:block;min-width:0;overflow-wrap:anywhere}
-.decoration-card__choose-art{position:absolute;inset-inline-end:.35rem;inset-block:0;width:2rem;display:grid;place-items:center;pointer-events:none;opacity:.8;z-index:0}
-.decoration-card__choose-art .collection-single-mark{width:100%;height:auto;filter:drop-shadow(0 1px 2px #0004);animation:collection-ornament-drift 7s ease-in-out infinite alternate}
-.decoration-card__choose--illustrated:disabled .decoration-card__choose-art{opacity:.35}
-.decoration-card__choose--illustrated[data-motion=off] .decoration-card__choose-art *{animation:none!important}
-@media(max-width:540px){.decoration-card__choose-art{opacity:.35;width:1.45rem;inset-inline-end:.15rem}}
-@media(prefers-reduced-motion:reduce){.decoration-card__choose-art *{animation:none!important}}

@@ -115,3 +115,14 @@ Verification: 181 frontend tests passed and production build passed; targeted is
 
 ### Public study-room directory (Jan 1)
 - Two rooms per row at 320x640, 390x844 Arabic, 1280x800, and 740x360 landscape. The drawer itself has zero scroll range; the independent room grid reaches its last card and the heading stays stationary. No horizontal overflow; screenshots reviewed. 185 frontend tests and deployment build pass.
+
+### Decoration gallery and symbol picker refinement (Jan 1)
+- Gallery use/purchase buttons contain no illustrative icons; edit/delete and access badges remain. Native wheel scrolling chains into the outer page at the gallery boundary. Verified 320px English, 390px Arabic and 1280px, including visible titles/prices and 44px actions.
+- Habit and journal decoration picker has two illustrated groups per row and 24px artwork, with scrolling bounded to the collection grid. 320px Arabic, 390px English and 1280px checks verified last card reachability, stationary modal, nine SVGs, locked upgrade/purchase dialogs, habit persistence and journal autosave/reopen.
+
+### Mobile Focus Room controls and continuous scene (Jan 1)
+- At the reported 437x544, 320x480 Arabic, 390x844 and 740x360 landscape, one gear opens a categorized side drawer; selecting settings dismisses that drawer. Desktop keeps its existing layout.
+- The persistent music player is measured and its mobile anchor reserves the real player height; no remount or interruption was introduced. Start/Reset/session progress, music and Full view are separately reachable; bottom scroll results verified exact visible viewport bounds and no clipped buttons.
+- The mobile page scrollbar has no reserved gutter; only an overlay thumb appears while scrolling. The same scene now begins at the header top and fades behind the title/controls; tested photo at 437x544, 320x480 and 740x360, with background and header tops both at y=68. Screenshots inspected.
+- 185 client tests and deploy-mode build pass. Local changes have not yet been pushed or deployed.
+- Follow-up at 260x544: navigation wordmark scales without overlapping profile (26-28px measured separation), timer phases remain one row, compact two-line current chunk and countdown align settings gear to within 1px. Both languages and 320px follow-up checked; all music buttons inside screen and bottom controls reachable. No change to desktop control layout.

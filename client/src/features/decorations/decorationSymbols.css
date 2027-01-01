@@ -18,3 +18,22 @@
 .reflection-decoration-sticker .decoration-symbol-art svg{max-width:100%;max-height:100%}
 .reflection-decoration-sticker button{min-height:40px;min-width:40px;display:grid;place-items:center;border-radius:.5rem;color:var(--theme-text)}
 @media(prefers-reduced-motion:reduce){.decoration-symbol-art *{animation:none!important}}
+
+/* Collection cards keep their artwork and entitlements visible in a bounded picker. */
+.decoration-symbol-picker{gap:.5rem}
+.decoration-symbol-collections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:.55rem;max-height:min(45dvh,27rem);min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-gutter:stable;padding:.1rem .25rem .1rem 0}
+.decoration-symbol-group{display:flex;flex-direction:column;gap:.32rem;min-width:0;padding:.45rem;border-color:color-mix(in srgb,var(--theme-text) 27%,var(--theme-surface));container-type:inline-size}
+.decoration-symbol-collection-cover{position:relative;min-height:2.75rem;border-radius:.55rem;overflow:hidden;background:var(--theme-tint)}
+.decoration-symbol-collection-cover>.profile-cover{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;aspect-ratio:auto}
+.decoration-symbol-group header{margin:0;gap:.25rem;font-size:.76rem;align-items:flex-start;overflow-wrap:anywhere}
+.decoration-symbol-group header strong{min-width:0}
+.decoration-symbol-group .decoration-symbol-tier{font-size:.62rem;gap:.2rem;white-space:normal}
+.decoration-symbol-group .decoration-symbol-tier svg{flex:none}
+.decoration-symbol-group>p{margin:0;font-size:.65rem;line-height:1.3;overflow-wrap:anywhere}
+.decoration-symbol-group .decoration-symbol-options{margin-top:auto;gap:.25rem}
+.decoration-symbol-group .decoration-symbol-options button{padding:.25rem .15rem;min-height:44px;font-size:.6rem;line-height:1.15}
+.decoration-symbol-group .decoration-symbol-options .decoration-symbol-art{block-size:24px;max-inline-size:24px}
+.decoration-symbol-group .decoration-symbol-option-lock{width:10px;height:10px;inset-inline-end:.2rem;inset-block-start:.2rem}
+@container(max-width:145px){.decoration-symbol-group .decoration-symbol-options{grid-template-columns:repeat(2,minmax(0,1fr))}.decoration-symbol-group .decoration-symbol-options button:last-child{grid-column:1/-1}.decoration-symbol-group .decoration-symbol-options button{font-size:.62rem}}
+@media(max-width:540px){.decoration-symbol-collections{max-height:min(38dvh,22rem);gap:.35rem}.decoration-symbol-group{padding:.35rem}.decoration-symbol-collection-cover{min-height:2.3rem}}
+@media(max-height:450px){.decoration-symbol-collections{max-height:30dvh}}

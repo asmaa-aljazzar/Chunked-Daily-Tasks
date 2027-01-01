@@ -80,7 +80,7 @@ export default function MusicPlayer({ media, tracks, playingLayers, layersPlayin
   return <section className="focus-media__music" aria-label={uiT("Focus music player")}>
     {external && url && <div ref={embed} className="focus-media__music-embed" hidden={!showEmbed}><div ref={host} />{!player.ready && <p className="m-0 p-2 text-xs" role="status">{player.unavailable ? uiT("This player is unavailable.") : uiT("Loading player…")}</p>}</div>}
     {!external && url && <audio ref={audio} src={url} loop preload="metadata" hidden onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />}
-    <div ref={controls} className="focus-media__music-bar flex-nowrap! gap-1! [&>button]:shrink-0">
+    <div ref={controls} className="focus-media__music-bar gap-1! [&>button]:shrink-0">
       <button type="button" className="focus-room__secondary focus-room__icon" aria-label={compact ? uiT("Expand music controls") : uiT("Music")} onClick={() => setCompact((value) => !value)}><Icon name={media.icon || 'music'} size={18} /></button>
       {!compact && <button type="button" title={activeName} className="hidden w-44 shrink-0 truncate rounded-lg px-2 py-1 text-xs font-medium sm:block" onClick={() => external ? (setActivated(true), setShowEmbed((value) => !value)) : onPicker()}>{activeName}</button>}
       <button type="button" className="focus-room__secondary focus-room__icon" aria-label={uiT("Previous song")} onClick={() => skip(-1)}><Icon name="left" size={16} /></button>

@@ -74,7 +74,8 @@ html[data-page-scrolling] .chunked-user-shell .main-canvas {
 }
 @supports selector(::-webkit-scrollbar) {
   .chunked-user-shell .main-canvas { scrollbar-width: auto; scrollbar-color: auto; }
-  .chunked-user-shell .main-canvas::-webkit-scrollbar { width: 7px; height: 7px; }
+  .chunked-user-shell .main-canvas::-webkit-scrollbar { width: 7px; height: 7px; background:transparent; }
+  .chunked-user-shell .main-canvas::-webkit-scrollbar-track, .chunked-user-shell .main-canvas::-webkit-scrollbar-corner { background:transparent; border:0; }
   .chunked-user-shell .main-canvas::-webkit-scrollbar-thumb {
     background: var(--page-scroll-thumb);
     background-clip: padding-box;
@@ -293,4 +294,20 @@ html[data-page-scrolling] .chunked-user-shell .main-canvas {
   .chunked-user-shell .main-canvas :is(section,article,aside,div)[class~="bg-[var(--theme-surface)]"][class*="rounded"] {
     background-color:color-mix(in srgb,var(--theme-surface,#fffefb) var(--workspace-readable-card-opacity,var(--workspace-card-opacity,100%)),transparent);
   }
+}
+
+/* Mobile Focus Room has an overlay thumb, never a reserved colored gutter. */
+.chunked-user-shell .main-canvas:has(.focus-session-surface:not([hidden]) .focus-room[data-mobile-header]:not(.focus-room--compact)){scrollbar-width:none!important;scrollbar-gutter:auto}
+.chunked-user-shell .main-canvas:has(.focus-session-surface:not([hidden]) .focus-room[data-mobile-header]:not(.focus-room--compact))::-webkit-scrollbar{width:0;height:0;background:transparent}
+
+/* A very narrow phone still keeps the full brand clear of the account button. */
+@media(max-width:319px){
+ .chunked-user-shell .mobile-workspace-header{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:.2rem;padding-inline:.3rem}
+ .chunked-user-shell .mobile-workspace-header>button{min-width:44px;min-height:44px}
+ .chunked-user-shell .mobile-workspace-header>div:nth-child(2){display:grid;place-items:center;min-width:0}
+ .chunked-user-shell .mobile-workspace-header .chunked-wordmark{--wordmark-size:clamp(22px,9vw,29px)!important;max-width:100%;min-width:0}
+ .chunked-user-shell .mobile-workspace-header .chunked-wordmark>.chunked-logo{width:var(--wordmark-size);height:var(--wordmark-size);flex:none}
+ .chunked-user-shell .mobile-workspace-header .chunked-wordmark__letters{min-width:0;font-size:calc(var(--wordmark-size)*.84)}
+ .chunked-user-shell .mobile-workspace-header .chunked-wordmark__crown{inset-block-start:-.35rem}
+ .chunked-user-shell .mobile-workspace-header [aria-label="Account menu"]{min-height:44px}
 }

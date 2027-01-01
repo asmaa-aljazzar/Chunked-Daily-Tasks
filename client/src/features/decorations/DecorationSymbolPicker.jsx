@@ -7,6 +7,7 @@ import UpgradeButton from '../billing/UpgradeButton'
 import PaymentActions from '../billing/PaymentActions'
 import useCosmeticCheckout, { cosmeticPrice } from '../billing/useCosmeticCheckout'
 import Modal from '../../components/ui/Modal'
+import { ProfileCover } from './ProfileDecorationArt'
 
 export default function DecorationSymbolPicker({ value, onChoose }) {
   const { t, language } = useI18n()
@@ -19,10 +20,12 @@ export default function DecorationSymbolPicker({ value, onChoose }) {
   return <div className="decoration-symbol-picker">
     {!state ? <p role="status" className="text-muted text-xs">{t('Loading decorations...')}</p> : !collections.length ? <p className="text-muted text-xs">{t('No decorations in this category.')}</p> : <>
       <p className="text-muted text-xs">{t('Choose an icon from any unlocked decoration collection.')}</p>
+      <div className="decoration-symbol-collections" tabIndex={0} aria-label={t('Decoration collections')}>
       {sorted.map(item => {
         const accessible = item.unlocked === true
         const price = cosmeticPrice(item,language)
         return <section key={item.key} className="decoration-symbol-group">
+          <div className="decoration-symbol-collection-cover" aria-hidden="true"><ProfileCover decoration={item} motion="off"/></div>
           <header><strong>{item.user_id ? item.name : t(item.name)}</strong><span className="decoration-symbol-tier">
             {item.owned ? <><Check size={12}/>{t('Owned')}</> : item.tier === 'premium' ? <><Crown size={12}/>{t('Premium')}</> : item.tier === 'individual' ? <><Tag size={12}/>{t('Individual purchase')} {price && <bdi>{price}</bdi>}</> : t('Free')}
             {!accessible && <Lock size={12}/>}
@@ -35,6 +38,7 @@ export default function DecorationSymbolPicker({ value, onChoose }) {
           </button>)}</div>
         </section>
       })}
+      </div>
     </>}
     {checkout.message && <p role="status" className="text-muted text-xs">{t(checkout.message)}</p>}
     {locked && <Modal title={locked.user_id ? locked.name : t(locked.name)} mascot={null} className="max-w-md" onClose={() => !checkout.paying && setLockedKey(null)}>
