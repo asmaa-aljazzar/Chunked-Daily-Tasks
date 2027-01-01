@@ -29,10 +29,10 @@ class FocusWatchTest extends TestCase
     public function test_paid_watch_queues_and_playlists_are_saved_with_playback_state(): void
     {
         $host = $this->paidHost();
-        $this->actingAs($host)->putJson('/api/focus-watch', ['items' => [$this->video, ['url' => 'https://www.youtube.com/watch?v=abcDEF12345&list=PL_example']], 'index' => 1, 'playing' => true, 'position' => 45])
-            ->assertOk()->assertJsonPath('state.index', 1)->assertJsonPath('state.playing', true)
+        $this->actingAs($host)->putJson('/api/focus-watch', ['items' => [$this->video, ['url' => 'https://www.youtube.com/watch?v=abcDEF12345&list=PL_example']], 'index' => 1, 'playing' => true, 'position' => 45, 'auto_advance'=>false])
+            ->assertOk()->assertJsonPath('state.index', 1)->assertJsonPath('state.playing', true)->assertJsonPath('state.auto_advance',false)
             ->assertJsonPath('state.items.1.url', 'https://www.youtube-nocookie.com/embed/videoseries?list=PL_example');
-        $this->getJson('/api/focus-watch')->assertOk()->assertJsonCount(2, 'state.items');
+        $this->getJson('/api/focus-watch')->assertOk()->assertJsonCount(2, 'state.items')->assertJsonPath('state.auto_advance',false);
     }
 
     public function test_room_watch_is_owned_but_free_members_can_follow_it(): void

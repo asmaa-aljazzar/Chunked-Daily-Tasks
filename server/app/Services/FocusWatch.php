@@ -24,7 +24,7 @@ class FocusWatch
         $value = Validator::make($input, [
             'items' => 'present|array|list|max:50', 'items.*.url' => 'required|string|max:2048',
             'items.*.label' => 'sometimes|string|max:100', 'index' => 'sometimes|integer|min:0|max:49',
-            'position' => 'sometimes|numeric|min:0|max:86400', 'playing' => 'sometimes|boolean', 'enabled' => 'sometimes|boolean', 'playlist_index' => 'sometimes|integer|min:0|max:1000',
+            'position' => 'sometimes|numeric|min:0|max:86400', 'playing' => 'sometimes|boolean', 'auto_advance'=>'sometimes|boolean', 'enabled' => 'sometimes|boolean', 'playlist_index' => 'sometimes|integer|min:0|max:1000',
         ])->validate();
         if (count($value['items']) > $limits['max_videos']) throw ValidationException::withMessages(['items' => 'Multiple videos are included with Premium.']);
         $items = [];
@@ -43,6 +43,6 @@ class FocusWatch
             $items[] = ['url' => $target, 'type' => 'youtube', 'label' => trim($item['label'] ?? '') ?: ($list ? 'YouTube playlist' : 'YouTube video')];
         }
         return ['items' => $items, 'index' => min((int) ($value['index'] ?? 0), max(0, count($items) - 1)),
-            'position' => (float) ($value['position'] ?? 0), 'playlist_index' => (int) ($value['playlist_index'] ?? 0), 'enabled' => (bool) ($value['enabled'] ?? count($items) > 0), 'playing' => (bool) ($value['playing'] ?? false) && ($value['enabled'] ?? true), 'updated_at' => now()->getTimestampMs()];
+            'position' => (float) ($value['position'] ?? 0), 'auto_advance' => (bool) ($value['auto_advance'] ?? true), 'playlist_index' => (int) ($value['playlist_index'] ?? 0), 'enabled' => (bool) ($value['enabled'] ?? count($items) > 0), 'playing' => (bool) ($value['playing'] ?? false) && ($value['enabled'] ?? true), 'updated_at' => now()->getTimestampMs()];
     }
 }

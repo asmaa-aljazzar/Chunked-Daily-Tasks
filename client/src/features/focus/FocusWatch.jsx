@@ -16,6 +16,7 @@ export default function FocusWatch({ state, onChange, onQueue, onPlaylist, onEnd
   const updatedAt = state?.updated_at
   const position = state?.position || 0
   const playing = Boolean(state?.playing)
+  const autoAdvance = state?.auto_advance !== false
   const playlistTrack = state?.playlist_index || 0
   const isPlaylist = /[?&]list=/.test(media.url || "")
   useEffect(() => { onPlaylist?.({ url: media.url, ids: playlist, index: playlistIndex, title: player.title }) }, [onPlaylist, media.url, playlist, playlistIndex, player.title])
@@ -49,10 +50,16 @@ export default function FocusWatch({ state, onChange, onQueue, onPlaylist, onEnd
     const key = `${media.url}:${ended}`
     if (handledEnd.current === key) return
     handledEnd.current = key
-    if (isPlaylist && playlistIndex < playlist.length - 1) return
+    if (isPlaylist && playlistIndex < playlist.length - 1) {
+      if (!autoAdvance) {
+        pausePlayback()
+        onChange({ ...state, playlist_index: playlistIndex + 1, position: 0, playing: false })
+      }
+      return
+    }
     const index = (state.index || 0) + 1
-    onChange(index < state.items.length ? { ...state, index, playlist_index: 0, position: 0, playing: true } : { ...state, playlist_index: 0, position: 0, playing: false })
-  }, [ended, editable, media.url, onChange, state, playlistIndex, playlist.length])
+    onChange(index < state.items.length ? { ...state, index, playlist_index: 0, position: 0, playing: autoAdvance } : { ...state, playlist_index: 0, position: 0, playing: false })
+  }, [ended, editable, media.url, onChange, state, playlistIndex, playlist.length, autoAdvance, isPlaylist, pausePlayback])
   if (!media.url) return null
   function skip(direction) {
     if (isPlaylist && playlist.length) {

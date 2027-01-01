@@ -151,6 +151,7 @@ export const arabic = {
   "Music & ambient sounds": "الموسيقى والأصوات المحيطة",
   "Watch videos": "مشاهدة فيديوهات",
   "My videos": "فيديوهاتي",
+  "My videos (only me)": "فيديوهاتي (لي فقط)",
   "Sound settings": "إعدادات الصوت",
   "My timer settings": "إعدادات مؤقتي",
   "Shared timer": "المؤقت المشترك",

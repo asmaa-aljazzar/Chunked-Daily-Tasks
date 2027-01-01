@@ -48,6 +48,37 @@ class FocusStreamingController extends Controller
         return response()->json(['titles' => (object) $results])->header('Cache-Control', 'private, no-store');
     }
 
+    /** Public playlist entries (metadata only), with provider pagination. */
+    public function playlist(Request $request)
+    {
+        $data = $request->validate([
+            'id' => 'required|string|regex:/^[A-Za-z0-9_-]{2,150}$/',
+            'page_token' => 'nullable|string|max:256',
+        ]);
+        $key = config('services.youtube.key');
+        abort_unless(is_string($key) && trim($key) !== '', 503, 'YouTube playlist metadata requires developer setup.');
+        $id = $data['id'];
+        $token = $data['page_token'] ?? '';
+        $result = Cache::remember('focus:youtube-playlist:'.hash('sha256', $id.':'.$token), now()->addMinutes(10), function () use ($key,$id,$token) {
+            try {
+                $query = ['key'=>$key,'part'=>'snippet,contentDetails','playlistId'=>$id,'maxResults'=>50];
+                if ($token !== '') $query['pageToken'] = $token;
+                $response = Http::acceptJson()->connectTimeout(3)->timeout(8)->get('https://www.googleapis.com/youtube/v3/playlistItems', $query);
+            } catch (ConnectionException) { abort(503, 'YouTube playlist could not load. Try again.'); }
+            abort_if(in_array($response->status(),[403,404],true), 404, 'This YouTube playlist is not publicly available.');
+            abort_unless($response->successful(), 502, 'YouTube playlist could not load.');
+            $entries = collect($response->json('items',[]))->map(function ($item) {
+                $id = data_get($item,'contentDetails.videoId');
+                $position = data_get($item,'snippet.position');
+                $title = mb_substr(trim((string)data_get($item,'snippet.title','')),0,200);
+                if (!is_string($id) || !preg_match('/^[A-Za-z0-9_-]{11}$/',$id) || !is_numeric($position)) return null;
+                return ['id'=>$id,'position'=>(int)$position,'title'=>$title,'available'=>!in_array(strtolower($title),['private video','deleted video'],true)];
+            })->filter()->values()->all();
+            return ['entries'=>$entries,'total'=>(int)$response->json('pageInfo.totalResults',count($entries)),'next_page_token'=>$response->json('nextPageToken')];
+        });
+        return response()->json($result)->header('Cache-Control','private, no-store');
+    }
+
     public function youtube(Request $request)
     {
         $data = $request->validate(['q' => ['required','string','min:1','max:100']]);

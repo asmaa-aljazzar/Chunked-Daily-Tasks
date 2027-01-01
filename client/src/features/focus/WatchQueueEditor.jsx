@@ -1,5 +1,6 @@
 import { useI18n as useUiI18n } from '../locale/useI18n'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { reorderWatchQueue } from './watchQueueOrder'
 import api from '../../api'
 import { linkedMedia } from './focusMediaSources'
 import SidePanel from '../../components/ui/SidePanel'
@@ -27,13 +28,59 @@ export default function WatchQueueEditor({ state, premium, editable = true, onCh
   const [titles, setTitles] = useState({})
   const [renaming, setRenaming] = useState(null)
   const [titleDraft, setTitleDraft] = useState('')
+  const [playlistData,setPlaylistData] = useState(null)
+  const [playlistLoading,setPlaylistLoading] = useState(false)
+  const [playlistError,setPlaylistError] = useState(false)
+  const playlistRequest = useRef(null)
+  const [drag,setDrag] = useState(null)
+  const dragRef = useRef(null)
   const items = state?.items || []
+  const autoAdvance = state?.auto_advance !== false
   function itemIdentity(url) {
     try {
       const parsed = new URL(url)
       const list = parsed.searchParams.get('list')
       return list ? ['playlists', list] : ['videos', parsed.pathname.split('/').at(-1)]
     } catch { return ['', ''] }
+  }
+  const [selectedKind,selectedId] = itemIdentity(items[state?.index || 0]?.url)
+  const selectedPlaylistId = selectedKind === 'playlists' ? selectedId : ''
+  async function fetchPlaylist(id, token = null, signal) {
+    setPlaylistLoading(true);setPlaylistError(false)
+    try {
+      const {data} = await api.get('/api/focus-streaming/youtube/playlist',{params:{id,...(token?{page_token:token}:{})},signal,timeout:15000})
+      if(signal?.aborted) return
+      setPlaylistData(previous => ({id,entries:token && previous?.id===id?[...previous.entries,...data.entries]:data.entries,total:data.total,next:data.next_page_token}))
+    } catch { if(!signal?.aborted)setPlaylistError(true) }
+    finally { if(!signal?.aborted)setPlaylistLoading(false) }
+  }
+  useEffect(()=>{
+    playlistRequest.current?.abort()
+    setPlaylistData(null);setPlaylistError(false);setPlaylistLoading(false)
+    if (!selectedPlaylistId) return
+    const controller = new AbortController()
+    playlistRequest.current = controller
+    fetchPlaylist(selectedPlaylistId,null,controller.signal)
+    return ()=>{controller.abort();playlistRequest.current?.abort()}
+  },[selectedPlaylistId])
+  function morePlaylist() {
+    if(!playlistData?.next || playlistLoading)return
+    playlistRequest.current?.abort()
+    const controller = new AbortController()
+    playlistRequest.current = controller
+    fetchPlaylist(selectedPlaylistId,playlistData.next,controller.signal)
+  }
+  function moveQueue(from,to) {
+    const next=reorderWatchQueue(state,from,to)
+    if(next!==state){setRenaming(null);save(next)}
+  }
+  function queueDropTarget(event) {
+    const list=event.currentTarget.closest('ol')
+    const box=list?.getBoundingClientRect()
+    if(box && event.clientY<box.top+24)list.scrollTop-=12
+    if(box && event.clientY>box.bottom-24)list.scrollTop+=12
+    const card=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-watch-queue-index]')
+    return card&&list?.contains(card)?Number(card.dataset.watchQueueIndex):dragRef.current?.over
   }
   const metadataKey = JSON.stringify({
     videos: [...new Set([...items.map(item => itemIdentity(item.url)).filter(([kind]) => kind === 'videos').map(([,id]) => id), ...(playlist?.ids || [])])].filter(Boolean).slice(0,12),
@@ -74,18 +121,26 @@ export default function WatchQueueEditor({ state, premium, editable = true, onCh
     try { incoming = urls.map(url => linkedMedia(url,'sound')).map(item => { if(item.type !== 'youtube') throw new Error('Use a YouTube video or playlist link.'); return {url:item.url,label:item.label} }) }
     catch(failure) { setError(failure.message); return }
     const next = premium ? [...items, ...incoming] : incoming
-    save({ ...state, items: next, enabled: true, index: premium && items.length ? state.index : 0, playlist_index: premium && items.length ? (state.playlist_index || 0) : 0, position: premium && items.length ? state.position : 0, playing: true }, true)
+    save({ ...state, items: next, enabled: true, index: premium && items.length ? state.index : 0, playlist_index: premium && items.length ? (state.playlist_index || 0) : 0, position: premium && items.length ? state.position : 0, playing: premium && items.length ? !!state.playing : autoAdvance }, true)
   }
   return <SidePanel title={title} busy={busy} onClose={onClose}><div className="mt-4 grid gap-4">
+    {editable && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-soft bg-[var(--theme-tint)] p-2 text-xs"><span className="font-semibold">{uiT("Video playback")}</span><div className="flex rounded-lg bg-[var(--theme-surface)] p-1"><button type="button" aria-pressed={autoAdvance} disabled={busy} onClick={()=>save({...state,items,auto_advance:true})} className={`rounded-md px-2 py-1.5 ${autoAdvance?'bg-[var(--primary)] text-[var(--theme-on-primary)]':''}`}>{uiT("Automatic")}</button><button type="button" aria-pressed={!autoAdvance} disabled={busy} onClick={()=>save({...state,items,auto_advance:false})} className={`rounded-md px-2 py-1.5 ${!autoAdvance?'bg-[var(--primary)] text-[var(--theme-on-primary)]':''}`}>{uiT("Manual")}</button></div></div>}
     {editable && items.length > 0 && state.enabled === false && <button type="button" disabled={busy} onClick={() => save({ ...state, enabled: true, playing: true })} className="focus-room__primary justify-self-start">{uiT("Resume Watch")}</button>}
     {items.length > 0 && <section className="grid gap-2"><h3 className="m-0 text-sm font-semibold">{uiT("Watch queue")} <span className="text-muted">({items.length})</span></h3>
       <ol className="m-0 grid max-h-[45dvh] list-none gap-2 overflow-y-auto p-0">{items.map((item, index) => {
         const [kind,id] = itemIdentity(item.url)
         const isList = kind === 'playlists'
         const active = index === (state?.index || 0)
-        return <li key={`${index}:${item.url}`} className={`grid min-w-0 gap-2 rounded-xl border p-2 ${active ? 'border-[var(--primary)] bg-[var(--theme-tint)]' : 'border-soft bg-[var(--theme-surface)]'}`}>
+        return <li key={`${index}:${item.url}`} data-watch-queue-index={index} className={`grid min-w-0 gap-2 rounded-xl border p-2 ${drag?.over===index&&drag.from!==index?"ring-2 ring-[var(--primary)]":""} ${drag?.from===index?"opacity-60":""} ${active ? 'border-[var(--primary)] bg-[var(--theme-tint)]' : 'border-soft bg-[var(--theme-surface)]'}`}>
           <div className="flex min-w-0 items-center gap-2">
-            <button type="button" disabled={busy || !editable} aria-current={active ? 'true' : undefined} onClick={() => save({ ...state, index, playlist_index: 0, position: 0, playing: true })} className="flex min-w-0 flex-1 items-center gap-2 text-start">
+            {editable && items.length>1 && <button type="button" disabled={busy} aria-label={uiT("Reorder {value1}",{value1:itemTitle(item)})} title={uiT("Drag to reorder or use the arrow keys")} className="grid size-8 shrink-0 touch-none place-items-center rounded-lg text-muted cursor-grab hover:bg-[var(--theme-tint)]"
+              onPointerDown={event=>{if(!event.isPrimary||event.button!==0)return;event.currentTarget.setPointerCapture(event.pointerId);dragRef.current={from:index,over:index};setDrag(dragRef.current)}}
+              onPointerMove={event=>{if(!dragRef.current||!event.currentTarget.hasPointerCapture(event.pointerId))return;dragRef.current={...dragRef.current,over:queueDropTarget(event)};setDrag(dragRef.current)}}
+              onPointerUp={event=>{if(!dragRef.current)return;const from=dragRef.current.from,to=queueDropTarget(event);dragRef.current=null;setDrag(null);if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);moveQueue(from,to)}}
+              onLostPointerCapture={()=>{dragRef.current=null;setDrag(null)}}
+              onKeyDown={event=>{const positions={ArrowUp:index-1,ArrowDown:index+1,Home:0,End:items.length-1};if(Object.hasOwn(positions,event.key)){event.preventDefault();moveQueue(index,positions[event.key])}}}
+            ><Icon name="move" size={16}/></button>}
+            <button type="button" disabled={busy || !editable} aria-current={active ? 'true' : undefined} onClick={() => save({ ...state, index, playlist_index: 0, position: 0, playing: autoAdvance })} className="flex min-w-0 flex-1 items-center gap-2 text-start">
               <WatchThumbnail id={id} playlist={isList}/>
               <span className="min-w-0"><span className="block break-words text-xs font-semibold">{index+1}. {itemTitle(item)}</span><span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[var(--theme-tint-strong)] px-2 py-0.5 text-[10px] font-semibold">{uiT(isList ? 'Playlist' : 'Video')}</span>{active && <span className="ms-1 text-[10px] font-semibold text-[var(--primary)]">{uiT('Active')}</span>}</span>
             </button>
@@ -100,7 +155,17 @@ export default function WatchQueueEditor({ state, premium, editable = true, onCh
           </form>}
         </li>
       })}</ol></section>}
-    {playlistVisible > 0 && <section className="grid gap-2"><h3 className="m-0 text-sm font-semibold">{uiT("Playlist videos")} ({playlist.ids.length})</h3><ol aria-label={uiT("Playlist videos")} className="grid max-h-[35dvh] gap-2 overflow-y-auto p-0">{playlist.ids.map((id, index) => <li key={`${id}:${index}`}><button type="button" disabled={busy || !editable} aria-current={index === playlist.index ? 'true' : undefined} onClick={() => save({ ...state, playlist_index: index, position: 0, playing: true })} className="flex w-full items-center gap-3 rounded-xl border border-soft p-2 text-start aria-current:border-[var(--primary)] aria-current:bg-[var(--theme-tint)]"><WatchThumbnail id={id}/><span className="min-w-0 break-words text-xs">{index+1}. {(index === playlist.index && playlist.title) || titles['videos:'+id] || uiT("Video") + " " + (index+1)}</span></button></li>)}</ol></section>}
+    {selectedPlaylistId && <section className="grid gap-2 rounded-xl border border-soft p-2"><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-[var(--theme-tint-strong)] px-2 py-0.5 text-[10px] font-semibold">{uiT("Playlist")}</span><h3 className="m-0 min-w-0 break-words text-sm font-semibold">{itemTitle(items[state?.index || 0])}</h3><span className="text-xs text-muted">({playlistData?.total ?? (playlistVisible ? playlist.ids.length : 0)} {uiT("videos")})</span></div>
+      {playlistLoading && !playlistData && <p role="status" className="text-xs text-muted">{uiT("Loading playlist")}</p>}
+      {playlistError && !playlistVisible && <p role="status" className="text-xs text-muted">{uiT("Playlist entries could not load. Try another public playlist.")}</p>}
+      <ol aria-label={uiT("Playlist videos")} className="grid max-h-[35dvh] gap-2 overflow-y-auto p-0">
+        {(playlistData?.entries || (playlistVisible?playlist.ids.map((id,position)=>({id,position,available:true,title:titles['videos:'+id]})):[])).map(entry=>{
+          const {id,position}=entry
+          const actualIndex=playlistVisible?(playlist.ids[position]===id?position:playlist.ids.indexOf(id)):position
+          return <li key={`${id}:${position}`}><button type="button" disabled={busy||!editable||!entry.available||actualIndex<0} aria-current={actualIndex===(playlistVisible?playlist.index:state?.playlist_index||0)?'true':undefined} onClick={()=>save({...state,playlist_index:actualIndex,position:0,playing:autoAdvance})} className="flex w-full items-center gap-3 rounded-xl border border-soft p-2 text-start aria-current:border-[var(--primary)] aria-current:bg-[var(--theme-tint)] disabled:opacity-60"><WatchThumbnail id={id}/><span className="min-w-0 break-words text-xs">{position+1}. {entry.title||titles['videos:'+id]||(playlistVisible&&actualIndex===playlist.index?playlist.title:'')||uiT("Video")+" "+(position+1)}</span></button></li>
+        })}
+      </ol>{playlistData?.next && <button type="button" disabled={playlistLoading} onClick={morePlaylist} className="focus-room__secondary justify-self-center text-xs">{uiT(playlistLoading?"Loading playlist":"Load more")}</button>}
+    </section>}
     {!items.length && <p className="text-sm text-muted">{uiT("Add a lesson or video to watch while you study.")}</p>}
     {editable && <form onSubmit={add} className="grid gap-2"><label className="grid gap-2 text-xs font-semibold">YouTube {premium ? uiT("videos or playlist") : uiT("video")}<textarea value={links} onChange={(event) => setLinks(event.target.value)} rows={premium ? 3 : 2} placeholder={premium ? uiT("One link per line") : uiT("Paste one video link")} className="min-w-0 resize-none rounded-xl border border-soft bg-[var(--theme-surface)] p-3 text-xs font-normal" /></label><button type="submit" disabled={busy || !links.trim()} className="focus-room__primary justify-self-end">{busy ? uiT("Updating…") : !premium && items.length ? uiT("Replace video") : uiT("Add to Watch")}</button></form>}
     {!premium && editable && <UpgradeButton feature="Watch playlists and video queues" featureUnavailable />}

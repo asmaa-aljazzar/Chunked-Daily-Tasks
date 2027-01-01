@@ -70,4 +70,22 @@ class FocusStreamingTest extends TestCase
         Http::assertSentCount(1);
         Http::assertSent(fn($request)=>$request['url']==='https://www.youtube.com/watch?v=abcdefghijk');
     }
+
+    public function test_playlist_entries_return_titles_positions_availability_and_next_page(): void
+    {
+        config(['services.youtube.key'=>'test-only-key']);
+        Http::fake(['https://www.googleapis.com/youtube/v3/playlistItems*'=>Http::response(['items'=>[
+            ['snippet'=>['title'=>'Lecture one','position'=>0],'contentDetails'=>['videoId'=>'abcdefghijk']],
+            ['snippet'=>['title'=>'Private video','position'=>1],'contentDetails'=>['videoId'=>'abcdefghij2']],
+        ],'nextPageToken'=>'next-page','pageInfo'=>['totalResults'=>52]])]);
+        $this->getJson('/api/focus-streaming/youtube/playlist?id=PL_sample')->assertUnauthorized();
+        $this->actingAs(User::factory()->create(['role'=>'user','email_verified_at'=>now()]))
+            ->getJson('/api/focus-streaming/youtube/playlist?id=PL_sample')->assertOk()
+            ->assertJsonPath('entries.0.title','Lecture one')->assertJsonPath('entries.0.position',0)
+            ->assertJsonPath('entries.1.available',false)->assertJsonPath('next_page_token','next-page')->assertJsonPath('total',52);
+        $this->getJson('/api/focus-streaming/youtube/playlist?id=PL_sample')->assertOk();
+        $this->getJson('/api/focus-streaming/youtube/playlist?id=PL_sample&page_token=next-page')->assertOk();
+        Http::assertSentCount(2);
+        Http::assertSent(fn($request)=>$request['playlistId']==='PL_sample' && ($request['pageToken']??null)==='next-page');
+    }
 }

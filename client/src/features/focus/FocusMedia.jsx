@@ -190,7 +190,7 @@ export default function FocusMedia({ userId, premium, children }) {
     let active = true
     function measure() {
       if (!active) return
-      const inFlow = Boolean(soundAnchor.closest('.focus-room__camera-controls, [data-mobile-header="true"]:not(.focus-room--compact):not(.focus-room--camera)'))
+      const inFlow = Boolean(soundAnchor.closest('.study-camera-layout__sound, .focus-room__camera-controls, [data-mobile-header="true"]:not(.focus-room--compact):not(.focus-room--camera)'))
       if (inFlow) {
         const measured = soundPlayerRef.current?.getBoundingClientRect().height || 48
         const height = `${Math.ceil(measured)}px`
@@ -303,7 +303,7 @@ export default function FocusMedia({ userId, premium, children }) {
       backdropColor: visible.background.type === 'color' ? visible.background.color : visible.background.type === 'youtube' ? canvasColor : null,
       backdropActive: ['image', 'video'].includes(visible.background.type),
     })}
-    <div ref={soundPlayerRef} hidden={!surfaceVisible || !soundPosition} data-in-flow={soundPosition?.width !== undefined || undefined} className="focus-media__persistent-player fixed z-[85] max-w-[calc(100vw-2rem)]" style={soundPosition || undefined}>
+    <div ref={soundPlayerRef} hidden={!surfaceVisible || !soundPosition} data-in-flow={soundPosition?.width !== undefined || undefined} data-sidebar={Boolean(soundAnchor?.closest(".study-camera-layout__sound")) || undefined} className="focus-media__persistent-player fixed z-[85] max-w-[calc(100vw-2rem)]" style={soundPosition || undefined}>
       <MusicPlayer key={visible.sound.url ?? `${visible.sound.label}:${visible.sound.file?.lastModified || ''}`} media={visible.sound} tracks={catalog.tracks} surfaceVisible={surfaceVisible} playRequest={matchingMusicRequest(playRequest,visible.sound)} onConsumePlayRequest={id=>setPlayRequest(current=>current?.id===id?null:current)}
         playingLayers={activeLayers} layersPlaying={layersPlaying} onToggleLayer={toggleLayer} onSelect={(track) => choose('sound', track)} onPicker={() => setOpen('sound')}
         onLayerVolume={(volume) => layerPlayers.current.forEach((player) => { player.volume = volume })} onToggleLayersPlayback={toggleLayersPlayback} onMuteLayers={(muted) => layerPlayers.current.forEach((player) => { player.muted = muted })} />
