@@ -31,10 +31,6 @@
 .study-tile__placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding-bottom: 1rem; gap: .25rem; }
 .study-tile__placeholder > span { display: grid; place-items: center; width: 2.5rem; aspect-ratio: 1; border-radius: 50%; background: var(--theme-surface); font-size: 1.2rem; }
 .study-tile__placeholder small { font-size: .65rem; color: color-mix(in srgb, var(--theme-text) 62%, transparent); }
-.study-tile footer { position: absolute; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: .45rem; background: #0009; color: #fff; font-size: .65rem; padding: .22rem .4rem; line-height: 1.35; }
-.study-tile footer span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.study-tile footer span:last-child { flex-shrink: 0; }
-.study-tile footer span:last-child::before { content: "|"; margin-inline-end: .45rem; opacity: .6; }
 .study-tile__play { position: absolute; top: .5rem; left: .5rem; background: #000b; color: white; border-radius: .5rem; padding: .3rem .5rem; font-size: .7rem; }
 .study-cameras__quiet { display: grid; place-content: center; justify-items: center; grid-column: 1 / -1; min-height: 20rem; text-align: center; border: 1px dashed var(--theme-track); border-radius: 1.5rem; padding: 2rem; color: color-mix(in srgb, var(--theme-text) 62%, transparent); }
 .study-cameras__quiet h3 { color: var(--theme-text); font-size: 1.1rem; }
@@ -85,21 +81,6 @@
 
 .study-tile { border-radius: 1.25rem; clip-path: inset(0 round 1.25rem); isolation: isolate; transform: translateZ(0); }
 .study-tile video { border-radius: inherit; }
-.study-tile footer { position: absolute; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: .45rem; background: #0009; color: #fff; font-size: .65rem; padding: .22rem .4rem; line-height: 1.35; }
-.study-tile::after { content: ''; position: absolute; inset: 2px; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 3px var(--primary); opacity: 0; }
-.study-tile.is-speaking::after { opacity: 1; animation: study-speaking-pulse .85s ease-in-out infinite; }
-.study-tile--decorated::before { content: ''; position: absolute; inset: .25rem; z-index: 2; border: 2px solid var(--decor-primary); border-radius: 1rem; pointer-events: none; box-shadow: inset 0 0 1rem color-mix(in srgb, var(--decor-secondary) 35%, transparent), 0 0 .8rem color-mix(in srgb, var(--decor-primary) 30%, transparent); }
-.study-tile--decorated[data-decor-frame="glow"]::before { border-color: var(--decor-secondary); box-shadow: inset 0 0 1rem var(--decor-primary), 0 0 1rem var(--decor-primary); }
-.study-tile--decorated[data-decor-frame="orbit"]::before { inset: .42rem; box-shadow: 0 0 0 3px color-mix(in srgb, var(--decor-secondary) 60%, transparent); }
-.study-tile--decorated[data-decor-frame="confetti"]::before { border-color: var(--decor-secondary); box-shadow: .2rem -.2rem 0 var(--decor-primary), -.2rem .2rem 0 var(--decor-secondary); }
-.study-tile__decor { position: absolute; inset: .42rem; z-index: 4; pointer-events: none; }
-.study-tile__decor span { position: absolute; display: grid; place-items: center; width: 1.55rem; height: 1.55rem; border-radius: 50%; color: var(--decor-primary); background: color-mix(in srgb, var(--decor-secondary) 25%, #fff); box-shadow: 0 2px .45rem #0004; }
-.study-tile__decor span:nth-child(1) { top: 0; left: 0; }
-.study-tile__decor span:nth-child(2) { bottom: .55rem; right: 0; }
-.study-tile--decorated[data-decor-frame="glow"] .study-tile__decor span:nth-child(2) { display: none; }
-.study-tile--decorated.is-speaking::after { inset: .65rem; z-index: 2; }
-@keyframes study-speaking-pulse { 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .study-tile.is-speaking::after { animation: none; } }
 .focus-room.focus-room--camera .study-camera-layout__sidebar .focus-room__timer { padding-bottom: 1rem; }
 .focus-room--camera[data-camera-view="scene"] .study-camera-layout__sidebar { position: absolute; inset: 5rem 1.25rem auto auto; width: auto; max-width: min(22rem, calc(100% - 2.5rem)); max-height: calc(100dvh - 10rem); border-radius: 1.1rem; }
 .study-camera-layout__compact-timer { display: flex; align-items: center; justify-content: space-between; gap: .7rem; width: 100%; padding: .75rem 1rem; color: var(--theme-text); background: var(--theme-surface); font-variant-numeric: tabular-nums; cursor: pointer; }
@@ -206,3 +187,31 @@
 
 .focus-room--camera .focus-room__camera-controls > .focus-room__music-slot { flex:1 1 18rem; min-width:0; max-width:min(100%,38rem); }
 @media(max-width:900px){.focus-room--camera .focus-room__camera-controls > .focus-room__music-slot {flex-basis:100%;max-width:100%}}
+
+
+/* A camera is a framed portrait: its tag is above, not a footer over video. */
+.study-tile, .study-watch-cameras .study-tile { display:grid; grid-template-rows:auto auto; aspect-ratio:auto; overflow:visible; clip-path:none; background:transparent; border:0; transform:none; min-width:0; align-content:start; }
+.study-tile__top { display:flex; justify-content:space-between; align-items:flex-end; gap:.3rem; padding-inline:.3rem; margin-bottom:-.3rem; z-index:5; min-width:0; }
+.study-tile__tag { display:inline-flex; min-width:0; max-width:100%; align-items:center; gap:.3rem; border:1px solid var(--decor-primary,var(--theme-control-border)); border-radius:.7rem .7rem .45rem .45rem; padding:.15rem .45rem; min-height:27px; background:var(--theme-surface); color:var(--theme-text); box-shadow:0 2px 5px #0002; }
+.study-tile__name { font-size:.72rem; font-weight:700; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.study-tile__mic { flex:none; display:grid; place-items:center; width:20px; height:20px; border-radius:50%; color:var(--theme-muted,var(--theme-text)); }
+.study-tile__mic.is-muted { color:var(--theme-danger); }
+.study-tile__mic.is-on { color:var(--primary); }
+.study-tile__mic.is-speaking { background:var(--primary); color:var(--theme-on-primary); }
+.study-tile__options { flex:none; display:grid; place-items:center; width:30px; height:30px; border-radius:50%; color:var(--theme-ink); background:var(--theme-surface); border:1px solid var(--theme-control-border); }
+.study-tile__picture { position:relative; min-width:0; aspect-ratio:4/3; overflow:hidden; isolation:isolate; border-radius:1rem; background:var(--theme-tint); border:1px solid var(--theme-track); }
+.study-watch-cameras .study-tile__picture { aspect-ratio:16/10; }
+.study-tile__picture video { width:100%; height:100%; object-fit:cover; display:block; border-radius:inherit; }
+.study-tile__picture .study-tile__placeholder { padding-bottom:0; }
+.study-tile__picture::after { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; box-shadow:inset 0 0 0 3px var(--primary); opacity:0; z-index:4; transition:opacity .2s; }
+.study-tile.is-speaking .study-tile__picture::after {opacity:1;}
+.study-tile__profile-art { position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:3; }
+.study-tile__profile-rim { position:absolute; inset:0; border:2px solid var(--decor-primary); border-radius:inherit; box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--decor-secondary) 80%,transparent); }
+.study-tile__profile-art[data-frame="glow"] .study-tile__profile-rim { box-shadow:inset 0 0 0 2px var(--decor-secondary),inset 0 0 10px color-mix(in srgb,var(--decor-primary) 50%,transparent); }
+.study-tile__profile-art[data-frame="orbit"] .study-tile__profile-rim::after { content:''; position:absolute; inset:2px; border:1px dashed var(--decor-secondary); border-radius:inherit; }
+.study-tile__profile-art[data-frame="confetti"] .study-tile__profile-rim { border-color:var(--decor-secondary); box-shadow:inset 0 0 0 2px var(--decor-primary); }
+.study-tile__profile-charm { position:absolute; width:clamp(22px,16%,41px); height:auto; aspect-ratio:1; overflow:visible; filter:drop-shadow(0 1px 2px #0005); }
+.study-tile__profile-charm--0 { top:2px; inset-inline-start:2px; }
+.study-tile__profile-charm--1 { bottom:2px; inset-inline-end:2px; }
+.study-tile__profile-art[data-motion="off"] * { animation:none !important; }
+@media(prefers-reduced-motion:reduce){.study-tile__profile-art *{animation:none!important}.study-tile__picture::after{transition:none}}
