@@ -296,6 +296,7 @@ export default function FocusMedia({ userId, premium, children }) {
       openMedia: (category) => setOpen(category === 'sound' ? 'sound' : 'background'),
       backgroundSelection: visible.background,
       openWatch: () => setWatchOpen(true),
+      personalWatchState: watchState,
       watch: watchState?.enabled !== false && watchState?.items?.length ? <FocusWatch onEnd={() => saveWatch({ ...watchState, enabled: false, playing: false }).catch(() => toast.error('Could not end Watch. Try again.'))} onPlaylist={setPlaylist} state={watchState} onQueue={() => setWatchOpen(true)} onChange={(state) => saveWatch(state).catch(() => toast.error('Could not update Watch. Try again.'))} /> : null,
       sound: <span ref={setSoundAnchor} className="block" aria-hidden="true" />,
       backdrop: <FocusBackground key={`${visible.background.label}:${visible.background.url ?? visible.background.file?.lastModified ?? ''}`}

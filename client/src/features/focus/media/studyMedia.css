@@ -437,3 +437,41 @@
  .focus-media__persistent-player[data-sidebar] .focus-media__music-bar {grid-template-columns:repeat(4,44px) minmax(1.8rem,1fr) 44px}
 }
 @media(max-width:540px){.focus-watch__camera-toggle span{font-size:.7rem}}
+
+/* Study Together (without a video) uses the same compact media card as Watch.
+   A handful of participants now occupy the available camera space instead of
+   reserving empty slots for a full room. */
+.focus-room.focus-room--camera[data-study-sound-sidebar=true] .study-camera-layout__sidebar {
+ position:relative;inset:auto;max-height:none;overflow:visible;background:transparent;border:0;border-radius:0
+}
+.focus-room.focus-room--camera[data-study-sound-sidebar=true] .study-camera-layout__timer-card {
+ display:flex;flex-direction:column;min-height:0;border:1px solid var(--theme-control-border);border-radius:1.25rem;background:var(--theme-surface);overflow:hidden
+}
+.focus-room.focus-room--camera[data-study-sound-sidebar=true] .study-camera-layout__scroll {padding:.55rem .7rem}
+.focus-room.focus-room--camera[data-study-sound-sidebar=true] .study-camera-layout__sidebar .focus-room__timer {
+ min-height:0;gap:.5rem;padding:.3rem 0 .4rem
+}
+.focus-room.focus-room--camera[data-study-sound-sidebar=true] .study-camera-layout__sidebar .focus-room__sprout {--room-pet-size:3.25rem}
+.focus-room.focus-room--camera[data-study-sound-sidebar=true] .study-camera-layout__sidebar .focus-room__time {font-size:clamp(2.5rem,6.5dvh,3.65rem)}
+.focus-room.focus-room--camera[data-study-sound-sidebar=true] .study-camera-layout__dock {padding:.35rem .55rem}
+.focus-room.focus-room--camera[data-study-sound-sidebar=true] .study-camera-layout__dock .room-tools__bar {padding:0}
+.focus-room.focus-room--camera[data-study-sound-sidebar=true] .study-camera-layout__sound {
+ position:relative;inset:auto!important;width:100%;max-width:none;min-width:0;flex:none;border-top:1px solid var(--theme-track)
+}
+.focus-room.focus-room--camera[data-study-sound-sidebar=true] .room-session-speakers:has(.room-tools__speakers:empty),
+.focus-room.focus-room--camera[data-study-sound-sidebar=true] .room-session-speakers:empty {display:none}
+.study-cameras__visibility-button {border:1px solid var(--theme-control-border);color:var(--theme-text)!important;text-shadow:none!important;background:var(--theme-surface);border-radius:.7rem;padding:.35rem .6rem;min-height:36px;font-weight:600;font-size:.72rem}
+.focus-room.focus-room--camera:not(.focus-room--watch) .study-cameras__grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));max-width:60rem}
+.focus-room.focus-room--camera:not(.focus-room--watch) .study-cameras__grid:has(> .study-tile:only-child){grid-template-columns:minmax(0,1fr);max-width:25rem}
+.focus-room.focus-room--camera:not(.focus-room--watch) .study-cameras__grid:has(> .study-tile:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr));max-width:48rem}
+@media(max-width:480px){.focus-room.focus-room--camera:not(.focus-room--watch) .study-cameras__grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(pointer:coarse){.study-cameras__visibility-button{min-height:44px}}
+
+/* In the user's real desktop layout, two side-by-side camera thumbnails left
+   the entire lower half of the camera column empty. Give one or two guests
+   legible full-width portraits, with a height bounded by the room viewport. */
+@media(min-width:901px){
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__grid:has(> .study-tile:nth-child(2):last-child) {grid-template-columns:minmax(0,1fr)}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-cameras__grid:has(> .study-tile:nth-child(2):last-child) .study-tile__picture {aspect-ratio:auto;height:clamp(5.5rem,calc((100dvh - 19rem)/2),13rem)}
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras--side .study-watch-cameras__strip {max-height:clamp(12rem,calc(100dvh - 15rem),40rem)}
+}

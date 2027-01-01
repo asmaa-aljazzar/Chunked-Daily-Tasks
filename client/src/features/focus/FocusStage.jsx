@@ -94,6 +94,8 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
   const watchTimerHidden = Boolean(watchStage && sceneOnly)
   const watchCameraSide = Boolean(watchStage && cameraGrid && watchCamerasOpen && !sceneOnly)
   const watchSoundInSidebar = Boolean(watchCameraSide && sound)
+  const studySoundInSidebar = Boolean(!watch && cameraGrid && sound && !sceneOnly)
+  const soundInSidebar = watchSoundInSidebar || studySoundInSidebar
   useEffect(() => { if (!watchStage || !visible) setWatchTimerModalOpen(false) }, [watchStage,visible])
   function toggleWatchCameras() {
     const opening = !watchCameraSide
@@ -194,7 +196,7 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
     {panel && <details className="focus-mobile-options-group"><summary><Icon name="check" size={17}/><span>{t(panelLabel || 'Tasks')}</span><Icon name="chevron-down" size={14}/></summary><div className="focus-mobile-options-panel">{panel}</div></details>}
   </SidePanel>
 
-  if (cameraGrid || watch) return <section ref={stage} className={`focus-room focus-room--camera${watch ? ' focus-room--watch' : ''}${hidePet ? ' focus-room--hide-pet' : ''}`} data-camera-view={view} data-watch-timer-hidden={watchTimerHidden || undefined} data-watch-sound-sidebar={watchSoundInSidebar || undefined} data-watch-camera-side={watchCameraSide || undefined} data-watch-stage={watchStage || undefined} data-mobile-header={mobileHeader || undefined} data-nav-dock={navPosition} data-goal-exceeded={goalExceeded || undefined} style={backdropColor ? { backgroundColor: backdropColor, color: canvasTextColor(backdropColor) } : undefined} aria-labelledby={titleId}>
+  if (cameraGrid || watch) return <section ref={stage} className={`focus-room focus-room--camera${watch ? ' focus-room--watch' : ''}${hidePet ? ' focus-room--hide-pet' : ''}`} data-camera-view={view} data-watch-timer-hidden={watchTimerHidden || undefined} data-watch-sound-sidebar={watchSoundInSidebar || undefined} data-study-sound-sidebar={studySoundInSidebar || undefined} data-watch-camera-side={watchCameraSide || undefined} data-watch-stage={watchStage || undefined} data-mobile-header={mobileHeader || undefined} data-nav-dock={navPosition} data-goal-exceeded={goalExceeded || undefined} style={backdropColor ? { backgroundColor: backdropColor, color: canvasTextColor(backdropColor) } : undefined} aria-labelledby={titleId}>
     <header className={`focus-room__header${collapsedSidebar && navPosition === 'sidebar' ? ' focus-room__header--offset' : ''}`}>
       <div className="focus-room__heading"><h1 className="break-words" id={titleId}>{title}</h1>{(headerDetail || (watch && !timerOnly)) && <div className="focus-room__heading-detail">{headerDetail}{watchStage && <button type="button" className="focus-watch__timer-toggle" aria-haspopup="dialog" aria-expanded={watchTimerModalOpen} aria-label={uiT("Open timer")} title={uiT("Open timer")} onClick={() => setWatchTimerModalOpen(true)}><Icon name="clock" size={16}/><span role="timer">{time}</span><Icon name="chevron-down" size={14}/></button>}{watchStage && cameraGrid && <button type="button" className="focus-watch__timer-toggle focus-watch__camera-toggle" aria-expanded={watchCameraSide} aria-controls={watchCameraSide ? watchCamerasId : undefined} aria-label={uiT(watchCameraSide ? "Hide cameras" : "View cameras")} title={uiT(watchCameraSide ? "Hide cameras" : "View cameras")} onClick={toggleWatchCameras}><Icon name="sidebar" size={16}/><span>{uiT(watchCameraSide ? "Hide cameras" : "View cameras")}</span></button>}</div>}</div>
       <div className="focus-room__header-actions">{mobileHeader ? mobileOptionsButton : <>{actions}{settings?.length > 0 && <DropdownMenu portal label={uiT("Study room settings")} triggerClassName="focus-room__secondary focus-room__icon" trigger={<Icon name="settings" size={18} />} menuClassName="w-56" items={settings} />}</>}</div>
@@ -208,11 +210,11 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
       <div id={watchTimerId} className="study-camera-layout__scroll" hidden={watchStage || (sceneOnly && !watch && !cameraControlsOpen)}>{!watchStage && timer}{!watchStage && speakerSlot}{panel && <><button type="button" className="focus-room__secondary mt-2 w-full" aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)}>{t(panelLabel || "Tasks")}</button>{panelOpen && <div ref={panelAnchor} className="mt-3">{panel}</div>}</>}</div>
       {watchStage && speakerSlot}
       <div className="study-camera-layout__dock focus-room__room-tools" hidden={sceneOnly && !watch && !cameraControlsOpen}><SurfaceVisibilityContext.Provider value={visible && (Boolean(watch) || !sceneOnly || cameraControlsOpen)}>{roomControls}</SurfaceVisibilityContext.Provider></div>
-      {watchSoundInSidebar && <div className="study-camera-layout__sound focus-room__music-slot">{sound}</div>}
+      {soundInSidebar && <div className="study-camera-layout__sound focus-room__music-slot">{sound}</div>}
       </div>
     </aside></div>
     <div className="focus-room__camera-controls">
-    {sound && !watchSoundInSidebar && <div className="focus-room__music-slot">{sound}</div>}
+    {sound && !soundInSidebar && <div className="focus-room__music-slot">{sound}</div>}
     <div ref={viewMenu} className={`focus-room__view-menu${watch ? ' focus-room__view-menu--watch' : ''}`}><DropdownMenu portal label={uiT("Room view")} triggerClassName="focus-room__view-trigger inline-flex items-center gap-1.5" trigger={<>{view === 'scene' ? (watch ? uiT("Watch only") : uiT("Cameras only")) : view === 'timer' ? uiT("Timer only") : uiT("Full view")} <Icon name="chevron-down" size={15} /></>} items={[
         { label: 'Full view', onSelect: () => changeView('full') },
         { label: watch ? 'Watch only' : 'Cameras only', onSelect: () => changeView('scene') },

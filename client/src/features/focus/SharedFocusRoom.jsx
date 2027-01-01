@@ -35,7 +35,7 @@ const invitePattern = /^(?:[a-zA-Z0-9]{40}|[A-Z]{6})$/
 
 export { default as StudyTogether } from './StudyTogether'
 
-export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropActive, backdropColor, sound, watch, openWatch }) {
+export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropActive, backdropColor, sound, watch, openWatch, personalWatchState }) {
   const {t:uiT} = useI18n()
 
   const { t } = useI18n()
@@ -292,6 +292,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
     timerAction={timerAction}
     settings={room ? settings : []}
     actions={room ? <>
+      {!room.is_fixed && <button type="button" className="focus-room__secondary inline-flex items-center gap-2" aria-haspopup="dialog" disabled={busy} onClick={()=>{setWatchHidden(false);setFollowWatch(true);setRoomWatchOpen(true)}}><Icon name="play" size={17}/>{t("Watch together")}</button>}
       <button type="button" className="focus-room__secondary inline-flex items-center gap-2" aria-haspopup="dialog" disabled={busy} onClick={() => setTaskList('my')}><Icon name="check" size={18} />{t("Tasks")}</button>
       <button type="button" className="focus-room__secondary inline-flex items-center gap-2" disabled={busy} onClick={() => setConfirmExit('leave')}><Icon name="logout" size={18} />{t("Leave room")}</button>
     </> : <Link className="focus-room__secondary" to="/focus-room">{uiT("Back to Focus Room")}</Link>}
@@ -339,7 +340,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
     {showPersonalSettings && room && <TimerSettings settings={personal.settings} onClose={() => setShowPersonalSettings(false)} onSave={personal.updateSettings} onResetToday={async () => { await syncFocusHistory(userId); await api.delete('/api/focus-history/today'); personal.resetToday() }} />}
     {resetOpen && <ResetTimerDialog busy={busy} onClose={() => setResetOpen(false)} onRestart={async () => { if (followRoom) { if (await action('reset')) await action('start') } else { personal.selectMode(phase); personal.toggle() } setResetOpen(false) }} />}
     {showRoomSettings && room && host && <RoomSettingsPanel room={room} busy={busy} action={action} onClose={() => setShowRoomSettings(false)} />}
-    {roomWatchOpen && room && <WatchQueueEditor playlist={roomPlaylist} title={t("Watch together")} state={room.watch_state} premium={Boolean(room.watch_entitlements?.playlists)} editable={host} onClose={() => setRoomWatchOpen(false)} onChange={async (state) => { if (!await action('watch', state)) throw new Error('Could not update Watch together.'); setWatchHidden(false); setFollowWatch(true) }} />}
+    {roomWatchOpen && room && <WatchQueueEditor sharedQueue personalQueue={host && !room.watch_state?.items?.length ? personalWatchState : null} playlist={roomPlaylist} title={t("Watch together")} state={room.watch_state} premium={Boolean(room.watch_entitlements?.playlists)} editable={host} onClose={() => setRoomWatchOpen(false)} onChange={async (state) => { if (!await action('watch', state)) throw new Error('Could not update Watch together.'); setWatchHidden(false); setFollowWatch(true) }} />}
     {taskList === 'my' && room && <SidePanel title={t("My Day tasks")} onClose={() => setTaskList(null)}><div className="mt-4"><FocusDayTasks sharing={room.my_tasks} sharingBusy={busy} onShare={(input) => action('day-tasks', input)} /></div></SidePanel>}
     {showingList && taskList !== 'my' && <RoomTasks key={taskList} title={taskList === 'my' ? uiT("My tasks") : taskList === 'room' ? uiT("Shared room tasks") : uiT("{value1}'s tasks", {value1: otherList.name})}
       items={taskList === 'my' ? room.my_tasks.items : taskList === 'room' ? room.room_tasks : otherList.items}
