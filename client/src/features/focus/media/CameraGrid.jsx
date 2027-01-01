@@ -25,7 +25,7 @@ export function TrackPlayer({ track, audio = false, local = false }) {
     {blocked && <button type="button" className="study-tile__play" onClick={() => element?.play().then(() => setBlocked(false)).catch(() => {})}>{audio ? uiT("Enable room audio") : uiT("Play video")}</button>}</>
 }
 
-export default function CameraGrid({ members, userId, media, onCameraSettings }) {
+export default function CameraGrid({ members, userId, media, onCameraSettings, watchMode = false }) {
   const {t:uiT} = useUiI18n()
 
   const surfaceVisible = useContext(SurfaceVisibilityContext)
@@ -37,8 +37,9 @@ export default function CameraGrid({ members, userId, media, onCameraSettings })
   const me = members.find((member) => member.id === userId)
   const streams = [...media.remote, ...(me ? [{ identity: me.media_identity, local: true, video: media.localVideo, camera: Boolean(media.localVideo), microphone: !media.muted }] : [])]
   const { pages, current, shown } = participantPage(members, userId, streams, page, true)
-  const visible = hidden ? participantPage(me ? [me] : [], userId, streams, 0, true).shown : shown
-  const ids = hidden || tabHidden || !surfaceVisible ? '' : shown.filter((item) => item.id !== userId).map((item) => item.media_identity).join(',')
+  const camerasHidden = hidden && !watchMode
+  const visible = camerasHidden ? participantPage(me ? [me] : [], userId, streams, 0, true).shown : shown
+  const ids = camerasHidden || tabHidden || !surfaceVisible ? '' : shown.filter((item) => item.id !== userId).map((item) => item.media_identity).join(',')
   useEffect(() => {
     const visibility = () => setTabHidden(document.hidden)
     document.addEventListener('visibilitychange', visibility)
@@ -49,10 +50,10 @@ export default function CameraGrid({ members, userId, media, onCameraSettings })
     return () => subscribeVisible([])
   }, [ids, subscribeVisible])
   return <section className="study-cameras" aria-label={uiT("Study participants")}>
-    <div className="study-cameras__heading"><h2>{uiT("In good company") + " "}<span>{members.length}{" " + uiT("studying")}</span></h2>
+    {!watchMode && <div className="study-cameras__heading"><h2>{uiT("In good company") + " "}<span>{members.length}{" " + uiT("studying")}</span></h2>
       <label className="study-cameras__visibility"><input type="checkbox" checked={!hidden} onChange={(event) => setHidden(!event.target.checked)} />{" " + uiT("Show cameras")}</label>
-    </div>
-    {hidden && <p className="text-sm text-muted">{uiT("Other cameras are hidden for you. Your camera and room audio keep their current settings.")}</p>}
+    </div>}
+    {camerasHidden && <p className="text-sm text-muted">{uiT("Other cameras are hidden for you. Your camera and room audio keep their current settings.")}</p>}
     <div className="study-cameras__grid">{visible.map((member) => {
       const self = member.id === userId
       const remoteSpecial = member.profile_special
@@ -75,6 +76,6 @@ export default function CameraGrid({ members, userId, media, onCameraSettings })
         <CameraProfileArt decoration={decoration} motion={motion}/>
       </div>
     </article>})}</div>
-    {!hidden && pages > 1 && <nav className="study-cameras__pages" aria-label={uiT("Participant pages")}><button type="button" className="focus-room__secondary" aria-label={uiT("Previous participants")} disabled={current === 0} onClick={() => setPage(current - 1)}><Icon name="left" /></button><span aria-live="polite">{current + 1} / {pages}</span><button type="button" className="focus-room__secondary" aria-label={uiT("Next participants")} disabled={current >= pages - 1} onClick={() => setPage(current + 1)}><Icon name="right" /></button></nav>}
+    {!camerasHidden && pages > 1 && <nav className="study-cameras__pages" aria-label={uiT("Participant pages")}><button type="button" className="focus-room__secondary" aria-label={uiT("Previous participants")} disabled={current === 0} onClick={() => setPage(current - 1)}><Icon name="left" /></button><span aria-live="polite">{current + 1} / {pages}</span><button type="button" className="focus-room__secondary" aria-label={uiT("Next participants")} disabled={current >= pages - 1} onClick={() => setPage(current + 1)}><Icon name="right" /></button></nav>}
   </section>
 }
