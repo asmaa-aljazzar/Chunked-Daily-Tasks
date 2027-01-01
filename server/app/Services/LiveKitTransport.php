@@ -69,7 +69,13 @@ class LiveKitTransport
         $response = Http::acceptJson()->withToken($token)->connectTimeout(2)->timeout(5)
             ->withBody(json_encode((object) $payload, JSON_THROW_ON_ERROR), 'application/json')
             ->send('POST', $base.'/twirp/livekit.RoomService/'.$method);
+        // Cloud rooms and participants may disappear between ListRooms,
+        // ListParticipants, and a permission/removal request. A verified
+        // Twirp not_found for that particular room/participant is harmless;
+        // don't invalidate the entire media watchdog for a normal departure.
         if ($method === 'DeleteRoom' && $response->status() === 404) return [];
+        if (in_array($method, ['ListParticipants', 'UpdateParticipant', 'RemoveParticipant'], true)
+            && $response->status() === 404 && $response->json('code') === 'not_found') return [];
         $response->throw();
         return $response->json() ?? [];
     }
