@@ -78,6 +78,8 @@ class DecorationController extends Controller
         return [
             'presets' => $visiblePresets, 'custom' => $custom, 'premium' => $premium,
             'special_decoration_enabled'=>(bool)($settings->special_decoration_enabled??true),
+            'special_decoration_theme_id'=>$settings->special_decoration_theme_id,
+            'special_decoration_theme'=>$settings->special_decoration_theme_id ? \App\Models\Theme::query()->selectable($user)->whereNotNull('special_key')->find($settings->special_decoration_theme_id,\App\Models\Theme::PUBLIC_FIELDS) : null,
             'event_decoration_active'=>(bool)($eventDecoration||$legacyBirthday),
             'birthday_mode'=>$birthdayMode,'cosmetic_checkout_ready'=>app(\App\Services\StripeGateway::class)->ready(),
             'mode' => $settings->decoration_mode ?? 'auto',
@@ -110,6 +112,7 @@ class DecorationController extends Controller
             'mode' => 'sometimes|in:auto,manual,off',
             'motion' => 'sometimes|in:off,subtle,full',
             'special_decoration_enabled' => 'sometimes|boolean',
+            'special_decoration_theme_id'=>'sometimes|nullable|integer|exists:themes,id',
             'sprout_style' => 'sometimes|array:hat,face,outfit,seasonal',
             'sprout_style.hat' => ['sometimes',\Illuminate\Validation\Rule::in(\App\Support\SproutStyle::OPTIONS['hat'])],
             'sprout_style.face' => ['sometimes',\Illuminate\Validation\Rule::in(\App\Support\SproutStyle::OPTIONS['face'])],
@@ -140,8 +143,18 @@ class DecorationController extends Controller
             $settings->decoration_id = $decoration->id;
         } elseif (array_key_exists('selected_id', $data)) $settings->decoration_id = null;
         if (isset($data['mode'])) $settings->decoration_mode = $data['mode'];
+        if (array_key_exists('special_decoration_theme_id',$data)) {
+            $themeId=$data['special_decoration_theme_id'];
+            if ($themeId!==null) abort_unless(\App\Models\Theme::query()->selectable($user)->whereNotNull('special_key')->whereKey($themeId)->exists(),403,'This collection is not unlocked.');
+            $settings->special_decoration_theme_id=$themeId;
+            $settings->special_decoration_enabled=$themeId!==null;
+            if ($themeId!==null) {
+                \App\Support\EventAppearance::clear($settings,'decoration');
+                $settings->birthday_mode=false;
+            }
+        }
         if (isset($data['special_decoration_enabled'])) $settings->special_decoration_enabled = $data['special_decoration_enabled'];
-        elseif (array_key_exists('selected_id',$data)||isset($data['mode'])) $settings->special_decoration_enabled = false;
+        elseif (array_key_exists('selected_id',$data)||isset($data['mode'])) { $settings->special_decoration_enabled = false; $settings->special_decoration_theme_id=null; }
         if (array_key_exists('selected_id',$data)||isset($data['mode'])) {
             $birthdayKey=Decoration::birthdayCollection(Decoration::whereNull('user_id')->where('is_active',true)->get(),Decoration::birthdayToday($settings,\App\Support\ActivityDays::today($user)))?->eventKey(\App\Support\ActivityDays::today($user));
             if((!$birthdayKey||!array_key_exists($birthdayKey,$settings->event_appearance_choices??[]))&&(!isset($decoration)||$decoration->season!=='birthday'))$settings->birthday_mode=false;

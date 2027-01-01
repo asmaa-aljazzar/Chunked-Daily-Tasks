@@ -53,7 +53,7 @@ function ThemePreviewScene({theme,mode,phase,active=true}) {
     </div>
 }
 
-export default function ThemeCatalogPreview({theme,mode,ready,checkout,onClose,onUse}) {
+export default function ThemeCatalogPreview({theme,mode,ready,checkout,onClose,onUse,onUseDecoration,busy,error}) {
   const {t,language}=useI18n()
   const [previewMode,setPreviewMode]=useState(mode)
   const [phaseIndex,setPhaseIndex]=useState(2)
@@ -81,10 +81,10 @@ export default function ThemeCatalogPreview({theme,mode,ready,checkout,onClose,o
     {theme.special_key&&<p className="mt-3 text-sm font-medium">{t(theme.special_key==='daytime'?'Six palettes and decorations change with your local time.':'Includes a matching illustrated decoration.')}</p>}
     <p className="mt-3 text-sm text-muted">{t('This is a preview. Your saved appearance stays unchanged until you choose the theme.')}</p>
     {locked&&tier==='individual'&&<p className="mt-2 text-xs font-medium">{t('One-time purchase. Keep this theme permanently, even without Premium.')}</p>}
-    {checkout.error&&<p role="alert" className="mt-2 text-xs text-[var(--theme-danger)]">{t(checkout.error)}</p>}
+    {(checkout.error||error)&&<p role="alert" className="mt-2 text-xs text-[var(--theme-danger)]">{t(checkout.error||error)}</p>}
     <div className="mt-4 flex flex-wrap justify-end gap-2">
       {!(locked&&tier==='individual')&&<button type="button" className="focus-room__secondary" disabled={checkout.paying} onClick={onClose}>{t('Close')}</button>}
-      {!locked?<button type="button" className="focus-room__primary" onClick={()=>onUse(theme.id)}>{t('Use theme')}</button>:tier==='premium'?<UpgradeButton feature="More themes and personalization" featureUnavailable/>:tier==='individual'?<PaymentActions stripeReady={ready} paypalOptions={checkout.paypalOptions} currency={theme.currency} price={price} busy={checkout.paying} disabled={!price} onCancel={onClose} cancelLabel="Close" onPay={async provider=>{if(await checkout.buy('theme:'+theme.id,provider))onClose()}}/>:null}
+      {!locked?theme.special_key?<><button type="button" className="focus-room__secondary" disabled={busy} onClick={()=>onUse(theme.id,false)}>{t('Use theme only')}</button><button type="button" className="focus-room__secondary" disabled={busy} onClick={()=>onUseDecoration(theme.id)}>{t('Use decoration only')}</button><button type="button" className="focus-room__primary" disabled={busy} onClick={()=>onUse(theme.id,true)}>{t('Use both')}</button></>:<button type="button" className="focus-room__primary" disabled={busy} onClick={()=>onUse(theme.id)}>{t('Use theme')}</button>:tier==='premium'?<UpgradeButton feature="More themes and personalization" featureUnavailable/>:tier==='individual'?<PaymentActions stripeReady={ready} paypalOptions={checkout.paypalOptions} currency={theme.currency} price={price} busy={checkout.paying} disabled={!price} onCancel={onClose} cancelLabel="Close" onPay={async provider=>{if(await checkout.buy('theme:'+theme.id,provider))onClose()}}/>:null}
     </div>
   </Modal>
 }

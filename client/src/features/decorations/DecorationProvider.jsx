@@ -11,6 +11,7 @@ import './decorations.css'
 
 import { useTheme } from '../theme/ThemeContext'
 import { useAppearanceTesting } from '../theme/AppearanceTestingContext'
+import { dayPaletteAt,specialAppearance,specialDecoration } from '../theme/specialCollections'
 
 const DecorationContext = createContext(null)
 
@@ -77,11 +78,20 @@ export function DecorationProvider({ user, children }) {
     return {...state,...o,mode,selected_id:selected,active:!Object.hasOwn(o,'mode')&&!Object.hasOwn(o,'selected_id')?state.active:mode==='off'?null:mode==='manual'?(catalog.find(x=>String(x.id)===String(selected))??null):state.active,presets:catalog.filter(x=>!x.user_id),custom:catalog.filter(x=>x.user_id===userId),sprout_catalog:testingCatalog.sprout_catalog,sprout_style:{...state.sprout_style,...o.sprout_style},premium:true,birthday_mode:Object.hasOwn(o,'selected_id')||Object.hasOwn(o,'mode')?false:state.birthday_mode,animated_frame_allowed:true,card_transparency_allowed:true,event_invitation:null,event_invitations:[],appearance_testing:true,cosmetic_checkout_ready:false,sprout_checkout_ready:false}
   },[state,testingEnabled,testingDecoration,testingCatalog,userId])
   const bundleEnabled=effective?.special_decoration_enabled!==false
-  const bundle=effective&&bundleEnabled&&!effective.event_decoration_active?theme?.bundledDecoration:null
+  const explicitId=effective?.special_decoration_theme_id
+  const explicitTheme=testingEnabled&&Object.hasOwn(testingDecoration??{},'special_decoration_theme_id')?testingCatalog.themes.find(item=>String(item.id)===String(explicitId)):effective?.special_decoration_theme
+  const [phase,setPhase]=useState(()=>dayPaletteAt(new Date(),user?.timezone))
+  useEffect(()=>{
+    if(explicitTheme?.special_key!=='daytime')return
+    const update=()=>setPhase(dayPaletteAt(new Date(),user?.timezone))
+    update();const timer=setInterval(update,15000);return()=>clearInterval(timer)
+  },[explicitTheme?.special_key,user?.timezone])
+  const matching=explicitId?specialDecoration(specialAppearance(explicitTheme,theme?.mode??'light',phase)):theme?.bundledDecoration
+  const bundle=effective&&bundleEnabled&&!effective.event_decoration_active?matching:null
   const active = bundle || effective?.active || null
   const decoratedState=bundle?.motif==='water'?{...effective,real_motion:effective.workspace_edges||effective.real_motion}:effective
   const motion = effective?.motion || 'subtle'
-  return <DecorationContext.Provider value={{ state:decoratedState, active, motion, busy, error, bundleActive:Boolean(bundle), bundleAvailable:Boolean(theme?.bundledDecoration),
+  return <DecorationContext.Provider value={{ state:decoratedState, active, motion, busy, error, bundleActive:Boolean(bundle), bundleAvailable:Boolean(matching),
     refresh: () => setReload((value) => value + 1),
     setPreference: (value) => testing?.enabled?testing.setDecoration(value):request('patch', '/api/decorations/preference', value),
     create: (value) => testing?.enabled?testing.changeCustom('create',null,value):request('post', '/api/decorations', value),

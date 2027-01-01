@@ -96,13 +96,15 @@ export default function AppearanceTestingProvider({user,children}){
   useEffect(()=>()=>{generation.current++},[])
   const toggle=useCallback(()=>change(!enabled),[change,enabled])
   const setTheme=useCallback(changes=>{
-    if(current.current){const base=current.current;const special=Object.hasOwn(changes,'theme_id')&&base.catalog.themes.find(t=>String(t.id)===String(changes.theme_id))?.special_key;commit({...base,theme:{...base.theme,...changes},decoration:special?{...base.decoration,special_decoration_enabled:true}:base.decoration})}
+    if(current.current){const base=current.current;const special=Object.hasOwn(changes,'theme_id')&&base.catalog.themes.find(t=>String(t.id)===String(changes.theme_id))?.special_key;commit({...base,theme:{...base.theme,...changes},decoration:special&&changes.collection_decoration!==false?{...base.decoration,special_decoration_enabled:true,special_decoration_theme_id:changes.theme_id,event_decoration_active:false}:special&&(!base.decoration.special_decoration_theme_id||String(base.decoration.special_decoration_theme_id)===String(changes.theme_id))?{...base.decoration,special_decoration_enabled:false}:base.decoration})}
     return Promise.resolve({testing_only:true})
   },[commit])
   const setDecoration=useCallback(changes=>{
     if(current.current){
       const base=current.current
       const decoration={...base.decoration,...changes}
+      if(Object.hasOwn(changes,'special_decoration_theme_id')){decoration.special_decoration_enabled=changes.special_decoration_theme_id!==null;decoration.event_decoration_active=false}
+      else if(Object.hasOwn(changes,'selected_id')||Object.hasOwn(changes,'mode')){decoration.special_decoration_enabled=false;decoration.special_decoration_theme_id=null;decoration.event_decoration_active=false}
       if(changes.sprout_style)decoration.sprout_style={...base.decoration.sprout_style,...changes.sprout_style}
       commit({...base,decoration})
     }
