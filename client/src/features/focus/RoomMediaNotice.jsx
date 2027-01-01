@@ -60,7 +60,7 @@ export default function RoomMediaNotice({ feedback, failure, connecting, retryLa
     }
   }, [open, visible, feedback, direction, retryLabel])
   return <div className="room-tools__notice">
-    <button ref={anchorRef} type="button" className="room-tools__button room-tools__notice-trigger" title={feedback} aria-label={t("Media connection status")} aria-expanded={open && visible} aria-controls={open && visible ? id : undefined} onClick={() => setOpen((value) => !value)}><Icon name={connecting ? "repeat" : "info"} size={19}/></button>
+    <button ref={anchorRef} type="button" className="room-tools__button room-tools__notice-trigger" aria-label={t("Media connection status")} aria-expanded={open && visible} aria-controls={open && visible ? id : undefined} onClick={() => setOpen((value) => !value)}><Icon name={connecting ? "repeat" : "info"} size={19}/></button>
     <span className="sr-only" role={failure ? "alert" : "status"}>{feedback}</span>
     {open && visible && createPortal(<div dir={direction} className="chunked-user-shell contents" style={theme}>
       <div ref={popupRef} id={id} role="region" aria-label={t("Media connection status")} className="room-tools__feedback room-tools__feedback-portal" style={{ visibility: 'hidden' }}>

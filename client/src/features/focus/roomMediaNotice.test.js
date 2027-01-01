@@ -34,3 +34,8 @@ test('notice opens above a low anchor and respects scrolled visual viewport', ()
   assert.ok(p.top >= 112 && p.top + 160 < 480)
   assert.ok(p.left >= 32 && p.left+p.width <= 338)
 })
+test('the explicit connection popup is the only visible warning, without a native title tooltip', () => {
+  assert.doesNotMatch(notice, /title=\{feedback\}/)
+  assert.equal((notice.match(/className="room-tools__feedback room-tools__feedback-portal"/g) ?? []).length, 1)
+  assert.match(notice, /aria-expanded=\{open && visible\}/)
+})
