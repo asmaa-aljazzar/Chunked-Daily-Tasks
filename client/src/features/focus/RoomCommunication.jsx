@@ -102,7 +102,7 @@ export default function RoomCommunication({ room, busy, url, action, media, user
   const remoteTracks = joined && sfu ? media.remote.flatMap((participant) => participant.audio) : []
   return <div className="room-tools">
     {speakerTarget && createPortal(<div className="room-tools__speakers" aria-live="polite" aria-atomic="true">
-      {speakers.map((member) => <span key={member.id} className="room-tools__speaker"><Icon name="microphone" size={14} /><span>{member.id === userId ? uiT("You") : member.name}</span><span className="sr-only">{" " + uiT("speaking")}</span></span>)}
+      {speakers.map((member) => <span key={member.id} className="room-tools__speaker"><span className="room-tools__speaker-wave" aria-hidden="true"><i/><i/><i/></span><span className="room-tools__speaker-name">{member.id === userId ? uiT("You") : member.name}</span><span className="sr-only">{" " + uiT("speaking")}</span></span>)}
     </div>, speakerTarget)}
     <div className="room-tools__bar" role="group" aria-label={uiT("Study room controls")}>
       <Tool label={uiT("People ({value1}/{value2})", {value1: room.members.length, value2: room.member_limit})} icon="people" badge={room.members.length} active={panel === 'people'} aria-expanded={panel === 'people'} onClick={() => togglePanel('people')} />

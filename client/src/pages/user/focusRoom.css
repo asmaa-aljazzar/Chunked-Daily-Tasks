@@ -742,9 +742,9 @@ body:has(.dialog-backdrop:not([aria-hidden="true"])) .focus-media__youtube-host 
 .focus-mini-timer:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .room-policy-tags { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
 .room-policy-tags > span { display: inline-flex; align-items: center; gap: .3rem; border-radius: 999px; padding: .25rem .5rem; font-size: .65rem; background: var(--theme-tint); color: var(--theme-text); }
-.room-session-speakers { height: 2.25rem; min-height: 2.25rem; overflow: hidden; padding: .25rem; }
-.room-session-speakers .room-tools__speakers { justify-content: center; flex-wrap: nowrap; }
-.room-session-speakers .room-tools__speaker { min-width: 0; padding: .2rem .4rem; font-size: .65rem; }
+.room-session-speakers { min-height: 2rem; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding:.2rem; scrollbar-width: thin; }
+.room-session-speakers .room-tools__speakers { width:max-content; min-width:100%; justify-content:center; flex-wrap:nowrap; }
+.room-session-speakers .room-tools__speaker { flex-shrink:0; min-width:0; max-width:11rem; padding:.2rem .5rem; font-size:.72rem; background:var(--theme-tint); border-color:transparent; }
 
 .focus-mini-timer { right: auto; bottom: auto; width: 12rem; min-width: 0; max-width: calc(100vw - 24px); padding: .65rem .75rem; user-select: none; }
 .focus-mini-timer__header { display: flex; align-items: center; min-width: 0; gap: .35rem; }
@@ -1003,3 +1003,6 @@ html[data-page-scrolling] .focus-room__mobile-scroll-thumb{opacity:.85}
 @media(max-width:360px){
  .focus-room[data-mobile-header] .focus-room__chunk-remaining{padding-inline-start:0;border-inline-start:0;border-top:1px solid color-mix(in srgb,currentColor 22%,transparent);padding-top:.15rem}
 }
+
+/* The player remains mounted, but is sized to its reserved layout slot. */
+.focus-media__persistent-player[data-in-flow] .focus-media__music-bar { flex-wrap:wrap; justify-content:center; }

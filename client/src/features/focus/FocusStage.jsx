@@ -37,6 +37,8 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
   const [edgeOpen, setEdgeOpen] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
   const [cameraControlsOpen, setCameraControlsOpen] = useState(false)
+  const [watchCamerasOpen, setWatchCamerasOpen] = useState(true)
+  const watchCamerasId = useId()
   const [mobileHeader, setMobileHeader] = useState(() => window.matchMedia('(max-width: 43rem), (max-height: 480px) and (pointer: coarse)').matches)
   const [mobileOptionsOpen, setMobileOptionsOpen] = useState(false)
   useEffect(() => { const query = window.matchMedia('(max-width: 43rem), (max-height: 480px) and (pointer: coarse)'); const change = () => { setMobileHeader(query.matches); if (!query.matches) setMobileOptionsOpen(false) }; query.addEventListener('change', change); return () => query.removeEventListener('change', change) }, [])
@@ -183,11 +185,12 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
     </header>
     {status && <div className="focus-room__status">{status}</div>}
     <div className="focus-room__camera-scene">{backdrop}{visible && <RoomDecorations context={decoration} watch={Boolean(watch)} backdropActive={backdropActive}/>}</div>
-    <div className="study-camera-layout"><main hidden={timerOnly}>{!timerOnly && <>{watch}{cameraGrid && (watch ? <details className="mt-4"><summary className="cursor-pointer text-sm font-semibold">{uiT("Cameras")}</summary>{cameraGrid}</details> : cameraGrid)}</>}</main><aside ref={cameraPopover} className="study-camera-layout__sidebar" aria-label={uiT("Room timer and controls")}>
+    <div className="study-camera-layout"><main hidden={timerOnly}>{!timerOnly && <>{watch}{cameraGrid && (watch ? <section className="study-watch-cameras"><button type="button" className="study-watch-cameras__toggle" aria-expanded={watchCamerasOpen} aria-controls={watchCamerasId} onClick={() => setWatchCamerasOpen(open => !open)}><Icon name="camera" size={17}/><span>{uiT("Cameras")}</span><Icon name={watchCamerasOpen ? "chevron-up" : "chevron-down"} size={16}/></button><div id={watchCamerasId} hidden={!watchCamerasOpen}><SurfaceVisibilityContext.Provider value={visible && watchCamerasOpen}>{cameraGrid}</SurfaceVisibilityContext.Provider></div></section> : cameraGrid)}</>}</main><aside ref={cameraPopover} className="study-camera-layout__sidebar" aria-label={uiT("Room timer and controls")}>
       {sceneOnly && <button type="button" className="study-camera-layout__compact-timer" aria-label={uiT("{value1}, {value2} controls", {value1: time ?? 'Room timer', value2: cameraControlsOpen ? uiT("hide") : uiT("show")})} aria-expanded={cameraControlsOpen} onClick={() => setCameraControlsOpen((open) => !open)}><Icon name="clock" size={16} /><span role="timer">{time}</span><Icon name={cameraControlsOpen ? 'chevron-down' : 'settings'} size={15} /></button>}
       <div className="study-camera-layout__scroll" hidden={sceneOnly && !cameraControlsOpen}>{timer}{speakerSlot}{panel && <><button type="button" className="focus-room__secondary mt-2 w-full" aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)}>{t(panelLabel || "Tasks")}</button>{panelOpen && <div ref={panelAnchor} className="mt-3">{panel}</div>}</>}</div>
       <div className="study-camera-layout__dock focus-room__room-tools" hidden={sceneOnly && !cameraControlsOpen}><SurfaceVisibilityContext.Provider value={visible && (!sceneOnly || cameraControlsOpen)}>{roomControls}</SurfaceVisibilityContext.Provider></div>
     </aside></div>
+    <div className="focus-room__camera-controls">
     {sound && <div className="focus-room__music-slot">{sound}</div>}
     <div ref={viewMenu} className={`focus-room__view-menu${watch ? ' focus-room__view-menu--watch' : ''}`}><DropdownMenu portal label={uiT("Room view")} triggerClassName="focus-room__view-trigger inline-flex items-center gap-1.5" trigger={<>{view === 'scene' ? (watch ? uiT("Watch only") : uiT("Cameras only")) : view === 'timer' ? uiT("Timer only") : uiT("Full view")} <Icon name="chevron-down" size={15} /></>} items={[
         { label: 'Full view', onSelect: () => changeView('full') },
@@ -196,7 +199,8 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
         { label: fullscreen ? 'Exit fullscreen' : 'Fullscreen', onSelect: toggleFullscreen },
         { label: 'Hide pet', icon: hidePet ? 'check' : undefined, onSelect: () => setHidePet((value) => !value) },
       ]} /><button type="button" className="focus-room__inline-dismiss" aria-label={fullscreen ? uiT("Exit fullscreen") : uiT("Enter fullscreen")} title={fullscreen ? uiT("Exit fullscreen") : uiT("Enter fullscreen")} onClick={toggleFullscreen}><Icon name="fullscreen" size={17} /></button></div>
-    {watch && <button type="button" className="focus-room__view-menu focus-room__view-trigger" onClick={openWatch}><Icon name="play" size={16} />{t("Videos")}</button>}
+    {watch && timerOnly && <button type="button" className="focus-room__view-menu focus-room__view-trigger" onClick={openWatch}><Icon name="play" size={16} />{t("Videos")}</button>}
+    </div>
     {mobileHeader && !compact && <span ref={mobileScrollThumb} className="focus-room__mobile-scroll-thumb" aria-hidden="true" hidden/>}
     {mobileOptionsDrawer}
   </section>
