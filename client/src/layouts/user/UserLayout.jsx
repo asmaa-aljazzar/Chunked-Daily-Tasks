@@ -139,7 +139,8 @@ function UserWorkspace({ status, user }) {
   useEffect(() => {
     if (!restoreHorizontalFocus.current) return
     restoreHorizontalFocus.current = false
-    (horizontalCollapsed ? horizontalOpenButton : horizontalCloseButton).current?.focus()
+    const button = horizontalCollapsed ? horizontalOpenButton : horizontalCloseButton
+    button.current?.focus()
   }, [horizontalCollapsed])
 
   useEffect(() => {
