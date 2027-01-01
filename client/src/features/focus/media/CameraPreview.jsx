@@ -1,4 +1,6 @@
-import UpgradeButton from '../../billing/UpgradeButton'
+import CameraBackgroundGallery from './CameraBackgroundGallery'
+import { decorationEffectPattern } from './cameraDecorationScenes.js'
+import { photoEffectPattern } from './cameraPhoto.js'
 import { useI18n } from '../../locale/useI18n'
 import { useContext, useEffect, useRef, useState } from 'react'
 import SurfaceVisibilityContext from '../../../components/ui/SurfaceVisibilityContext'
@@ -9,7 +11,7 @@ import Icon from '../../../components/ui/Icon'
 import { toast } from 'sonner'
 import { cameraDeviceId } from './devicePreference'
 import { displayedCamera, releasePreview, takePreview } from './cameraPreviewOwnership'
-import { backgroundScenes, createApprovedCamera, deviceChoice, deviceError, loadStudyMedia, sceneImage } from './studyMedia'
+import { approvedDecorationImage, approvedPhotoImage, backgroundScenes, createApprovedCamera, deviceChoice, deviceError, loadStudyMedia, sceneImage } from './studyMedia'
 
 const field = 'w-full rounded-lg border border-soft bg-[var(--theme-surface)] px-3 py-2 text-sm'
 
@@ -38,7 +40,7 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
   const [customAllowed, setCustomAllowed] = useState(false)
   const [imageUploadsReady, setImageUploadsReady] = useState(false)
   const [custom, setCustom] = useState([])
-  const [uploadedName, setUploadedName] = useState('')
+  const [backgroundMode, setBackgroundMode] = useState(() => preferences?.effect && preferences.effect !== 'none' && preferences.effect !== 'blur' && !photoEffectPattern.test(preferences.effect) ? 'chunked' : 'photos')
   const [testLevel, setTestLevel] = useState(null)
   const micOn = liveRoom ? liveMicrophoneOn : testLevel !== null
   const video = useRef(null)
@@ -144,7 +146,8 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
   }
 
   async function changeEffect(value) {
-    if (!track || busy) return
+    if (busy || value === effect) return
+    if (!track) { if (value === 'none') setEffect('none'); return }
     setBusy(true); setError('')
     try { await applyEffect(value) }
     finally { if (alive.current) setBusy(false) }
@@ -157,6 +160,8 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
       let options = { mode: 'disabled' }
       if (value === 'blur') options = { mode: 'background-blur', blurRadius: 12 }
       else if (backgroundScenes.some((scene) => scene.id === value)) options = { mode: 'virtual-background', imagePath: sceneImage(value) }
+      else if (decorationEffectPattern.test(value)) options = { mode: 'virtual-background', imagePath: await approvedDecorationImage(value) }
+      else if (photoEffectPattern.test(value)) options = { mode: 'virtual-background', imagePath: await approvedPhotoImage(value) }
       else if (value.startsWith('custom:')) {
         const id = value.slice(7)
         if (!images.current.has(id)) {
@@ -190,29 +195,31 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
       const form = new FormData(); form.append('image', file)
       const { data } = await api.post('/api/camera-backgrounds', form)
       if (alive.current) {
-        setCustom((items) => [...items, { id: data.id }])
-        setUploadedName(file.name)
+        setCustom((items) => [{ id: data.id }, ...items])
         await applyEffect(`custom:${data.id}`)
       }
     } catch (failure) { if (alive.current) setError(failure.response?.data?.message || 'Could not save this background. Use JPG, PNG, or WebP under 5 MB and 2048 × 2048 pixels.') }
     finally { if (alive.current) setBusy(false) }
   }
 
-  async function removeCustom() {
-    if (!effect.startsWith('custom:') || busy) return
+  async function removeCustom(id) {
+    if (!custom.some(item => item.id === id) || busy || joining) return false
     setBusy(true); setError('')
-    const id = effect.slice(7)
     try {
-      if (liveCamera) await onStopLiveCamera?.()
-      releasePreview(owned); processor.current = null; setTrack(null); setEffect('none')
-      await api.delete(`/api/camera-backgrounds/${id}`)
-      if (alive.current) {
-        setCustom((items) => items.filter((item) => item.id !== id))
-        setUploadedName('')
+      if (effect === 'custom:' + id) {
+        // Deleting the active background must never expose a raw live camera.
+        if (liveCamera) await onStopLiveCamera?.()
+        releasePreview(owned); processor.current = null; setTrack(null); setEffect('none')
       }
-    } catch { if (alive.current) setError('Could not delete this background. Try again.') }
+      await api.delete('/api/camera-backgrounds/' + id)
+      if (images.current.has(id)) { URL.revokeObjectURL(images.current.get(id)); images.current.delete(id) }
+      if (alive.current) setCustom((items) => items.filter((item) => item.id !== id))
+      return true
+    } catch { if (alive.current) setError('Could not delete this background. Try again.'); return false }
     finally { if (alive.current) setBusy(false) }
   }
+
+  function selectBackgroundMode(mode) { setBackgroundMode(mode) }
 
   async function testMicrophone() {
     if (liveRoom) { await onToggleLiveMicrophone?.(); return }
@@ -259,7 +266,7 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
       <button type="button" className="focus-room__primary" disabled={busy || joining || (policy === 'required' && !track)} onClick={() => confirm(Boolean(track))}>{t("Continue")}</button>
       <button type="button" className="focus-room__secondary focus-room__icon" aria-label={uiT("Close camera preview")} disabled={joining} onClick={onClose}><Icon name="close" size={18} /></button>
     </div>}>
-    <div className="study-preview" aria-label={uiT("Local camera preview")}>
+    <div className="study-preview-dialog__left"><div className="study-preview" aria-label={uiT("Local camera preview")}>
       {track ? <video ref={video} autoPlay muted playsInline className="h-full w-full object-cover" /> : <p>{uiT("Camera is off")}</p>}
       <div className="study-preview__devices" role="group" aria-label={uiT("Preview devices")}>
         <button type="button" className="study-preview__device" aria-label={liveRoom ? uiT(micOn ? "Mute microphone" : "Unmute microphone") : uiT(micOn ? "Turn preview microphone off" : "Turn preview microphone on")} title={liveRoom ? uiT(micOn ? "Mute microphone" : "Unmute microphone") : uiT("Test microphone locally, without broadcasting")} aria-pressed={micOn} disabled={busy || joining || (liveRoom && liveMicrophoneDisabled)} onClick={testMicrophone}><Icon name={micOn ? 'microphone' : 'microphone-off'} size={18} /></button>
@@ -267,33 +274,19 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
       </div>
       {track && <span className="study-preview__label">{uiT(borrowed ? "Camera is live in the room" : "Only you can see this")}</span>}
     </div>
-    <div className="study-preview-dialog__settings grid grid-cols-2 gap-3">
-      <div className="grid min-w-0 content-start gap-3">
+    <div className="study-preview-dialog__devices-grid">
+      <div className="study-preview-dialog__device-fields">
       <label className="grid gap-1 text-xs">{t("Camera")}<Select className={field} disabled={busy || joining} value={camera} onChange={(event) => selectCamera(event.target.value)}><option value="">{t("System default")}</option>{devices.filter((item) => item.kind === 'videoinput').map((item, index) => <option key={item.deviceId || index} value={item.deviceId}>{item.label || uiT("Camera {value1}", {value1: index + 1})}</option>)}</Select></label>
       <label className="grid gap-1 text-xs">{t("Microphone")}<Select className={field} disabled={busy || joining || testLevel !== null} value={microphone} onChange={(event) => selectMicrophone(event.target.value)}><option value="">{t("System default")}</option>{devices.filter((item) => item.kind === 'audioinput').map((item, index) => <option key={item.deviceId || index} value={item.deviceId}>{item.label || uiT("Microphone {value1}", {value1: index + 1})}</option>)}</Select></label>
-        <div className="h-9 overflow-hidden">
+        <div className="study-preview-dialog__meter">
           {!liveRoom && testLevel !== null && <label className="grid gap-1 text-xs">{uiT("Microphone level (no playback)")}<meter min="0" max="1" value={testLevel} className="w-full" /></label>}
         </div>
       </div>
-      <div className="min-w-0">
-    <label className="grid gap-1 text-xs">{t("Background")}<Select value={effect} disabled={!track || busy || joining || !effectsSupported} className={field} onChange={(event) => changeEffect(event.target.value)}>
-      <option value="none">{uiT("Original background")}</option><option value="blur">{uiT("Blur (free)")}</option>{backgroundScenes.map((item) => <option key={item.id} value={item.id}>{item.name}{" " + uiT("(free)")}</option>)}{customAllowed && custom.map((item, index) => <option key={item.id} value={`custom:${item.id}`}>{uiT("My background") + " "}{index + 1}</option>)}
-    </Select></label>
-    <div className="mt-3 min-h-20">
-    {customAllowed ? <div>
-      <input ref={uploadInput} type="file" accept="image/png,image/jpeg,image/webp" disabled={!track || busy || joining || !imageUploadsReady || !effectsSupported} onChange={upload} hidden />
-      <button type="button" disabled={!track || busy || joining || !imageUploadsReady || !effectsSupported} onClick={() => uploadInput.current?.click()}
-        className="flex w-full items-center gap-3 rounded-xl border border-dashed border-[var(--theme-control-border)] bg-[var(--theme-tint)] px-3 py-3 text-start text-sm text-[var(--theme-text)] transition-colors hover:bg-[var(--theme-tint-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50">
-        <Icon name="image" size={21} className="shrink-0 text-[var(--primary)]" /><span className="min-w-0 flex-1 font-medium">{uiT("Upload background")}</span><Icon name="plus" size={16} className="shrink-0" />
-      </button>
-      <div className="mt-2 flex h-6 min-w-0 items-center gap-2">
-        <div role="status" className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted">{uploadedName && <><Icon name="check" size={14} className="shrink-0 text-[var(--primary)]" /><span className="truncate" title={uploadedName}>{uiT("Uploaded:") + " "}{uploadedName}</span></>}</div>
-        {effect.startsWith('custom:') && <button type="button" className="shrink-0 text-xs underline" disabled={busy || joining} onClick={removeCustom}>{uiT("Delete background")}</button>}
-      </div>
-    </div> : <UpgradeButton feature="Custom camera backgrounds" featureUnavailable />}
-    </div>
-      </div>
-    </div>
+    </div></div>
+    <CameraBackgroundGallery effect={effect} mode={backgroundMode} onMode={selectBackgroundMode} onChoose={changeEffect}
+      custom={custom} customAllowed={customAllowed} imageUploadsReady={imageUploadsReady}
+      disabled={!track || busy || joining || !effectsSupported} busy={busy || joining} uploadInput={uploadInput}
+      onUpload={upload} onRemove={removeCustom} />
     <div className="study-preview-dialog__feedback text-xs">
       {borrowed && <p className="m-0 text-muted">{uiT("Changing the camera or background pauses your broadcast until you confirm the new preview.")}</p>}
       {error && <p role="alert" title={error} className="m-0 text-[var(--theme-danger)]">{error}</p>}

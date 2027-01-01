@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux'
 import { modalDraftKey, useModalDraft } from '../../hooks/useModalDraft'
 import UpgradeButton from '../billing/UpgradeButton'
 import { useI18n } from '../locale/useI18n'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import api from '../../api'
 import SidePanel from '../../components/ui/SidePanel'
@@ -11,6 +11,7 @@ import Select from '../../components/ui/Select'
 import Icon from '../../components/ui/Icon'
 import RoomPolicyTags from './RoomPolicyTags'
 import { publicRoomFeedback } from './publicRoomFeedback'
+import { normalizeRoomCode, isCompleteRoomCode, ROOM_LOOKUP_DELAY } from './roomCodeLookup'
 
 const endpoint = '/api/focus-rooms'
 const choices = { create: ['Create room', 'plus'], join: ['Join with code', 'arrow'], public: ['Browse public rooms', 'globe'] }
@@ -46,6 +47,7 @@ export default function StudyTogether({ settings, onClose }) {
   const [refresh, setRefresh] = useState(0)
   const [directory, setDirectory] = useState(null)
   const activeRequest = useRef(null)
+  const checkedCode = useRef(null)
   const busy = creating || checking
   const canCreate = capabilities?.entitlements.rooms.create
   const maxMembers = capabilities?.max_room_members ?? 0
@@ -68,7 +70,27 @@ export default function StudyTogether({ settings, onClose }) {
     return () => request.abort()
   }, [mode, refresh])
 
-  function choose(next) { setMode(next); setError(''); setPreview(null) }
+  function resetLookup() {
+    activeRequest.current?.abort()
+    activeRequest.current = null
+    checkedCode.current = null
+    setChecking(false)
+    setPreview(null)
+    setError('')
+  }
+
+  function choose(next) {
+    if (creating || next === mode) return
+    resetLookup()
+    setMode(next)
+  }
+
+  function changeInvite(value) {
+    const normalized = normalizeRoomCode(value)
+    if (normalized === invite) return
+    resetLookup()
+    setInvite(normalized)
+  }
 
   async function create(event) {
     event.preventDefault()
@@ -86,11 +108,12 @@ export default function StudyTogether({ settings, onClose }) {
       }
     } catch (failure) {
       if (!request.signal.aborted) setError(feedback(failure, 'Could not create the room. Please try again.'))
-    } finally { if (!request.signal.aborted) setCreating(false) }
+    } finally { if (activeRequest.current === request) { activeRequest.current = null; setCreating(false) } }
   }
 
-  async function checkRoom(code) {
-    if (busy) return
+  const checkRoom = useCallback(async (code, retry = false) => {
+    if (creating || activeRequest.current || (!retry && checkedCode.current === code)) return
+    checkedCode.current = code
     setChecking(true)
     setError('')
     setPreview(null)
@@ -99,25 +122,37 @@ export default function StudyTogether({ settings, onClose }) {
     try {
       const { data } = await api.get(`${endpoint}/${code}/preview`, { signal: request.signal, timeout: 10000 })
       if (request.signal.aborted) return
+      checkedCode.current = data.join_code || code
       setPreview(data)
       setInvite(data.join_code || '')
       setMode('join')
     } catch (failure) {
       if (!request.signal.aborted) setError(failure.response?.status === 404 ? 'This room is closed, expired, or the link is invalid.' : feedback(failure, 'Could not check that room. Please try again.'))
-    } finally { if (!request.signal.aborted) setChecking(false) }
-  }
+    } finally {
+      if (activeRequest.current === request) {
+        activeRequest.current = null
+        setChecking(false)
+      }
+    }
+  }, [creating, setInvite, setMode])
+
+  useEffect(() => {
+    if (mode !== 'join' || !isCompleteRoomCode(invite) || checkedCode.current === invite) return
+    const timer = setTimeout(() => checkRoom(invite), ROOM_LOOKUP_DELAY)
+    return () => clearTimeout(timer)
+  }, [mode, invite, checkRoom])
 
   function checkLink(event) {
     event.preventDefault()
-    const code = invite.trim().toUpperCase()
-    if (!/^[A-Z]{6}$/.test(code)) { setPreview(null); setError('Enter the six-letter room code.'); return }
-    checkRoom(code)
+    const code = normalizeRoomCode(invite)
+    if (!isCompleteRoomCode(code)) { setPreview(null); setError('Enter the six-letter room code.'); return }
+    if (!preview) checkRoom(code, Boolean(error))
   }
 
   const publicResult = directory?.refresh === refresh ? directory : null
-  return <SidePanel title={t("Study together")} busy={busy} onClose={onClose} className={mode === 'public' ? 'study-room-directory' : ''} contentClassName={mode === 'public' ? 'study-room-directory-content' : ''}>
+  return <SidePanel title={t("Study together")} busy={creating} onClose={onClose} className={mode === 'public' ? 'study-room-directory' : ''} contentClassName={mode === 'public' ? 'study-room-directory-content' : ''}>
     <div className="study-entry-options mt-4 grid gap-2" role="group" aria-label={uiT("Study together options")}>
-      {Object.entries(choices).map(([key, [label, icon]]) => <button type="button" key={key} disabled={busy} aria-pressed={mode === key} onClick={() => choose(key)}
+      {Object.entries(choices).map(([key, [label, icon]]) => <button type="button" key={key} disabled={creating} aria-pressed={mode === key} onClick={() => choose(key)}
         className="flex min-h-12 items-center gap-3 rounded-xl border border-soft px-3 py-2 text-start text-sm font-medium hover:bg-[var(--theme-tint)] aria-pressed:border-[var(--primary)] aria-pressed:bg-[var(--theme-tint)] disabled:opacity-50">
         <Icon name={icon} size={17} /><span className="min-w-0 flex-1">{t(label)}{key === 'create' && capabilities && !canCreate && <span className="mt-0.5 flex items-center gap-1 text-[10px] font-semibold text-[var(--primary)]">{!premiumMember && <Icon name="crown" size={12} />}{t(premiumMember ? 'Manage subscription' : 'Premium')}</span>}</span><Icon name="right" className="study-entry-arrow ms-auto text-muted rtl:rotate-180" />
       </button>)}
@@ -145,8 +180,10 @@ export default function StudyTogether({ settings, onClose }) {
           </form>}
     </section>}
     {mode === 'join' && <section className="mt-5" aria-label={uiT("Join a study room with code")}>
-      <form className="grid gap-3" onSubmit={checkLink}><label className="text-xs font-medium">{t("Room code")}<input required value={invite} onChange={(event) => { setInvite(event.target.value.toUpperCase()); setPreview(null); setError('') }} disabled={busy} className={field} placeholder="ABCDEF" maxLength={6} autoCapitalize="characters" /></label>
-        <button type="submit" disabled={busy} className={secondary}>{checking ? uiT("Checking…") : uiT("Check room")}</button>
+      <form className="grid gap-3" onSubmit={checkLink}><label className="text-xs font-medium">{t("Room code")}<input required value={invite} onChange={(event) => changeInvite(event.target.value)} disabled={creating} className={field} placeholder="ABCDEF" autoCapitalize="characters" autoComplete="off" spellCheck={false} aria-describedby="room-code-hint" /></label>
+        {checking ? <p id="room-code-hint" role="status" className="m-0 text-xs text-muted">{uiT("Checking…")}</p>
+          : error && isCompleteRoomCode(invite) ? <button id="room-code-hint" type="submit" disabled={creating} className={secondary}>{t("Retry")}</button>
+          : !preview ? <p id="room-code-hint" className="m-0 text-xs text-muted">{uiT("Enter the six-letter room code.")}</p> : <span id="room-code-hint" className="sr-only">{t("Join room")}</span>}
       </form>
       {preview && <div className="mt-4 grid gap-3 rounded-xl border border-soft p-3">
         <h3 className="m-0 break-words text-sm font-semibold">{preview.name}</h3><p className="m-0 text-xs text-muted">{preview.owner_name}</p>

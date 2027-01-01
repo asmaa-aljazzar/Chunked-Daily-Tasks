@@ -107,3 +107,38 @@
   .dialog-backdrop > .room-task-drawer { height: 100%; max-height: 100%; min-height: 0; }
   .room-task-drawer .focus-media__input { font-size: 16px; min-height: 44px; }
 }
+/* Match the existing task checkbox and keep title/action aligned in the drawer. */
+.room-task-list { display: grid; gap: .7rem; min-width: 0; }
+.room-task-list__items { display: grid; gap: .45rem; min-width: 0; }
+.room-task-list__row {
+  display: flex; align-items: center; gap: .45rem; min-width: 0;
+  min-height: 3rem; padding: .35rem .45rem .35rem .7rem;
+  border: 1px solid var(--theme-control-border); border-radius: .75rem;
+  background: color-mix(in srgb, var(--theme-surface) 88%, var(--theme-tint));
+}
+.room-task-list__label { display: flex; flex: 1; align-items: center; gap: .65rem; min-width: 0; }
+.room-task-list__label > span:first-child { margin: 0; }
+.room-task-list__title { min-width: 0; overflow-wrap: anywhere; font-size: .9rem; line-height: 1.45; }
+.room-task-list__remove {
+  display: grid; place-items: center; flex: 0 0 auto; width: 2.4rem; min-height: 2.4rem;
+  color: var(--theme-muted); background: transparent; border: 1px solid transparent; border-radius: .65rem;
+}
+.room-task-list__remove:hover:not(:disabled), .room-task-list__remove:focus-visible {
+  color: var(--theme-danger); background: var(--theme-danger-tint); border-color: var(--theme-danger);
+}
+.room-task-list__form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: .5rem; min-width: 0; }
+.room-task-list .room-task-list__input { min-width: 0; min-height: 44px; border-radius: .75rem; padding: .6rem .75rem; font-size: .9rem; }
+.chunked-user-shell .room-task-list .room-task-list__input:focus, .room-task-list .room-task-list__input:focus-visible {
+  outline: 1px solid var(--primary); outline-offset: 1px; border-color: var(--primary);
+}
+.room-task-list__add {
+  min-height: 44px; min-width: 3.5rem; padding: .5rem .85rem; border: 1px solid var(--primary);
+  border-radius: .75rem; background: var(--primary); color: var(--theme-on-primary);
+  font-weight: 650; font-size: .85rem; white-space: nowrap;
+}
+.room-task-list__add:disabled { background: var(--theme-tint); color: var(--theme-muted); border-color: var(--theme-control-border); cursor: default; }
+.room-task-list__remove:disabled { opacity: .55; cursor: default; }
+@media (pointer: coarse), (max-width: 640px) {
+  .room-task-list__remove { width: 44px; min-height: 44px; }
+  .room-task-list .room-task-list__input { font-size: 16px; }
+}
