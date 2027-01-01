@@ -632,6 +632,7 @@ export const workspaceArabicMessages = {
   "Could not sign out. Try again.": "تعذّر تسجيل الخروج. حاول مجددًا.",
   "Close navigation": "إغلاق التنقل",
   "Open navigation": "فتح التنقل",
+  "Keep navigation open": "إبقاء شريط التنقل مفتوحًا",
   "Your day is a guide, not a scorecard. Plans can change.": "يومك دليل لك وليس مقياسًا لنجاحك. قد تتغير الخطط.",
   "Password": "كلمة المرور",
   "Forgot password?": "نسيت كلمة المرور؟",

@@ -321,13 +321,20 @@ html[data-page-scrolling] .chunked-user-shell .main-canvas {
 
 /* The horizontal navigation must remain above fixed Focus Room scenery. */
 @media (min-width:768px) {
- .chunked-user-shell .user-workspace:has(.focus-session-surface:not([hidden]) .focus-room:not(.focus-room--compact)) > header[data-nav-dock="top"] {
+ .chunked-user-shell .user-workspace:has(.focus-session-surface:not([hidden]) .focus-room:not(.focus-room--compact)) > header[data-nav-dock="top"]:not([data-nav-overlay]) {
    position:relative; z-index:35; isolation:isolate; flex:none; background:var(--theme-surface);
  }
  .chunked-user-shell .user-workspace:has(.focus-session-surface:not([hidden]) .focus-room:not(.focus-room--compact)) > header[data-nav-dock="bottom"] {
    isolation:isolate; background:var(--theme-surface);
  }
- .chunked-user-shell .user-workspace:has(>header[data-nav-dock]):has(.focus-session-surface:not([hidden]) .focus-room:not(.focus-room--compact)) > .main-canvas {
+ .chunked-user-shell .user-workspace:is([data-navigation-dock="top"],[data-navigation-dock="bottom"]):has(.focus-session-surface:not([hidden]) .focus-room:not(.focus-room--compact)) > .main-canvas {
    position:relative; isolation:isolate; min-height:0;
  }
+}
+
+@media (min-width:768px) {
+ .chunked-user-shell .user-workspace:is([data-navigation-dock="top"],[data-navigation-dock="bottom"]) { --workspace-dock-height:72px; }
+ .chunked-user-shell .user-workspace[data-horizontal-collapsed] { --workspace-dock-height:0px; }
+ .chunked-user-shell .horizontal-nav-reveal { width:44px; height:28px; }
+ .chunked-user-shell header[data-nav-overlay] { isolation:isolate; box-shadow:0 4px 20px #0003; }
 }

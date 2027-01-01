@@ -24,7 +24,7 @@
 .focus-room [hidden] { display: none !important; }
 @media (min-width: 48rem) {
   .main-canvas:has(> .focus-session-surface:not([hidden]) .focus-room:is([data-nav-dock="top"], [data-nav-dock="bottom"])) {
-    flex: 0 0 calc(100dvh - 72px);
+    flex: 0 0 calc(100dvh - var(--workspace-dock-height, 72px));
     min-height: 0;
   }
   .focus-room:is([data-nav-dock="top"], [data-nav-dock="bottom"]):not(.focus-room--compact) {

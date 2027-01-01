@@ -5,7 +5,7 @@
     --rail-nav-height: 0px;
   }
   [data-day-chunk-rail][data-horizontal="true"] {
-    --rail-nav-height: 72px;
+    --rail-nav-height: var(--workspace-dock-height, 72px);
   }
   .day-chunk-rail-panel {
     position: sticky;
