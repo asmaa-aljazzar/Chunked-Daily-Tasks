@@ -14,9 +14,8 @@ import { roomShareUrl } from './roomInvite'
 import FocusStage from './FocusStage'
 import Icon from '../../components/ui/Icon'
 import RoomTasks from './RoomTasks'
-import FocusDayTasks from './FocusDayTasks'
+import RoomTasksPanel from './RoomTasksPanel'
 import RoomCurrentChunk, { useRoomCurrentChunk } from './RoomCurrentChunk'
-import SidePanel from '../../components/ui/SidePanel'
 import TimerSettings from './TimerSettings'
 import RoomSettingsPanel from './RoomSettingsPanel'
 import FocusWatch from './FocusWatch'
@@ -296,7 +295,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
     settings={room ? settings : []}
     actions={room ? <>
       {!room.is_fixed && <button type="button" className="focus-room__secondary inline-flex items-center gap-2" aria-haspopup="dialog" disabled={busy} onClick={()=>{setWatchHidden(false);setFollowWatch(true);setRoomWatchOpen(true)}}><Icon name="play" size={17}/>{t("Watch together")}</button>}
-      <button type="button" className="focus-room__secondary inline-flex items-center gap-2" aria-haspopup="dialog" disabled={busy} onClick={() => setTaskList('my')}><Icon name="check" size={18} />{t("Tasks")}</button>
+      <button type="button" className="focus-room__secondary inline-flex items-center gap-2" aria-haspopup="dialog" disabled={busy} onClick={() => setTaskList('room')}><Icon name="check" size={18} />{t("Tasks")}</button>
     </> : <Link className="focus-room__secondary" to="/focus-room">{uiT("Back to Focus Room")}</Link>}
     status={error || (room?.camera_policy === 'required' && !media.localVideo) ? <>{error && <p role="alert">{t(error)} {!room && error !== "You were removed from this room by the owner." && invitePattern.test(invite) &&
       <button type="button" onClick={() => { setError(''); admissionApproved.current = false; setRetry((value) => value + 1) }}>{t("Retry")}</button>}</p>}
@@ -343,14 +342,8 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
     {resetOpen && <ResetTimerDialog busy={busy} onClose={() => setResetOpen(false)} onRestart={async () => { if (followRoom) { if (await action('reset')) await action('start') } else { personal.selectMode(phase); personal.toggle() } setResetOpen(false) }} />}
     {showRoomSettings && room && host && <RoomSettingsPanel room={room} busy={busy} action={action} onClose={() => setShowRoomSettings(false)} />}
     {roomWatchOpen && room && <WatchQueueEditor sharedQueue personalQueue={host && !room.watch_state?.items?.length ? personalWatchState : null} playlist={roomPlaylist} title={t("Watch together")} state={room.watch_state} premium={Boolean(room.watch_entitlements?.playlists)} editable={host} onClose={() => setRoomWatchOpen(false)} onChange={async (state) => { if (!await action('watch', state)) throw new Error('Could not update Watch together.'); setWatchHidden(false); setFollowWatch(true) }} />}
-    {taskList === 'my' && room && <SidePanel title={t("My Day tasks")} onClose={() => setTaskList(null)}><div className="mt-4"><FocusDayTasks sharing={room.my_tasks} sharingBusy={busy} onShare={(input) => action('day-tasks', input)} /></div></SidePanel>}
-    {showingList && taskList !== 'my' && <RoomTasks key={taskList} title={taskList === 'my' ? uiT("My tasks") : taskList === 'room' ? uiT("Shared room tasks") : uiT("{value1}'s tasks", {value1: otherList.name})}
-      items={taskList === 'my' ? room.my_tasks.items : taskList === 'room' ? room.room_tasks : otherList.items}
-      shared={taskList === 'my' ? room.my_tasks.shared : undefined}
-      editable={taskList === 'my' || (taskList === 'room' && host)} busy={busy} onClose={() => setTaskList(null)}
-      onSave={async (items, shared) => {
-        if (await action('tasks', { scope: taskList === 'my' ? 'personal' : 'room', items, shared })) setTaskList(null)
-      }} />}
+    {room && (taskList === 'room' || taskList === 'my') && <RoomTasksPanel key={taskList} initialTab={taskList} room={room} host={host} busy={busy} action={action} onClose={() => setTaskList(null)}/>}
+    {showingList && otherList && <RoomTasks key={taskList} title={uiT("{value1}'s tasks", {value1: otherList.name})} items={otherList.items} editable={false} busy={busy} onClose={() => setTaskList(null)}/>}
     {showInvite && room && <Modal title={uiT("Invite people")} className="max-w-md" onClose={() => setShowInvite(false)}>
       <p className="mt-3 text-sm text-muted">{t("Share this link to join the room directly. New members must create and verify an account, and may need beta approval.")}</p>
       <div className="study-invite-link">
