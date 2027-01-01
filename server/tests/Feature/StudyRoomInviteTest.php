@@ -41,6 +41,14 @@ class StudyRoomInviteTest extends TestCase
         return URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id'=>$user->id,'hash'=>sha1($user->email)]);
     }
 
+    public function test_room_state_exposes_the_canonical_share_hostname(): void
+    {
+        config(['app.frontend_url' => 'https://chunked.example']);
+        [$host, $room] = $this->room();
+        $this->actingAs($host)->getJson('/api/focus-rooms/'.$room['invite'])
+            ->assertOk()->assertJsonPath('share_origin', 'https://chunked.example');
+    }
+
     public function test_registration_verification_continues_into_room_without_code(): void
     {
         Notification::fake();

@@ -30,3 +30,9 @@ test('unsafe redirect targets, malformed tokens, codes and extra path components
   assert.equal(roomInviteFromPath('//other.example/focus-room/'+token), null)
   assert.equal(roomInviteFromPath('/focus-room/'+token+'/other'), null)
 })
+
+test('configured public hostname is used from legacy IP visits and invalid configuration falls back', () => {
+  assert.equal(roomShareUrl('https://192.0.2.1', token, 'https://chunked.example'), `https://chunked.example/focus-room/${token}`)
+  assert.equal(roomShareUrl('https://192.0.2.1', token, 'javascript:alert(1)'), `https://192.0.2.1/focus-room/${token}`)
+  assert.equal(roomShareUrl('https://192.0.2.1', 'ABCDEF', 'https://chunked.example'), '')
+})

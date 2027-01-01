@@ -16,7 +16,16 @@ export function roomAuthPath(path, invite) {
   return roomInviteToken(invite) ? `${path}#room=${invite}` : path
 }
 
-export function roomShareUrl(origin, invite) {
+export function roomShareUrl(origin, invite, shareOrigin) {
   const path = roomInvitePath(invite)
-  return path ? new URL(path, origin).href : ''
+  if (!path) return ''
+  // The configured public hostname keeps invites clickable even when someone
+  // visited the older IP address. Local fixtures keep their own origin.
+  if (shareOrigin) {
+    try {
+      const canonical = new URL(shareOrigin)
+      if (['http:', 'https:'].includes(canonical.protocol) && !canonical.username && !canonical.password) return new URL(path, canonical.origin).href
+    } catch { /* Use the current origin if configuration is unavailable. */ }
+  }
+  return new URL(path, origin).href
 }

@@ -1006,3 +1006,13 @@ html[data-page-scrolling] .focus-room__mobile-scroll-thumb{opacity:.85}
 
 /* The player remains mounted, but is sized to its reserved layout slot. */
 .focus-media__persistent-player[data-in-flow] .focus-media__music-bar { flex-wrap:wrap; justify-content:center; }
+
+.study-invite-link { display:grid; gap:.6rem; margin-top:.9rem; min-width:0; }
+.study-invite-link input { min-height:42px; color:var(--theme-text); background:var(--theme-surface); text-overflow:ellipsis; }
+.study-invite-copy { display:inline-flex; justify-content:center; align-items:center; gap:.5rem; min-height:44px; line-height:1.25; }
+.study-invite-copy > svg { flex:none; }
+.study-invite-code { margin-top:.9rem; padding:.75rem; border:1px solid var(--theme-track); background:var(--theme-tint); border-radius:.85rem; }
+.study-invite-code__row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.5rem; margin-top:.5rem; }
+.study-invite-code__row > strong { font-size:1.1rem; letter-spacing:.14em; }
+.study-invite-actions { display:flex; justify-content:flex-end; margin-top:.85rem; }
+.study-invite-actions > button { min-height:44px; min-width:5.5rem; }

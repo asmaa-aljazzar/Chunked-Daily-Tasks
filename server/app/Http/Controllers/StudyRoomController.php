@@ -396,7 +396,7 @@ class StudyRoomController extends FocusRoomController
             return [...$list, 'source' => 'day', 'items' => $query->orderBy('sort_order')->limit(100)->get()->map(fn ($task) => ['id' => (string) $task->id, 'title' => $task->title, 'done' => $task->completed_at !== null])->all()];
         })->values();
         return [...$result, 'background' => $background, 'is_fixed' => $room->is_fixed, 'policy_revision' => $room->policy_revision,
-            'join_code' => $room->join_code, 'watch_state' => $creator ? app(\App\Services\FocusWatch::class)->visible($room->watch_state, $creator) : null,
+            'join_code' => $room->join_code, 'share_origin' => config('app.frontend_url'), 'watch_state' => $creator ? app(\App\Services\FocusWatch::class)->visible($room->watch_state, $creator) : null,
             'media' => ['enabled' => app(LiveKitTransport::class)->ready(), 'epoch' => $room->media_room]];
     }
 }
