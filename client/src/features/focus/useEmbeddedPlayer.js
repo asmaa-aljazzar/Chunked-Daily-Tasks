@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ensureYouTubePlaying, ensureYouTubePaused } from './youtubePlaybackCommands'
 
 const providerScripts = new Map()
 
@@ -99,8 +100,8 @@ export default function useEmbeddedPlayer(media, hostRef, enabled, scene = false
               clearTimeout(timeout)
               controls.current = {
                 toggle: () => player.getPlayerState() === 1 ? player.pauseVideo() : player.playVideo(),
-                play: () => player.playVideo(),
-                pause: () => player.pauseVideo(),
+                play: () => ensureYouTubePlaying(player),
+                pause: () => ensureYouTubePaused(player),
                 mute: (muted) => muted ? player.mute() : player.unMute(),
                 volume: (volume) => player.setVolume(volume),
                 next: () => player.nextVideo(), previous: () => player.previousVideo(), playAt: (index) => player.playVideoAt(index),
