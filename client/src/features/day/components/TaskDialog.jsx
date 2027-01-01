@@ -2,7 +2,7 @@ import { hasPremiumFeatureAccess } from '../../billing/featureAccess'
 import UpgradeButton from '../../billing/UpgradeButton'
 import { useI18n } from '../../locale/useI18n'
 import { clearModalDraft, useModalDraft } from '../../../hooks/useModalDraft'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { useSelector } from 'react-redux'
 import Icon from '../../../components/ui/Icon'
 import Modal from '../../../components/ui/Modal'
@@ -11,7 +11,6 @@ import TextField from '../../../components/ui/TextField'
 import SproutMascot from '../../../components/user/SproutMascot'
 import {TASK_TITLE_MAX_LENGTH } from '../taskLimits'
 import TaskAiSuggestion from './TaskAiSuggestion'
-import { readTaskAiPreference, writeTaskAiPreference } from '../taskAiPreference'
 import GoalSelect from '../../goals/GoalSelect'
 import TaskStepCheckbox from './TaskStepCheckbox'
 
@@ -32,21 +31,11 @@ export default function TaskDialog({ draftKey, chunks, date, task, initialChunkI
   const [watching, setWatching] = useState(false)
   const [closeConfirm, setCloseConfirm] = useState(false)
   const [titleError, setTitleError] = useState('')
-  const userId = useSelector((state) => state.auth.user?.id)
   const premium = useSelector((state) => hasPremiumFeatureAccess(state.auth.user))
-  const [aiEnabled, setAiEnabled] = useState(() => {
-    try {
-      const legacy = Boolean(draftKey && sessionStorage.getItem(draftKey + ':aiEnabled') === 'true')
-      return readTaskAiPreference(localStorage, userId, legacy)
-    } catch { return false }
-  })
+  // AI is explicitly opt-in for each task-form opening, even for saved drafts.
+  const [aiEnabled, setAiEnabled] = useState(false)
   const [mobilePane, setMobilePane] = useState('task')
   const showAi = premium && aiEnabled
-  useEffect(() => {
-    if (premium) {
-      try { writeTaskAiPreference(localStorage, userId, aiEnabled) } catch { /* Storage is optional. */ }
-    }
-  }, [premium, userId, aiEnabled])
   function toggleAi() {
     setAiEnabled((enabled) => !enabled)
     setMobilePane('task')

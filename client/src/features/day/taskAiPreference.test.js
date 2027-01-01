@@ -1,21 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readTaskAiPreference, writeTaskAiPreference, taskAiSignature } from './taskAiPreference.js'
+import { readFile } from 'node:fs/promises'
+import { taskAiSignature } from './taskAiPreference.js'
 
-function storage() {
-  const data = new Map()
-  return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) }
-}
-
-test('AI toggle is remembered across task forms and isolated by account', () => {
-  const browser = storage()
-  assert.equal(readTaskAiPreference(browser, 1), false)
-  writeTaskAiPreference(browser, 1, true)
-  assert.equal(readTaskAiPreference(browser, 1), true)
-  assert.equal(readTaskAiPreference(browser, 2), false)
-  writeTaskAiPreference(browser, 1, false)
-  assert.equal(readTaskAiPreference(browser, 1, true), false)
-  assert.equal(readTaskAiPreference(browser, 2, true), true)
+test('each task dialog starts with AI off and mounts the suggestions only after opt-in', async () => {
+  const source = await readFile(new URL('./components/TaskDialog.jsx', import.meta.url), 'utf8')
+  assert.match(source, /const \[aiEnabled, setAiEnabled\] = useState\(false\)/)
+  assert.match(source, /const showAi = premium && aiEnabled/)
+  assert.match(source, /\{showAi && <aside[^>]*>[\s\S]*?<TaskAiSuggestion/)
+  assert.doesNotMatch(source, /readTaskAiPreference|writeTaskAiPreference|:aiEnabled/)
 })
 test('applying a suggestion does not automatically invalidate the draft advice', () => {
   const task = { title: 'Read a chapter', description: '', plannedDate: '2026-12-28', chunkId: '', priority: 'low', goalId: '', includeJournal: false }
