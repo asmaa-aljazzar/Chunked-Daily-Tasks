@@ -77,7 +77,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
   const writing = useRef(false)
   const revision = useRef(0)
   const url = `${endpoint}/${invite}`
-  const inviteLink = roomShareUrl(window.location.origin, room?.invite)
+  const inviteLink = roomShareUrl(window.location.origin, room?.invite, room?.share_origin)
   const media = useStudyMedia(url, room?.media?.epoch, Boolean(room?.media?.enabled))
   const publishCamera = media.publishCamera
   useEffect(() => {
@@ -350,10 +350,12 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
       }} />}
     {showInvite && room && <Modal title={uiT("Invite people")} className="max-w-md" onClose={() => setShowInvite(false)}>
       <p className="mt-3 text-sm text-muted">{t("Share this link to join the room directly. New members must create and verify an account, and may need beta approval.")}</p>
-      <label className="mt-3 grid gap-1 text-sm font-semibold">{t("Room invite link")}<input dir="ltr" className="w-full min-w-0 rounded-lg border border-soft px-3 py-2 text-sm" value={inviteLink} readOnly onFocus={(event) => event.currentTarget.select()} /></label>
-      <button type="button" className="focus-room__primary mt-2 w-full" onClick={copyInvite}><Icon name="link" size={16}/>{t("Copy invite link")}</button>
-      {room.join_code && <div className="mt-4 rounded-xl border border-soft bg-[var(--theme-tint)] p-3"><p className="m-0 text-xs text-muted">{t("Joining from inside Chunked? Use the room code.")}</p><div className="mt-2 flex flex-wrap items-center justify-between gap-2"><strong dir="ltr" className="tracking-widest">{room.join_code}</strong><button type="button" className="focus-room__secondary" onClick={copyCode}>{t("Copy room code")}</button></div></div>}
-      <button type="button" className="focus-room__secondary mt-3 w-full" onClick={() => setShowInvite(false)}>{t("Done")}</button>
+      <div className="study-invite-link">
+        <label className="grid min-w-0 gap-1 text-sm font-semibold">{t("Room invite link")}<input dir="ltr" className="w-full min-w-0 rounded-lg border border-soft px-3 py-2 text-sm" value={inviteLink} readOnly onFocus={(event) => event.currentTarget.select()} /></label>
+        <button type="button" className="focus-room__primary study-invite-copy" onClick={copyInvite}><Icon name="link" size={17}/><span>{t("Copy invite link")}</span></button>
+      </div>
+      {room.join_code && <div className="study-invite-code"><p className="m-0 text-xs text-muted">{t("Joining from inside Chunked? Use the room code.")}</p><div className="study-invite-code__row"><strong dir="ltr" className="tracking-widest">{room.join_code}</strong><button type="button" className="focus-room__secondary study-invite-copy" onClick={copyCode}>{t("Copy room code")}</button></div></div>}
+      <div className="study-invite-actions"><button type="button" className="focus-room__secondary" onClick={() => setShowInvite(false)}>{t("Done")}</button></div>
     </Modal>}
   </>
 }
