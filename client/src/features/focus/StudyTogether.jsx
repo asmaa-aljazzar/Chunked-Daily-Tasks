@@ -115,11 +115,11 @@ export default function StudyTogether({ settings, onClose }) {
   }
 
   const publicResult = directory?.refresh === refresh ? directory : null
-  return <SidePanel title={t("Study together")} busy={busy} onClose={onClose}>
-    <div className="mt-4 grid gap-2" role="group" aria-label={uiT("Study together options")}>
+  return <SidePanel title={t("Study together")} busy={busy} onClose={onClose} className={mode === 'public' ? 'study-room-directory' : ''} contentClassName={mode === 'public' ? 'study-room-directory-content' : ''}>
+    <div className="study-entry-options mt-4 grid gap-2" role="group" aria-label={uiT("Study together options")}>
       {Object.entries(choices).map(([key, [label, icon]]) => <button type="button" key={key} disabled={busy} aria-pressed={mode === key} onClick={() => choose(key)}
         className="flex min-h-12 items-center gap-3 rounded-xl border border-soft px-3 py-2 text-start text-sm font-medium hover:bg-[var(--theme-tint)] aria-pressed:border-[var(--primary)] aria-pressed:bg-[var(--theme-tint)] disabled:opacity-50">
-        <Icon name={icon} size={17} /><span className="min-w-0 flex-1">{t(label)}{key === 'create' && capabilities && !canCreate && <span className="mt-0.5 flex items-center gap-1 text-[10px] font-semibold text-[var(--primary)]">{!premiumMember && <Icon name="crown" size={12} />}{t(premiumMember ? 'Manage subscription' : 'Premium')}</span>}</span><Icon name="right" className="ms-auto text-muted rtl:rotate-180" />
+        <Icon name={icon} size={17} /><span className="min-w-0 flex-1">{t(label)}{key === 'create' && capabilities && !canCreate && <span className="mt-0.5 flex items-center gap-1 text-[10px] font-semibold text-[var(--primary)]">{!premiumMember && <Icon name="crown" size={12} />}{t(premiumMember ? 'Manage subscription' : 'Premium')}</span>}</span><Icon name="right" className="study-entry-arrow ms-auto text-muted rtl:rotate-180" />
       </button>)}
     </div>
     {mode === 'create' && <section className="mt-5" aria-label={uiT("Create a study room")}>
@@ -154,12 +154,12 @@ export default function StudyTogether({ settings, onClose }) {
         <button type="button" className={primary} disabled={busy || (!preview.already_joined && preview.member_count >= preview.member_limit)} onClick={() => navigate(`/focus-room/${preview.invite}`)}>{preview.already_joined ? uiT("Return to room") : preview.member_count >= preview.member_limit ? uiT("Room is full") : uiT("Join room")}</button>
       </div>}
     </section>}
-    {mode === 'public' && <section className="mt-5" aria-label={uiT("Active public rooms")}>
-      <div className="mb-3 flex items-center justify-between gap-2"><h3 className="m-0 text-sm font-semibold">{uiT("Active now")}</h3><button type="button" className={secondary} disabled={busy || !publicResult} onClick={() => setRefresh((value) => value + 1)}>{t("Refresh")}</button></div>
+    {mode === 'public' && <section className="study-room-directory-section mt-5" aria-label={uiT("Active public rooms")}>
+      <div className="study-room-directory-heading mb-3 flex items-center justify-between gap-2"><h3 className="m-0 text-sm font-semibold">{uiT("Active now")}</h3><button type="button" className={secondary} disabled={busy || !publicResult} onClick={() => setRefresh((value) => value + 1)}>{t("Refresh")}</button></div>
       {!publicResult ? <p role="status" className="text-sm text-muted">{uiT("Finding rooms…")}</p> : publicResult.error ? <p role="alert" className="text-sm text-[var(--theme-danger)]">{t(publicResult.error)}</p>
         : !publicResult.rooms.length ? <p className="text-sm text-muted">{uiT("No public rooms have an available seat right now. Try again later or use a room link.")}</p>
-          : <ul className="m-0 grid max-h-[45dvh] gap-2 overflow-y-auto p-0 pe-1">{publicResult.rooms.map((room) => <li key={room.invite} className="flex min-w-0 items-center gap-3 rounded-xl border border-soft p-3">
-            <div className="min-w-0 flex-1"><p className="m-0 truncate text-sm font-medium" title={room.name}>{room.name}</p><p className="m-0 truncate text-[10px] text-muted">{room.owner_name}</p><p className="mb-0 mt-1 text-xs text-muted">{room.member_count}/{room.member_limit}{" " + uiT("participants")}</p><RoomPolicyTags room={room} /></div>
+          : <ul className="study-room-directory-grid m-0 grid gap-2 overflow-y-auto p-0 pe-1">{publicResult.rooms.map((room) => <li key={room.invite} className="study-room-directory-card grid min-w-0 gap-3 rounded-xl border border-soft p-3">
+            <div className="min-w-0 flex-1"><p className="study-room-directory-title m-0 break-words text-sm font-medium" title={room.name}>{room.name}</p><p className="m-0 break-words text-[10px] text-muted">{room.owner_name}</p><p className="mb-0 mt-1 text-xs text-muted">{room.member_count}/{room.member_limit}{" " + uiT("participants")}</p><RoomPolicyTags room={room} /></div>
             <button type="button" className={secondary} disabled={busy} aria-label={uiT("Preview {value1}", {value1: room.name})} onClick={() => checkRoom(room.invite)}>{uiT("Preview")}</button>
           </li>)}</ul>}
     </section>}

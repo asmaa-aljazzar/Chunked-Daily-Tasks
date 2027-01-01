@@ -895,3 +895,19 @@ body:has(.dialog-backdrop:not([aria-hidden="true"])) .focus-media__youtube-host 
   .focus-room__desk > .room-decoration-overlay { mask-image:linear-gradient(to bottom,#000 0%,#000 16%,#0004 40%,#0004 68%,#000a 100%); }
   .focus-room__desk > .room-decoration-overlay .workspace-edge__canopy{opacity:.85}
 }
+
+/* Public room browsing: the directory owns its scroll, not the drawer. */
+.focus-media__drawer.study-room-directory{width:min(100%,34rem)}
+.study-room-directory>.study-room-directory-content{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.study-room-directory-content>.modal-decorated-heading,.study-room-directory-content>.study-entry-options,.study-room-directory-heading{flex-shrink:0}
+.study-room-directory-section{display:flex;flex:1;flex-direction:column;min-height:0}
+.study-room-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;flex:1;min-height:0;max-height:none;overscroll-behavior:contain;scrollbar-gutter:stable}
+.study-room-directory-card{align-content:start;grid-template-rows:1fr auto;min-width:0;background:color-mix(in srgb,var(--theme-surface) 95%,var(--theme-text));border-color:var(--theme-control-border)}
+.study-room-directory-card .room-policy-tags>span{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.study-room-directory-card .room-policy-tags svg{flex-shrink:0}
+.study-room-directory-card>button{width:100%;min-height:44px;color:var(--theme-text)}
+.study-room-directory-content>.study-entry-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+.study-room-directory-content>.study-entry-options>button{flex-direction:column;justify-content:center;gap:.35rem;text-align:center;min-height:44px;padding:.5rem .3rem;font-size:.75rem}
+.study-room-directory-content>.study-entry-options>button>.study-entry-arrow{display:none}
+@media(max-width:440px){.study-room-directory-card{padding:.6rem;gap:.5rem}.study-room-directory-card .room-policy-tags{gap:.25rem}.study-room-directory-card .room-policy-tags>span{padding:.2rem .35rem;font-size:.62rem}.study-room-directory-content>.study-entry-options>button{font-size:.7rem}.study-room-directory-card .study-room-directory-title{font-size:.85rem}}
+@media(max-height:430px){.study-room-directory-content>.study-entry-options{margin-top:.3rem}.study-room-directory-content>.study-entry-options>button{flex-direction:row;min-height:44px}.study-room-directory-section{margin-top:.5rem}.study-room-directory .modal-decorated-heading{min-height:2.5rem;padding-block-start:.5rem}}
