@@ -412,3 +412,28 @@
 }
 
 .focus-room.focus-room--camera .study-watch-cameras--side .study-cameras__grid:has(> .study-tile:only-child) {grid-template-columns:minmax(0,1fr)}
+
+/* Compact room/media controls share one card below the cameras. The camera
+   visibility button lives next to the countdown, not in a separate banner. */
+.focus-room.focus-room--watch[data-watch-camera-side=true] .study-watch-cameras__strip {margin-top:0}
+.focus-room.focus-room--watch[data-watch-camera-side=true] .study-camera-layout__timer-card {gap:0}
+.focus-room.focus-room--watch[data-watch-camera-side=true] .study-camera-layout__dock {padding:.4rem .55rem}
+.focus-room.focus-room--watch[data-watch-camera-side=true] .study-camera-layout__dock .room-tools__bar {gap:.35rem;padding:0;justify-content:center}
+.focus-room.focus-room--watch[data-watch-camera-side=true] .study-camera-layout__dock .room-tools__button {width:2.1rem;height:2.1rem}
+.focus-room.focus-room--watch[data-watch-camera-side=true] .study-camera-layout__sound {border-top:1px solid var(--theme-track)}
+.focus-media__persistent-player[data-sidebar] .focus-media__music-bar {
+  grid-template-columns:repeat(4,2.15rem) minmax(2.4rem,1fr) 2.15rem;
+  justify-content:space-between;justify-items:center;align-items:center;
+  background:transparent;border:0;border-radius:0;padding:.4rem .6rem;gap:.25rem;
+}
+.focus-media__persistent-player[data-sidebar] .focus-media__track-select {grid-column:2/6;grid-row:1;justify-self:stretch;font-size:.78rem}
+.focus-media__persistent-player[data-sidebar] .focus-media__music-bar>div:has(.focus-media__source-menu) {grid-area:1/6;justify-self:end}
+.focus-media__persistent-player[data-sidebar] .focus-media__collapse {display:none}
+.focus-media__persistent-player[data-sidebar] .focus-media__volume-slider {grid-column:5/7;grid-row:2;width:100%;max-width:none;justify-self:stretch}
+.focus-media__persistent-player[data-sidebar] .focus-media__music-bar[data-compact] {display:flex;justify-content:center;gap:.4rem}
+.focus-watch__camera-toggle[aria-expanded=true] {border-color:var(--primary);background:var(--theme-tint)}
+@media(pointer:coarse){
+ .focus-room.focus-room--watch[data-watch-camera-side=true] .study-camera-layout__dock .room-tools__button {width:44px;height:44px}
+ .focus-media__persistent-player[data-sidebar] .focus-media__music-bar {grid-template-columns:repeat(4,44px) minmax(1.8rem,1fr) 44px}
+}
+@media(max-width:540px){.focus-watch__camera-toggle span{font-size:.7rem}}
