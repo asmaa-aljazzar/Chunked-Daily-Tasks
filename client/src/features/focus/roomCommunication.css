@@ -57,15 +57,15 @@
 .room-tools__notice { position: relative; flex: 0 0 auto; }
 .room-tools__notice-trigger { list-style: none; color: var(--primary); }
 .room-tools__notice-trigger::-webkit-details-marker { display: none; }
-.room-tools__notice > .room-tools__feedback {
-  position: absolute; z-index: 30; inset-block-start: calc(100% + .4rem); inset-inline-end: 0;
-  width: min(18rem, 75vw); overflow-wrap: anywhere; box-shadow: 0 .5rem 1.5rem #0003;
+/* A body-level fixed popup is never clipped by a sidebar or room overflow. */
+.room-tools__feedback-portal {
+  position: fixed; z-index: 125; box-sizing: border-box; overflow: auto;
+  overflow-wrap: anywhere; box-shadow: 0 .5rem 1.5rem #0003; color: var(--theme-text);
 }
-.room-tools__notice:not([open]) > .room-tools__feedback { display: none; }
 .room-tools__bar { position: relative; }
 .room-tools__notice { position: absolute; inset-block-start: -.7rem; inset-inline-end: -.55rem; z-index: 12; }
 .room-tools .room-tools__notice-trigger { width: 1.65rem; height: 1.65rem; border: 1px solid var(--theme-control-border); background: var(--theme-surface); }
-.room-tools__notice-trigger:hover, .room-tools__notice[open] .room-tools__notice-trigger { background: var(--theme-tint-strong); }
+.room-tools__notice-trigger:hover, .room-tools__notice-trigger[aria-expanded="true"] { background: var(--theme-tint-strong); }
 /* Real mobile keyboards shrink the visual viewport, not always 100dvh.
    Keep the composer pinned inside the drawer; only the message list scrolls. */
 @media (pointer: coarse), (max-width: 640px) {
