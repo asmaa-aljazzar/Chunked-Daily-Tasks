@@ -101,6 +101,12 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
     setRoom({ ...data, localEnd: data.ends_at === null ? null : time + Math.max(0, data.ends_at - data.server_time) * 1000 })
   }, [userId])
 
+  async function toggleRoomMicrophone() {
+    if (!room?.voice_open || media.connection !== 'connected' || media.working) return
+    if (!media.voiceJoined) media.joinVoice()
+    await media.toggleMicrophone()
+  }
+
   async function toggleCamera() {
     if (!room || room.camera_policy === 'disabled' || cameraBusy) return
     if (media.localVideo) {
@@ -254,7 +260,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
         if (!followRoom && personal.running) personal.toggle()
         following.current = !followRoom; setFollowRoom(!followRoom)
       } },
-      ...(room?.camera_policy !== 'disabled' && room ? [{ label: 'Camera & background', icon: 'camera', onSelect: async () => { await media.muteMicrophone(); setPreviewPolicy(room.camera_policy) } }] : []),
+      ...(room?.camera_policy !== 'disabled' && room ? [{ label: 'Camera & background', icon: 'camera', onSelect: () => setPreviewPolicy(room.camera_policy) }] : []),
     ] },
     { label: 'Watch', icon: 'play', items: [
       ...(!room?.is_fixed ? [{ label: 'Watch together', checked:followWatch, onSelect: () => { setWatchHidden(false); setFollowWatch(true); setRoomWatchOpen(true) } }] : []),
@@ -290,7 +296,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
     onResumeTimer={controlsTimer ? async () => { if (running) return true; if (followRoom) return action("start"); personal.toggle(); return true } : undefined}
     onStopTimer={controlsTimer ? async () => { if (followRoom) return action('reset'); personal.selectMode(phase); return true } : undefined}
     speakerSlot={room?.camera_policy === 'disabled' ? <div ref={setSpeakerTarget} className="room-session-speakers" /> : null}
-    cameraGrid={room?.camera_policy !== 'disabled' && room ? <CameraGrid watchMode={Boolean(!watchHidden && (sharedWatch || personalWatch))} members={room.members} userId={userId} media={media} onCameraSettings={() => setPreviewPolicy(room.camera_policy)} /> : null}
+    cameraGrid={room?.camera_policy !== 'disabled' && room ? <CameraGrid watchMode={Boolean(!watchHidden && (sharedWatch || personalWatch))} members={room.members} userId={userId} media={media} onCameraSettings={() => setPreviewPolicy(room.camera_policy)} onToggleMicrophone={toggleRoomMicrophone} microphoneDisabled={!room.voice_open || media.connection !== "connected" || media.working} /> : null}
     timerAction={timerAction}
     settings={room ? settings : []}
     actions={room ? <>
@@ -324,7 +330,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
       <p className="mt-3 text-sm text-muted">{uiT("Rejoin with your microphone muted. You can check your camera before entering.")}</p>
       <div className="mt-5 flex justify-end gap-2"><button type="button" className="focus-room__secondary" onClick={() => navigate('/focus-room', { replace: true })}>{uiT("Back to solo")}</button><button type="button" className="focus-room__primary" onClick={() => setReentry(false)}>{uiT("Enter room")}</button></div>
     </Modal>}
-    {previewPolicy && <CameraPreview policy={previewPolicy} preferences={cameraPreferences} onClose={() => { setPreviewPolicy(null); if (!room) navigate('/focus-room', { replace: true }) }} onConfirm={({ track, preferences }) => {
+    {previewPolicy && <CameraPreview policy={previewPolicy} preferences={cameraPreferences} liveRoom={Boolean(room)} liveCamera={media.localVideo} liveMicrophoneOn={Boolean(room && media.voiceJoined && !media.muted)} liveMicrophoneDisabled={!room?.voice_open || media.connection !== "connected" || media.working} onToggleLiveMicrophone={toggleRoomMicrophone} onStopLiveCamera={media.stopCamera} onClose={() => { setPreviewPolicy(null); if (!room) navigate('/focus-room', { replace: true }) }} onConfirm={({ track, preferences }) => {
       setPreviewPolicy(null)
       setCameraPreferences(preferences)
       admissionApproved.current = true

@@ -8,6 +8,7 @@ import Select from '../../../components/ui/Select'
 import Icon from '../../../components/ui/Icon'
 import { toast } from 'sonner'
 import { cameraDeviceId } from './devicePreference'
+import { displayedCamera, releasePreview, takePreview } from './cameraPreviewOwnership'
 import { backgroundScenes, createApprovedCamera, deviceChoice, deviceError, loadStudyMedia, sceneImage } from './studyMedia'
 
 const field = 'w-full rounded-lg border border-soft bg-[var(--theme-surface)] px-3 py-2 text-sm'
@@ -19,14 +20,17 @@ export default function CameraPreview(props) {
   return surfaceVisible ? <CameraPreviewContent {...props} /> : null
 }
 
-function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, preferences }) {
+function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, preferences, liveRoom = false, liveCamera = null, liveMicrophoneOn = false, liveMicrophoneDisabled = false, onToggleLiveMicrophone, onStopLiveCamera }) {
   const {t:uiT} = useI18n()
 
   const { t } = useI18n()
   const [camera, setCamera] = useState(() => preferences?.camera || deviceChoice.get('camera'))
   const [microphone, setMicrophone] = useState(() => deviceChoice.get('microphone'))
   const [devices, setDevices] = useState([])
-  const [track, setTrack] = useState(null)
+  const [previewTrack, setTrack] = useState(null)
+  // The published track is borrowed for display only. The modal owns only
+  // a new, private preview; closing settings must never stop a live camera.
+  const { track, borrowed } = displayedCamera(previewTrack, liveCamera)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [effect, setEffect] = useState(preferences?.effect || 'none')
@@ -36,6 +40,7 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
   const [custom, setCustom] = useState([])
   const [uploadedName, setUploadedName] = useState('')
   const [testLevel, setTestLevel] = useState(null)
+  const micOn = liveRoom ? liveMicrophoneOn : testLevel !== null
   const video = useRef(null)
   const uploadInput = useRef(null)
   const owned = useRef(null)
@@ -56,7 +61,7 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
       if (!request.signal.aborted) setCustom(data.backgrounds || [])
     }).catch(() => {})
     return () => {
-      alive.current = false; request.abort(); owned.current?.stop()
+      alive.current = false; request.abort(); releasePreview(owned)
       test.current?.stop(); loadedImages.forEach((url) => URL.revokeObjectURL(url))
     }
   }, [])
@@ -68,34 +73,74 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
     return () => { track.detach(element) }
   }, [track])
 
+  useEffect(() => {
+    if (!liveCamera && !liveMicrophoneOn) return
+    let active = true
+    navigator.mediaDevices?.enumerateDevices().then((list) => { if (active) setDevices(list) }).catch(() => {})
+    if (liveCamera) loadStudyMedia().then((sdk) => { if (active) setEffectsSupported(sdk.supportsBackgroundProcessors()) }).catch(() => {})
+    return () => { active = false }
+  }, [liveCamera, liveMicrophoneOn])
+
   async function refreshDevices() {
     const list = await navigator.mediaDevices.enumerateDevices()
     if (alive.current) setDevices(list)
   }
 
-  function togglePreviewCamera() {
+  async function togglePreviewCamera() {
     if (!track) return startCamera()
     if (policy === 'required') { toast.info('This room requires your camera.', { action: { label: 'Leave room', onClick: onClose } }); return }
-    owned.current?.stop(); owned.current = null; processor.current = null; setTrack(null)
+    releasePreview(owned); processor.current = null; setTrack(null)
+    if (liveCamera) {
+      setBusy(true); setError("")
+      try { await onStopLiveCamera?.() } catch (failure) { if (alive.current) setError(deviceError(failure)) }
+      finally { if (alive.current) setBusy(false) }
+    }
+  }
+
+  async function prepareCamera(selectedCamera, selectedEffect) {
+    releasePreview(owned); processor.current = null; setTrack(null)
+    // A requested device/effect change is previewed privately before publication.
+    // Stop the old live camera first, rather than opening two captures on Safari
+    // or exposing an unprocessed background to the room.
+    if (liveCamera) await onStopLiveCamera?.()
+    if (!alive.current) return
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Devices need HTTPS or localhost and a supported browser.')
+    const sdk = await loadStudyMedia()
+    if (!alive.current) return
+    const next = await createApprovedCamera({ camera: selectedCamera, effect: selectedEffect })
+    if (!alive.current) { next.stop(); return }
+    owned.current = next; setTrack(next)
+    processor.current = next.getProcessor()
+    setEffect(selectedEffect)
+    setEffectsSupported(sdk.supportsBackgroundProcessors())
+    deviceChoice.set('camera', await cameraDeviceId(next, selectedCamera))
+    await refreshDevices()
   }
 
   async function startCamera() {
     if (busy) return
     setBusy(true); setError('')
-    owned.current?.stop(); owned.current = null; processor.current = null; setTrack(null)
-    try {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Devices need HTTPS or localhost and a supported browser.')
-      const sdk = await loadStudyMedia()
-      if (!alive.current) return
-      const next = await createApprovedCamera({ camera, effect })
-      if (!alive.current) { next.stop(); return }
-      owned.current = next; setTrack(next)
-      processor.current = next.getProcessor()
-      setEffectsSupported(sdk.supportsBackgroundProcessors())
-      deviceChoice.set('camera', await cameraDeviceId(next, camera))
-      await refreshDevices()
-    } catch (failure) { if (alive.current) setError(deviceError(failure)) }
+    try { await prepareCamera(camera, effect) }
+    catch (failure) { if (alive.current) setError(deviceError(failure)) }
     finally { if (alive.current) setBusy(false) }
+  }
+
+  async function selectCamera(value) {
+    if (busy) return
+    setCamera(value)
+    if (!track) return
+    setBusy(true); setError('')
+    try { await prepareCamera(value, effect) }
+    catch (failure) { if (alive.current) setError(deviceError(failure)) }
+    finally { if (alive.current) setBusy(false) }
+  }
+
+  async function selectMicrophone(value) {
+    setMicrophone(value)
+    deviceChoice.set('microphone', value)
+    // Changing a live input requires a new explicit unmute; just opening
+    // settings does not change the live mic or request a second capture.
+    if (liveRoom && liveMicrophoneOn) await onToggleLiveMicrophone?.()
   }
 
   async function changeEffect(value) {
@@ -107,6 +152,7 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
 
   async function applyEffect(value) {
     try {
+      if (borrowed) { await prepareCamera(camera, value); return }
       const sdk = await loadStudyMedia()
       let options = { mode: 'disabled' }
       if (value === 'blur') options = { mode: 'background-blur', blurRadius: 12 }
@@ -130,7 +176,7 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
       if (alive.current) setEffect(value)
     } catch {
       // A failed privacy effect must never leave a raw camera available for publication.
-      owned.current?.stop(); owned.current = null; processor.current = null; setTrack(null); setEffect('none')
+      releasePreview(owned); processor.current = null; setTrack(null); setEffect('none')
       if (alive.current) setError('That effect could not start. The camera was stopped. Restart it to try another effect or continue without one.')
     }
   }
@@ -156,8 +202,9 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
     if (!effect.startsWith('custom:') || busy) return
     setBusy(true); setError('')
     const id = effect.slice(7)
-    owned.current?.stop(); owned.current = null; processor.current = null; setTrack(null); setEffect('none')
     try {
+      if (liveCamera) await onStopLiveCamera?.()
+      releasePreview(owned); processor.current = null; setTrack(null); setEffect('none')
       await api.delete(`/api/camera-backgrounds/${id}`)
       if (alive.current) {
         setCustom((items) => items.filter((item) => item.id !== id))
@@ -168,6 +215,7 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
   }
 
   async function testMicrophone() {
+    if (liveRoom) { await onToggleLiveMicrophone?.(); return }
     if (test.current) { test.current.stop(); test.current = null; setTestLevel(null); return }
     setBusy(true); setError('')
     let stream, context, interval
@@ -196,19 +244,17 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
   async function confirm(withCamera) {
     if (busy || joining || (withCamera && !track)) return
     setBusy(true)
-    const selectedCamera = await cameraDeviceId(withCamera ? owned.current : null, camera)
+    const selectedCamera = await cameraDeviceId(withCamera ? (owned.current || liveCamera) : null, camera)
     if (!alive.current) return
     test.current?.stop(); test.current = null
     deviceChoice.set('microphone', microphone)
-    const approved = withCamera ? owned.current : null
-    if (!withCamera) owned.current?.stop()
-    owned.current = null
+    const approved = takePreview(owned, withCamera) // never transfer or republish a borrowed live track
     // The caller now owns the preview track and its processor, including its cleanup.
     onConfirm({ track: approved, microphone, preferences: { camera: selectedCamera, effect } })
     if (alive.current) setBusy(false)
   }
 
-  return <Modal title={joining ? uiT("Joining room") : uiT("Camera preview")} titleClassName="m-0 text-lg font-semibold" mascot={null} className="max-w-2xl study-preview-dialog" contentClassName="study-preview-dialog__content" onClose={() => { if (!joining) onClose() }}
+  return <Modal title={joining ? uiT("Joining room") : liveRoom ? uiT("Camera & background") : uiT("Camera preview")} titleClassName="m-0 text-lg font-semibold" mascot={null} className="max-w-2xl study-preview-dialog" contentClassName="study-preview-dialog__content" onClose={() => { if (!joining) onClose() }}
     titleAside={<div className="flex shrink-0 items-center gap-2">
       <button type="button" className="focus-room__primary" disabled={busy || joining || (policy === 'required' && !track)} onClick={() => confirm(Boolean(track))}>{t("Continue")}</button>
       <button type="button" className="focus-room__secondary focus-room__icon" aria-label={uiT("Close camera preview")} disabled={joining} onClick={onClose}><Icon name="close" size={18} /></button>
@@ -216,17 +262,17 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
     <div className="study-preview" aria-label={uiT("Local camera preview")}>
       {track ? <video ref={video} autoPlay muted playsInline className="h-full w-full object-cover" /> : <p>{uiT("Camera is off")}</p>}
       <div className="study-preview__devices" role="group" aria-label={uiT("Preview devices")}>
-        <button type="button" className="study-preview__device" aria-label={testLevel !== null ? uiT("Turn preview microphone off") : uiT("Turn preview microphone on")} title={uiT("Test microphone locally, without broadcasting")} aria-pressed={testLevel !== null} disabled={busy || joining} onClick={testMicrophone}><Icon name={testLevel !== null ? 'microphone' : 'microphone-off'} size={18} /></button>
+        <button type="button" className="study-preview__device" aria-label={liveRoom ? uiT(micOn ? "Mute microphone" : "Unmute microphone") : uiT(micOn ? "Turn preview microphone off" : "Turn preview microphone on")} title={liveRoom ? uiT(micOn ? "Mute microphone" : "Unmute microphone") : uiT("Test microphone locally, without broadcasting")} aria-pressed={micOn} disabled={busy || joining || (liveRoom && liveMicrophoneDisabled)} onClick={testMicrophone}><Icon name={micOn ? 'microphone' : 'microphone-off'} size={18} /></button>
         <button type="button" className="study-preview__device" aria-label={track ? uiT("Turn preview camera off") : uiT("Turn preview camera on")} title={track ? uiT("Turn preview camera off") : uiT("Turn preview camera on")} aria-pressed={Boolean(track)} disabled={busy || joining || policy === 'disabled'} onClick={togglePreviewCamera}><Icon name={track ? 'camera' : 'camera-off'} size={18} /></button>
       </div>
-      {track && <span className="study-preview__label">{uiT("Only you can see this")}</span>}
+      {track && <span className="study-preview__label">{uiT(borrowed ? "Camera is live in the room" : "Only you can see this")}</span>}
     </div>
     <div className="study-preview-dialog__settings grid grid-cols-2 gap-3">
       <div className="grid min-w-0 content-start gap-3">
-      <label className="grid gap-1 text-xs">{t("Camera")}<Select className={field} disabled={busy || joining} value={camera} onChange={(event) => { setCamera(event.target.value); owned.current?.stop(); owned.current = null; processor.current = null; setTrack(null) }}><option value="">{t("System default")}</option>{devices.filter((item) => item.kind === 'videoinput').map((item, index) => <option key={item.deviceId || index} value={item.deviceId}>{item.label || uiT("Camera {value1}", {value1: index + 1})}</option>)}</Select></label>
-      <label className="grid gap-1 text-xs">{t("Microphone")}<Select className={field} disabled={busy || joining || testLevel !== null} value={microphone} onChange={(event) => setMicrophone(event.target.value)}><option value="">{t("System default")}</option>{devices.filter((item) => item.kind === 'audioinput').map((item, index) => <option key={item.deviceId || index} value={item.deviceId}>{item.label || uiT("Microphone {value1}", {value1: index + 1})}</option>)}</Select></label>
+      <label className="grid gap-1 text-xs">{t("Camera")}<Select className={field} disabled={busy || joining} value={camera} onChange={(event) => selectCamera(event.target.value)}><option value="">{t("System default")}</option>{devices.filter((item) => item.kind === 'videoinput').map((item, index) => <option key={item.deviceId || index} value={item.deviceId}>{item.label || uiT("Camera {value1}", {value1: index + 1})}</option>)}</Select></label>
+      <label className="grid gap-1 text-xs">{t("Microphone")}<Select className={field} disabled={busy || joining || testLevel !== null} value={microphone} onChange={(event) => selectMicrophone(event.target.value)}><option value="">{t("System default")}</option>{devices.filter((item) => item.kind === 'audioinput').map((item, index) => <option key={item.deviceId || index} value={item.deviceId}>{item.label || uiT("Microphone {value1}", {value1: index + 1})}</option>)}</Select></label>
         <div className="h-9 overflow-hidden">
-          {testLevel !== null && <label className="grid gap-1 text-xs">{uiT("Microphone level (no playback)")}<meter min="0" max="1" value={testLevel} className="w-full" /></label>}
+          {!liveRoom && testLevel !== null && <label className="grid gap-1 text-xs">{uiT("Microphone level (no playback)")}<meter min="0" max="1" value={testLevel} className="w-full" /></label>}
         </div>
       </div>
       <div className="min-w-0">
@@ -249,6 +295,7 @@ function CameraPreviewContent({ policy, onConfirm, onClose, joining = false, pre
       </div>
     </div>
     <div className="study-preview-dialog__feedback text-xs">
+      {borrowed && <p className="m-0 text-muted">{uiT("Changing the camera or background pauses your broadcast until you confirm the new preview.")}</p>}
       {error && <p role="alert" title={error} className="m-0 text-[var(--theme-danger)]">{error}</p>}
       <div role="status">
         {!error && (busy ? <p className="m-0">{uiT("Preparing devices.")}</p>
