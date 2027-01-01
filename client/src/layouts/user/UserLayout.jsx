@@ -341,7 +341,7 @@ function UserWorkspace({ status, user }) {
       </aside>}
 
       <div dir={direction} className={`user-workspace min-w-0 flex-1 ${bottom ? 'md:pb-[72px]' : ''}`}>
-        {horizontal && <header className={`user-navigation-surface hidden h-[72px] shrink-0 items-center justify-between gap-2 border-soft px-4 md:flex lg:gap-4 lg:px-8 ${bottom ? 'fixed inset-x-0 bottom-0 z-40 border-t' : 'border-b'}`}>
+        {horizontal && <header data-nav-dock={navPosition} className={`user-navigation-surface hidden h-[72px] shrink-0 items-center justify-between gap-2 border-soft px-4 md:flex lg:gap-4 lg:px-8 ${bottom ? 'fixed inset-x-0 bottom-0 z-40 border-t' : 'border-b'}`}>
           <SidebarDecorations decoration={activeDecoration} state={decorationState} motion={decorationMotion} horizontal/>
           <div className="flex shrink-0 items-center gap-1">
             <Wordmark premium={premium} />

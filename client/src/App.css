@@ -318,3 +318,16 @@ html[data-page-scrolling] .chunked-user-shell .main-canvas {
  .chunked-user-shell .user-workspace:has(.focus-session-surface:not([hidden]) .focus-room)>.main-canvas {min-height:0;position:relative;isolation:isolate}
  .chunked-user-shell .main-canvas .focus-room.focus-room--camera {min-height:calc(100dvh - 68px)}
 }
+
+/* The horizontal navigation must remain above fixed Focus Room scenery. */
+@media (min-width:768px) {
+ .chunked-user-shell .user-workspace:has(.focus-session-surface:not([hidden]) .focus-room:not(.focus-room--compact)) > header[data-nav-dock="top"] {
+   position:relative; z-index:35; isolation:isolate; flex:none; background:var(--theme-surface);
+ }
+ .chunked-user-shell .user-workspace:has(.focus-session-surface:not([hidden]) .focus-room:not(.focus-room--compact)) > header[data-nav-dock="bottom"] {
+   isolation:isolate; background:var(--theme-surface);
+ }
+ .chunked-user-shell .user-workspace:has(>header[data-nav-dock]):has(.focus-session-surface:not([hidden]) .focus-room:not(.focus-room--compact)) > .main-canvas {
+   position:relative; isolation:isolate; min-height:0;
+ }
+}
