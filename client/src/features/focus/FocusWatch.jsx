@@ -17,11 +17,12 @@ export default function FocusWatch({ state, onChange, onQueue, onPlaylist, onEnd
   const position = state?.position || 0
   const playing = Boolean(state?.playing)
   const playlistTrack = state?.playlist_index || 0
-  useEffect(() => { onPlaylist?.({ url: media.url, ids: playlist, index: playlistIndex }) }, [onPlaylist, media.url, playlist, playlistIndex])
+  const isPlaylist = /[?&]list=/.test(media.url || "")
+  useEffect(() => { onPlaylist?.({ url: media.url, ids: playlist, index: playlistIndex, title: player.title }) }, [onPlaylist, media.url, playlist, playlistIndex, player.title])
   const synchronize = useEffectEvent(() => {
     if (!ready) return
     syncing.current = Date.now() + 1500
-    if (/[?&]list=/.test(media.url) && playlistTrack !== playlistIndex) { pendingPlaylist.current = playlistTrack; playAt(playlistTrack); return }
+    if (isPlaylist && playlistTrack !== playlistIndex) { pendingPlaylist.current = playlistTrack; playAt(playlistTrack); return }
     const target = position + (playing && updatedAt ? Math.max(0, (Date.now() - updatedAt) / 1000) : 0)
     if (Math.abs(getPosition() - target) > 2) seek(target)
     if (playing) play(); else pausePlayback()
@@ -48,19 +49,22 @@ export default function FocusWatch({ state, onChange, onQueue, onPlaylist, onEnd
     const key = `${media.url}:${ended}`
     if (handledEnd.current === key) return
     handledEnd.current = key
-    if (/[?&]list=/.test(media.url) && playlistIndex < playlist.length - 1) return
+    if (isPlaylist && playlistIndex < playlist.length - 1) return
     const index = (state.index || 0) + 1
-    onChange(index < state.items.length ? { ...state, index, position: 0, playing: true } : { ...state, position: 0, playing: false })
+    onChange(index < state.items.length ? { ...state, index, playlist_index: 0, position: 0, playing: true } : { ...state, playlist_index: 0, position: 0, playing: false })
   }, [ended, editable, media.url, onChange, state, playlistIndex, playlist.length])
   if (!media.url) return null
   function skip(direction) {
-    if (/[?&]list=/.test(media.url)) return onChange({ ...state, playlist_index: Math.max(0, Math.min(playlist.length - 1, playlistIndex + direction)), position: 0, playing: true })
+    if (isPlaylist && playlist.length) {
+      const next = playlistIndex + direction
+      if (next >= 0 && next < playlist.length) return onChange({ ...state, playlist_index: next, position: 0, playing: true })
+    }
     const index = Math.max(0, Math.min(state.items.length - 1, (state.index || 0) + direction))
-    onChange({ ...state, index, position: 0, playing: true })
+    onChange({ ...state, index, playlist_index: 0, position: 0, playing: true })
   }
   return <section className="focus-watch" aria-label={shared ? uiT("Watch together") : uiT("Watch")}>
     <div className="focus-watch__controls">
-      <span className="min-w-0 flex-1 truncate text-xs font-semibold">{shared ? uiT("Watch together") : uiT("Watch")} · {media.label}</span>
+      <span className="min-w-0 flex-1 truncate text-xs font-semibold">{shared ? uiT("Watch together") : uiT("Watch")} · {player.title || media.label}</span>
       <button type="button" aria-label={uiT("Previous video")} disabled={!editable || !ready} className="focus-room__secondary focus-room__icon" onClick={() => skip(-1)}><Icon name="left" size={16} /></button>
       <button type="button" aria-label={playing ? uiT("Pause video") : uiT("Play video")} disabled={!ready} className="focus-room__secondary focus-room__icon" onClick={() => editable ? onChange({ ...state, playing: !playing, position: getPosition() }) : play()}><Icon name={playing ? 'pause' : 'play'} size={17} /></button>
       <button type="button" aria-label={uiT("Next video")} disabled={!editable || !ready} className="focus-room__secondary focus-room__icon" onClick={() => skip(1)}><Icon name="right" size={16} /></button>

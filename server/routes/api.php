@@ -60,6 +60,7 @@ Route::middleware(['auth:sanctum', 'betaAccess', 'userOnly', 'verified'])->group
     Route::get('/focus-history', [\App\Http\Controllers\FocusHistoryController::class, 'show']);
     Route::get('/focus-sounds', [\App\Http\Controllers\FocusSoundController::class, 'index']);
     Route::get('/focus-streaming/youtube', [\App\Http\Controllers\FocusStreamingController::class, 'youtube'])->middleware('throttle:6,1');
+    Route::post('/focus-streaming/youtube/metadata', [\App\Http\Controllers\FocusStreamingController::class, 'metadata'])->middleware('throttle:12,1');
     Route::get('/focus-music/{track}', [\App\Http\Controllers\RoomMusicController::class, 'show'])
         ->where('track', '[a-z0-9][a-z0-9-]*\.(?:mp3|ogg|wav)');
     Route::get('/focus-sounds/{sound}', [\App\Http\Controllers\FocusSoundController::class, 'play'])
