@@ -219,7 +219,7 @@
 /* Keep the whole Watch layout visible: a modest 16:9 player, controls above,
    and a single collapsible decorated filmstrip underneath. */
 .focus-room--watch .study-camera-layout > main {
-  width:min(100%,72dvh,54rem); margin-inline:auto; align-self:start;
+  width:min(100%,96dvh,68rem); margin-inline:auto; align-self:start;
 }
 .focus-watch { min-width:0; display:grid; gap:.4rem; }
 .focus-watch__controls {
@@ -258,10 +258,37 @@
 @media(pointer:coarse){.focus-watch__controls .focus-room__secondary,.study-watch-cameras__toggle{min-height:44px}.focus-watch__controls .focus-room__icon{width:44px}}
 
 @media(min-width:901px) and (max-height:720px){
-  .focus-room--watch .study-camera-layout > main { width:min(100%,62dvh,54rem); }
+  .focus-room--watch .study-camera-layout > main { width:min(100%,84dvh,68rem); }
   .focus-room.focus-room--camera .study-watch-cameras .study-cameras__grid {grid-auto-columns:clamp(6.5rem,28%,8rem)}
 }
 @media(max-width:540px){
   .focus-watch__controls > span { position:absolute; width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
   .focus-watch__controls {justify-content:center;gap:.25rem;}
 }
+
+/* Watch-only can use the space normally occupied by the timer. Closing the
+   participant strip gives the player more room without stretching its ratio. */
+@media(min-width:901px){
+  .focus-room--watch[data-camera-view="scene"] .study-camera-layout > main { width:min(100%,110dvh,76rem); }
+  .focus-room--watch .study-camera-layout > main:has(.study-watch-cameras__toggle[aria-expanded=false]) { width:min(100%,122dvh,84rem); }
+  .focus-room--watch[data-camera-view="scene"] .study-camera-layout > main:has(.study-watch-cameras__toggle[aria-expanded=false]) {width:min(100%,132dvh,84rem)}
+}
+
+/* In full Watch view, match Study Together: video first, timer at the
+   same inline-end edge (right in English, left in Arabic). */
+@media(min-width:901px){
+  .focus-room.focus-room--watch[data-camera-view="full"] .study-camera-layout {grid-template-columns:minmax(0,1fr) minmax(15rem,18rem)}
+  .focus-room.focus-room--watch[data-camera-view="full"] .study-camera-layout > main {order:0}
+  .focus-room.focus-room--watch[data-camera-view="full"] .study-camera-layout__sidebar {order:1}
+}
+
+/* Carry the selected motif across the camera disclosure control, leaving
+   the heading and chevron readable and the entire button clickable. */
+.study-watch-cameras__toggle {position:relative;isolation:isolate;overflow:hidden}
+.study-watch-cameras__toggle > .study-watch-cameras__toggle-art {
+  position:absolute;inset-block:0;inset-inline-end:2.2rem;width:min(30%,10rem);
+  z-index:-1;pointer-events:none;flex:none;opacity:.85;
+}
+.study-watch-cameras__toggle-art .collection-floating-mark {inline-size:clamp(18px,2.5vw,28px)}
+.study-watch-cameras__toggle-art .collection-floating-mark--1 {inline-size:clamp(12px,2vw,20px)}
+.study-watch-cameras__toggle-art .collection-floating-mark--2 {inline-size:clamp(12px,1.5vw,18px)}
