@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import UserAvatar from '../../components/user/UserAvatar'
 import SidePanel from '../../components/ui/SidePanel'
+import Modal from '../../components/ui/Modal'
 import Icon from '../../components/ui/Icon'
 import useRoomVoice from './useRoomVoice'
 import { createVoiceActivity } from './voiceActivity'
@@ -40,6 +41,9 @@ export default function RoomCommunication({ room, busy, url, action, media, user
   const sfu = Boolean(room.media?.enabled || room.camera_policy !== 'disabled')
   const voice = useRoomVoice(url, room.voice_open && !sfu)
   const [panel, setPanel] = useState(null)
+  const [removeTarget, setRemoveTarget] = useState(null)
+  const canRemoveMembers = !room.is_fixed && room.host_id === userId
+  const targetMember = canRemoveMembers && room.members.find((member) => member.id === removeTarget && member.id !== userId)
   const [draft, setDraft] = useState('')
   const [blocked, setBlocked] = useState(false)
   const [activity, setActivity] = useState({})
@@ -136,8 +140,16 @@ export default function RoomCommunication({ room, busy, url, action, media, user
         <UserAvatar user={member} className="room-people__avatar"/>
         <span className="room-people__name">{member.name}{member.id === userId && <small>{" " + uiT("You")}</small>}{member.id === room.host_id && <small>{" " + uiT("· Host")}</small>}</span>
         <span className="room-people__mic" aria-label={speakingIds.has(member.id) ? uiT("Speaking") : memberMicrophone(member) ? uiT("Microphone on") : uiT("Microphone muted")}><Icon name={memberMicrophone(member) ? 'microphone' : 'microphone-off'} size={18} /></span>
+        {canRemoveMembers && member.id !== userId && <button type="button" className="room-people__remove" disabled={busy} onClick={() => setRemoveTarget(member.id)} aria-label={uiT("Remove {value1}", {value1: member.name})} title={uiT("Remove member")}><Icon name="trash" size={17}/></button>}
       </li>)}</ul>
     </SidePanel>}
+    {panel === 'people' && targetMember && <Modal title={uiT("Remove member?")} mascot={null} className="max-w-sm" onClose={() => { if (!busy) setRemoveTarget(null) }}>
+      <p className="mt-3 text-sm text-muted">{uiT("Remove {value1} from this room? They will be disconnected and cannot rejoin this room.", {value1: targetMember.name})}</p>
+      <div className="mt-5 flex justify-end gap-2">
+        <button type="button" className="focus-room__secondary" disabled={busy} onClick={() => setRemoveTarget(null)}>{uiT("Cancel")}</button>
+        <button type="button" className="room-people__confirm-remove" disabled={busy} onClick={async () => { if (await action('remove-member', { userId: targetMember.id })) setRemoveTarget(null) }}>{uiT("Remove member")}</button>
+      </div>
+    </Modal>}
     {panel === 'chat' && <SidePanel title={uiT("Room chat")} onClose={closePanel} className="room-chat-drawer" contentClassName="room-chat-drawer__content" keyboardAware>
       <div className="room-chat">
         <div ref={messageList} className="room-chat__messages" role="log" aria-label={uiT("Room messages")} tabIndex={0}>

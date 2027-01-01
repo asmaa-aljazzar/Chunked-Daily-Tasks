@@ -84,6 +84,7 @@ Route::middleware(['auth:sanctum', 'betaAccess', 'userOnly', 'verified'])->group
         Route::get('/{invite}', 'show')->where('invite', '(?:[A-Za-z0-9]{40}|[A-Z]{6})');
         Route::patch('/{invite}/timer', 'timer')->where('invite', '(?:[A-Za-z0-9]{40}|[A-Z]{6})');
         Route::delete('/{invite}/membership', 'leave')->where('invite', '(?:[A-Za-z0-9]{40}|[A-Z]{6})');
+        Route::delete('/{invite}/members/{member}', 'removeMember')->where('invite', '(?:[A-Za-z0-9]{40}|[A-Z]{6})')->whereNumber('member');
         Route::delete('/{invite}', 'close')->where('invite', '(?:[A-Za-z0-9]{40}|[A-Z]{6})');
         Route::patch('/{invite}/settings', 'permissions')->where('invite', '(?:[A-Za-z0-9]{40}|[A-Z]{6})');
         Route::patch('/{invite}/timer-settings', 'updateTimerSettings')->where('invite', '(?:[A-Za-z0-9]{40}|[A-Z]{6})');

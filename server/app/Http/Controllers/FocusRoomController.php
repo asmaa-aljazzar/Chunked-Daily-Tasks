@@ -38,6 +38,7 @@ class FocusRoomController extends Controller
         $key = strlen($invite) === 6 ? 'join_code' : 'invite';
         $room = $this->availableRooms()->where($key, $invite)->firstOrFail();
         abort_unless(hash_equals((string) $room->{$key}, $invite), 404);
+        abort_if($room->memberships()->where('user_id', request()->user()->id)->where('exit_reason', 'removed')->exists(), 403, 'You were removed from this room by the owner.');
         return $this->summary($room);
     }
 

@@ -46,7 +46,7 @@ class RoomMemberships
             $membership->update(['last_seen_at' => now()]);
             return $membership;
         }
-        abort_if($membership?->exit_reason === 'removed', 403, 'You can no longer join this room.');
+        abort_if($membership?->exit_reason === 'removed', 403, 'You were removed from this room by the owner.');
         abort_if(count($room->members) >= $room->member_limit, 409, 'This room is full.');
         $wasEmpty = count($room->members) === 0;
         $membership = $room->memberships()->updateOrCreate(['user_id' => $user->id], [
@@ -68,10 +68,25 @@ class RoomMemberships
     public function touch(FocusRoom $room, User $user): FocusRoomMembership
     {
         $membership = $room->memberships()->where('user_id', $user->id)->first();
+        abort_if($membership?->exit_reason === 'removed', 403, 'You were removed from this room by the owner.');
         if ($membership?->left_at && $membership->exit_reason === 'timeout') return $this->admit($room, $user);
         abort_unless($membership && !$membership->left_at, 404, 'You are no longer a member of this room.');
         $membership->update(['last_seen_at' => now()]);
         return $membership;
+    }
+
+    public function remove(FocusRoom $room, int $userId): string
+    {
+        abort_if($userId === (int) $room->host_id, 422, 'The owner cannot remove themselves. Leave or transfer ownership instead.');
+        $membership = $room->activeMemberships()->where('user_id', $userId)->firstOrFail();
+        $identity = $membership->media_identity;
+        $membership->update([
+            'left_at' => now(), 'exit_reason' => 'removed', 'media_connected' => false,
+            'camera_published' => false, 'microphone_published' => false,
+            'media_session' => null, 'media_token_issued_at' => null, 'camera_deadline' => null,
+        ]);
+        $this->refreshCache($room);
+        return $identity;
     }
 
     public function leave(FocusRoom $room, User $user, ?int $transferTo = null): void

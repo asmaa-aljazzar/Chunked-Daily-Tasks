@@ -67,6 +67,7 @@ class StudyRoomMembershipTest extends TestCase
         $this->patchJson($url.'/settings', ['visibility' => 'private'])->assertForbidden();
         $this->patchJson($url.'/timer', ['action' => 'pause'])->assertForbidden();
         $this->deleteJson($url)->assertForbidden();
+        $this->deleteJson($url.'/members/'.$user->id)->assertForbidden();
         $this->deleteJson($url.'/membership')->assertNoContent();
         $this->assertDatabaseCount('focus_rooms', 5);
         app(FixedStudyRooms::class)->ensure();
@@ -106,6 +107,35 @@ class StudyRoomMembershipTest extends TestCase
         $this->postJson($url.'/join')->assertOk()->assertJsonCount(2, 'members');
         $this->postJson($url.'/join')->assertOk()->assertJsonCount(2, 'members');
         $this->assertDatabaseCount('focus_room_memberships', 3);
+    }
+
+    public function test_only_current_owner_can_remove_a_member_and_the_member_cannot_rejoin(): void
+    {
+        $host = $this->paidHost();
+        $guest = User::factory()->create(['role' => 'user']);
+        $other = User::factory()->create(['role' => 'user']);
+        $invite = $this->actingAs($host)->postJson('/api/focus-rooms', $this->timer)->assertCreated()->json('invite');
+        $url = '/api/focus-rooms/'.$invite;
+        $this->actingAs($guest)->postJson($url.'/join')->assertOk();
+        $this->actingAs($other)->postJson($url.'/join')->assertOk();
+        $room = FocusRoom::where('invite', $invite)->firstOrFail();
+        $guestMembership = $room->activeMemberships()->where('user_id', $guest->id)->firstOrFail();
+        $guestMembership->update(['media_session' => (string) \Illuminate\Support\Str::uuid(), 'media_connected' => true, 'camera_published' => true, 'microphone_published' => true]);
+        $room->update(['task_lists' => [$guest->id => ['items' => [], 'shared' => true]], 'focus_tracking' => [$guest->id => ['seconds' => 25, 'seen' => null]]]);
+        $this->actingAs($other)->deleteJson($url.'/members/'.$guest->id)->assertForbidden();
+        $this->actingAs($host)->deleteJson($url.'/members/'.$host->id)->assertUnprocessable();
+        $this->deleteJson($url.'/members/'.$guest->id)->assertOk()->assertJsonCount(2, 'members')->assertJsonMissing(['id' => $guest->id]);
+        $this->assertDatabaseHas('focus_room_memberships', ['user_id' => $guest->id, 'exit_reason' => 'removed', 'media_connected' => false, 'camera_published' => false, 'microphone_published' => false, 'media_session' => null]);
+        $this->assertArrayNotHasKey($guest->id, $room->fresh()->task_lists);
+        $this->assertSame(25, $room->fresh()->focus_tracking[$guest->id]['seconds']);
+        $this->actingAs($guest)->getJson($url)->assertForbidden()->assertJsonPath('message', 'You were removed from this room by the owner.');
+        $this->getJson($url.'/preview')->assertForbidden();
+        $this->postJson($url.'/join')->assertForbidden();
+        $this->postJson($url.'/messages', ['text' => 'No access'])->assertForbidden();
+        $this->actingAs($other)->getJson($url)->assertOk()->assertJsonCount(2, 'members');
+        $this->actingAs($host)->deleteJson($url.'/membership', ['transfer_to' => $other->id])->assertNoContent();
+        $this->actingAs($guest)->postJson($url.'/join')->assertForbidden();
+        $this->actingAs($other)->getJson($url)->assertJsonPath('host_id', $other->id);
     }
 
     public function test_timed_out_members_reconnect_with_a_new_media_identity_and_release_ownership(): void
