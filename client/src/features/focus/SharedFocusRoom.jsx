@@ -194,16 +194,18 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
           : command === 'timer-settings' ? await api.patch(`${url}/timer-settings`, input)
           : command === 'tasks' ? await api.put(`${url}/tasks`, input)
           : command === 'day-tasks' ? await api.patch(`${url}/day-tasks`, input)
+          : command === 'remove-member' ? await api.delete(url + '/members/' + input.userId)
           : command === 'messages' ? await api.post(`${url}/messages`, input)
           : await api.patch(`${url}/timer`, { action: command, phase: input })
         receive(data)
+        if (command === "remove-member") toast.success(t("Member removed"))
       }
       return true
     } catch (failure) {
       const message = failure.response?.data?.message
       const feedback = failure.response?.status === 403 && command === 'messages' ? 'The host closed chat.'
         : failure.response?.status === 422 && message ? message : 'Couldn’t save that room action. Try again.'
-      if (['tasks', 'timer-settings', 'background', 'background-file'].includes(command)) toast.error(message || feedback)
+      if (['tasks', 'timer-settings', 'background', 'background-file', 'remove-member'].includes(command)) toast.error(message || feedback)
       else setError(feedback)
       return false
     } finally {
@@ -296,7 +298,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
       {!room.is_fixed && <button type="button" className="focus-room__secondary inline-flex items-center gap-2" aria-haspopup="dialog" disabled={busy} onClick={()=>{setWatchHidden(false);setFollowWatch(true);setRoomWatchOpen(true)}}><Icon name="play" size={17}/>{t("Watch together")}</button>}
       <button type="button" className="focus-room__secondary inline-flex items-center gap-2" aria-haspopup="dialog" disabled={busy} onClick={() => setTaskList('my')}><Icon name="check" size={18} />{t("Tasks")}</button>
     </> : <Link className="focus-room__secondary" to="/focus-room">{uiT("Back to Focus Room")}</Link>}
-    status={error || (room?.camera_policy === 'required' && !media.localVideo) ? <>{error && <p role="alert">{t(error)} {!room && invitePattern.test(invite) &&
+    status={error || (room?.camera_policy === 'required' && !media.localVideo) ? <>{error && <p role="alert">{t(error)} {!room && error !== "You were removed from this room by the owner." && invitePattern.test(invite) &&
       <button type="button" onClick={() => { setError(''); admissionApproved.current = false; setRetry((value) => value + 1) }}>{t("Retry")}</button>}</p>}
       {room?.camera_policy === 'required' && !media.localVideo && <p role="alert">{uiT("This room requires a camera.") + " "}{me?.camera_deadline && uiT("Enable it before {value1} or leave the room.", {value1: new Date(me.camera_deadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })})} <button type="button" className="underline" onClick={toggleCamera}>{uiT("Enable camera")}</button> · <button type="button" className="underline" onClick={() => setConfirmExit('leave')}>{uiT("Leave")}</button></p>}</> : null}
     timer={room ? <section className="focus-room__timer" aria-label={followRoom ? uiT("Shared focus timer") : uiT("Personal focus timer")}>

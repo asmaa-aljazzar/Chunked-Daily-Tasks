@@ -240,6 +240,23 @@ class StudyRoomController extends FocusRoomController
         });
     }
 
+    public function removeMember(Request $request, string $invite, int $member)
+    {
+        return $this->withRoom($invite, function ($room) use ($request, $member) {
+            $this->requireMember($room, $request);
+            abort_unless(!$room->is_fixed && (int) $room->host_id === (int) $request->user()->id, 403);
+            $identity = app(RoomMemberships::class)->remove($room, $member);
+            $lists = $room->task_lists ?? [];
+            unset($lists[$member]);
+            $room->task_lists = $lists;
+            // Preserve already-earned focus time, but stop tracking the removed participant.
+            if (isset($room->focus_tracking[$member])) $this->trackFocus($room, $member, false, now()->timestamp);
+            $room->save();
+            $this->laterMedia(fn ($media) => $media->remove($room, $identity));
+            return $this->state($room);
+        });
+    }
+
     public function close(Request $request, string $invite)
     {
         return $this->withRoom($invite, function ($room) use ($request) {

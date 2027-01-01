@@ -84,3 +84,9 @@
   .room-chat-drawer .room-chat__form input { font-size: 16px; min-height: 44px; }
   .room-chat-drawer .room-chat__form button { min-height: 44px; flex-shrink: 0; }
 }
+.room-people__remove { flex: 0 0 auto; width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border-radius: .65rem; background: transparent; color: var(--theme-danger); border: 1px solid transparent; cursor: pointer; }
+.room-people__remove:hover, .room-people__remove:focus-visible { background: var(--theme-danger-tint); border-color: var(--theme-danger); }
+.room-people__confirm-remove { padding: .6rem 1rem; min-height: 2.5rem; border-radius: .7rem; border: 1px solid var(--theme-danger); background: var(--theme-danger-tint); color: var(--theme-danger); font-weight: 650; cursor: pointer; }
+.room-people__confirm-remove:hover { background: var(--theme-danger); color: var(--theme-surface); }
+.room-people__remove:disabled, .room-people__confirm-remove:disabled { opacity: .55; cursor: not-allowed; }
+@media(pointer:coarse) { .room-people__remove { width: 44px; height: 44px; } .room-people__confirm-remove { min-height: 44px; } }
