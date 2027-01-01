@@ -20,7 +20,7 @@
 .appearance-gallery__count{padding:.1rem .4rem;border-radius:999px;background:var(--theme-surface)}
 .appearance-gallery__heading svg{flex:none;transition:transform .25s ease}
 .appearance-gallery__heading svg.is-open{transform:rotate(180deg)}
-.appearance-gallery__scroll{max-height:min(48vh,410px);overflow:auto;overscroll-behavior:contain;padding:.75rem;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--primary) 35%,transparent) transparent}
+.appearance-gallery__scroll{max-height:min(48vh,410px);overflow:auto;overscroll-behavior-x:contain;overscroll-behavior-y:auto;padding:.75rem;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--primary) 35%,transparent) transparent}
 .appearance-gallery__scroll[hidden]{display:none}
 .theme-gallery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.65rem}
 .theme-gallery-grid button{position:relative;min-height:4.8rem;border-radius:.75rem;border:1px solid var(--theme-track);text-align:start;background:var(--theme-surface);padding:.7rem;transition:border-color .2s,background .2s}
@@ -89,14 +89,14 @@
 .decoration-create-button:hover{filter:brightness(.94)}
 .decoration-upgrade-actions{display:flex;gap:.35rem;flex-wrap:wrap;justify-content:flex-end}
 .decoration-collections-gallery{container-type:inline-size}
-.decoration-collections-gallery .appearance-gallery__scroll{--gallery-rows:2;--card-height:13rem;--card-gap:.65rem;max-height:calc(var(--gallery-rows)*var(--card-height) + (var(--gallery-rows) - 1)*var(--card-gap) + 1.5rem);overflow-y:auto;overflow-x:hidden}
+.decoration-collections-gallery .appearance-gallery__scroll{--gallery-rows:2;--card-height:14rem;--card-gap:.65rem;max-height:calc(var(--gallery-rows)*var(--card-height) + (var(--gallery-rows) - 1)*var(--card-gap) + 1.5rem);overflow-y:auto;overflow-x:hidden}
 .decoration-collections-gallery .decoration-settings__grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:var(--card-height);gap:var(--card-gap)}
-.decoration-collections-gallery .decoration-card{grid-template-rows:minmax(0,1fr) 2.45rem 2.15rem;gap:.4rem;min-width:0;min-height:0;padding:.5rem}
+.decoration-collections-gallery .decoration-card{grid-template-rows:minmax(0,1fr) auto minmax(44px,auto);gap:.4rem;min-width:0;min-height:0;padding:.5rem}
 .decoration-collections-gallery .decoration-card__details span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2}
 .decoration-collections-gallery .decoration-card__art{min-height:0}
 .decoration-collections-gallery .decoration-card__actions{display:flex;align-items:stretch;gap:.3rem;min-width:0}
 .decoration-collections-gallery .decoration-card__actions button{display:inline-flex;align-items:center;justify-content:center;min-width:0;padding:.25rem .45rem;font-size:.73rem;line-height:1.15}
-.decoration-collections-gallery .decoration-card__choose{flex:1;overflow-wrap:anywhere}
+.decoration-collections-gallery .decoration-card__choose{flex:1;overflow-wrap:anywhere;min-height:44px}
 .decoration-collections-gallery .decoration-card__icon-action{flex:none;width:2.15rem;background:var(--theme-tint);color:var(--theme-text)}
 .decoration-collections-gallery .decoration-card__icon-action:hover{background:var(--theme-tint-strong)}
 .decoration-collections-gallery .decoration-card__icon-action svg{flex:none}

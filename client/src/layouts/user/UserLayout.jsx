@@ -353,7 +353,7 @@ function UserWorkspace({ status, user }) {
             {profileMenu()}
           </div>
         </header>}
-        <header className="user-navigation-surface flex h-[68px] min-w-0 items-center justify-between gap-2 border-b border-[var(--theme-track)] px-2 min-[480px]:px-5 md:hidden">
+        <header className="mobile-workspace-header user-navigation-surface flex h-[68px] min-w-0 items-center justify-between gap-2 border-b border-[var(--theme-track)] px-2 min-[480px]:px-5 md:hidden">
           <button type="button" onClick={() => setMobileOpen((open) => !open)} className="shrink-0 rounded-xl p-2 text-[var(--theme-text)]" aria-label={mobileOpen ? uiT("Close navigation") : uiT("Open navigation")}>
             <Icon name={mobileOpen ? 'close' : 'menu'} size={19} />
           </button>

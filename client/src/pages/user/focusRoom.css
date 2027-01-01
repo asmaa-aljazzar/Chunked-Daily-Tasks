@@ -688,7 +688,7 @@ body:has(.dialog-backdrop:not([aria-hidden="true"])) .focus-media__youtube-host 
 .focus-media__music-bar {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: .35rem;
   min-width: 0;
   padding: .4rem .6rem;
@@ -911,3 +911,63 @@ body:has(.dialog-backdrop:not([aria-hidden="true"])) .focus-media__youtube-host 
 .study-room-directory-content>.study-entry-options>button>.study-entry-arrow{display:none}
 @media(max-width:440px){.study-room-directory-card{padding:.6rem;gap:.5rem}.study-room-directory-card .room-policy-tags{gap:.25rem}.study-room-directory-card .room-policy-tags>span{padding:.2rem .35rem;font-size:.62rem}.study-room-directory-content>.study-entry-options>button{font-size:.7rem}.study-room-directory-card .study-room-directory-title{font-size:.85rem}}
 @media(max-height:430px){.study-room-directory-content>.study-entry-options{margin-top:.3rem}.study-room-directory-content>.study-entry-options>button{flex-direction:row;min-height:44px}.study-room-directory-section{margin-top:.5rem}.study-room-directory .modal-decorated-heading{min-height:2.5rem;padding-block-start:.5rem}}
+
+/* Mobile focus controls live in a dismissible side drawer, with media in normal flow. */
+.focus-mobile-options-trigger{display:grid;place-items:center;flex:none;min-width:44px;min-height:44px;padding:0;pointer-events:auto}
+.focus-mobile-options-actions,.focus-mobile-options-list{display:grid;gap:.5rem;margin-top:.65rem}
+.focus-mobile-options-actions>*{min-height:44px;display:flex;align-items:center;justify-content:center;width:100%}
+.focus-mobile-options-list>button,.focus-mobile-options-group>summary{display:flex;width:100%;align-items:center;gap:.6rem;min-height:44px;padding:.65rem .75rem;border:1px solid var(--theme-control-border);border-radius:.75rem;background:var(--theme-tint);text-align:start;color:var(--theme-text);font-size:.85rem;font-weight:600;cursor:pointer}
+.focus-mobile-options-list>button>span,.focus-mobile-options-group>summary>span{flex:1;min-width:0}
+.focus-mobile-options-list>button:disabled{opacity:.5;cursor:not-allowed}
+.focus-mobile-options-list>button.focus-mobile-option-danger{color:var(--theme-danger)}
+.focus-mobile-options-group{margin-top:.6rem;min-width:0}
+.focus-mobile-options-group>summary{list-style:none}.focus-mobile-options-group>summary::-webkit-details-marker{display:none}
+.focus-mobile-options-group[open]>summary>svg:last-child{rotate:180deg}
+.focus-mobile-options-group>.focus-mobile-options-list{padding-inline-start:.65rem}
+.focus-mobile-options-panel{padding:.65rem 0;min-width:0}
+@media(max-width:43rem),(max-height:480px) and (pointer:coarse){
+ .focus-room[data-mobile-header]:not(.focus-room--compact):not(.focus-room--camera)>.focus-room__header{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:.65rem;row-gap:.25rem;align-items:center;position:relative;inset:auto;grid-row:1;padding:.65rem .75rem;background:var(--theme-background);color:var(--theme-text)}
+ .focus-room[data-mobile-header]:not(.focus-room--compact)>.focus-room__header h1{color:var(--theme-text);text-shadow:none}
+ .focus-room[data-mobile-header]:not(.focus-room--compact):not(.focus-room--camera) .focus-room__heading{display:contents}
+ .focus-room[data-mobile-header]:not(.focus-room--compact):not(.focus-room--camera) .focus-room__heading h1{grid-column:1/-1}
+ .focus-room[data-mobile-header]:not(.focus-room--compact):not(.focus-room--camera) .focus-room__heading-detail{grid-column:1;grid-row:2;align-self:center}
+ .focus-room[data-mobile-header]:not(.focus-room--compact):not(.focus-room--camera) .focus-mobile-options-trigger{grid-column:2;grid-row:2;align-self:center}
+ .focus-room[data-mobile-header]:not(.focus-room--camera):not(.focus-room--compact){grid-template-rows:auto auto minmax(min-content,1fr)}
+ .focus-room[data-mobile-header]:not(.focus-room--camera):not(.focus-room--compact) .focus-room__desk{display:flex;flex-direction:column;justify-content:space-between;min-height:min-content}
+ .focus-room[data-mobile-header]:not(.focus-room--camera):not(.focus-room--compact) .focus-room__stage-timer{flex:1 0 auto;min-height:min-content}
+ .focus-room[data-mobile-header]:not(.focus-room--camera):not(.focus-room--compact) .focus-room__timer{min-height:0;padding:1rem .65rem .8rem;gap:.65rem}
+ .focus-room[data-mobile-header]:not(.focus-room--camera):not(.focus-room--compact) .focus-room__media-controls{position:relative;z-index:4;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.55rem;padding:.45rem .65rem .65rem}
+ .focus-room[data-mobile-header]:not(.focus-room--camera):not(.focus-room--compact) .focus-room__media-controls>.focus-room__music-slot{position:relative;inset:auto;width:100%;max-width:none;margin:0}
+ .focus-room[data-mobile-header]:not(.focus-room--camera):not(.focus-room--compact) .focus-room__media-controls>.focus-room__view-menu{position:relative;inset:auto;margin:0;max-width:100%}
+ .focus-room[data-mobile-header]:not(.focus-room--camera):not(.focus-room--compact) .focus-room__media-controls>.focus-room__room-tools{position:relative;inset:auto;width:100%;max-width:100%}
+ .focus-room[data-mobile-header]:not(.focus-room--camera):not(.focus-room--compact) .focus-room__media-controls .focus-room__music-slot>span{min-height:44px}
+ .focus-media__persistent-player .focus-media__music-bar{justify-content:center;flex-wrap:wrap!important}
+ .focus-media__persistent-player .focus-media__music-bar button{min-height:40px}
+ .focus-room[data-mobile-header]:not(.focus-room--camera):not(.focus-room--compact) .focus-room__media-controls .focus-media__music-bar{justify-content:center}
+}
+
+.focus-room__mobile-scroll-thumb{position:fixed;width:3px;border-radius:999px;background:var(--primary);z-index:35;pointer-events:none;opacity:0;transition:opacity .2s ease;box-shadow:0 0 2px #0004}
+html[data-page-scrolling] .focus-room__mobile-scroll-thumb{opacity:.85}
+
+/* The same photo/video fills the room from its top edge, under the readable mobile header. */
+@media(max-width:43rem),(max-height:480px) and (pointer:coarse){
+ .focus-room[data-mobile-header]:not(.focus-room--camera):not(.focus-room--compact):has(>.focus-room__desk--scene>.focus-media__backdrop)>.focus-room__desk{position:static;isolation:auto}
+ .focus-room[data-mobile-header]:not(.focus-room--camera):not(.focus-room--compact):has(>.focus-room__desk--scene>.focus-media__backdrop)>.focus-room__header{background:linear-gradient(to bottom,color-mix(in srgb,var(--theme-surface) 78%,transparent),color-mix(in srgb,var(--theme-surface) 66%,transparent) 56%,transparent);color:var(--theme-text)}
+}
+
+@media(max-width:319px){
+ .focus-room[data-mobile-header] .focus-room__heading-detail .focus-room__chunk-countdown{max-width:100%;gap:.3rem;font-size:.68rem;padding:.35rem .45rem;overflow-wrap:anywhere;align-items:center}
+ .focus-room[data-mobile-header] .focus-room__heading-detail .focus-room__chunk-countdown .truncate{white-space:normal;overflow:visible;text-overflow:clip}
+ .focus-room[data-mobile-header] .focus-room__timer .focus-room__sprout{--room-pet-size:4.7rem}
+ .focus-room[data-mobile-header] .focus-room__timer .focus-room__phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:100%;width:min(100%,18rem);gap:.15rem;padding:.2rem}
+ .focus-room[data-mobile-header] .focus-room__timer .focus-room__phases button{font-size:.68rem;padding:.25rem .15rem;min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+ .focus-room[data-mobile-header] .focus-room__time{font-size:clamp(2.7rem,15vw,3.5rem)}
+}
+
+@media(max-width:319px){
+ .focus-room[data-mobile-header] .focus-room__heading-detail .focus-room__chunk-countdown:has(.focus-room__chunk-name){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.35rem;border-radius:.75rem;line-height:1.2;max-width:100%}
+ .focus-room[data-mobile-header] .focus-room__chunk-name{display:grid;gap:.15rem;overflow:hidden;min-width:0}
+ .focus-room[data-mobile-header] .focus-room__chunk-label{display:block;font-size:.58rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+ .focus-room[data-mobile-header] .focus-room__chunk-value{display:block;font-size:.72rem;line-height:1.2;overflow-wrap:anywhere;white-space:normal}
+ .focus-room[data-mobile-header] .focus-room__chunk-countdown>[role=timer]{font-size:.68rem;white-space:nowrap;align-self:end}
+}

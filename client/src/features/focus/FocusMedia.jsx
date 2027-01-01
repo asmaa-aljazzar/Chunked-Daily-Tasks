@@ -157,6 +157,7 @@ export default function FocusMedia({ userId, premium, children }) {
   const [layersPlaying, setLayersPlaying] = useState(false)
   const [soundAnchor, setSoundAnchor] = useState(null)
   const [soundPosition, setSoundPosition] = useState(null)
+  const soundPlayerRef = useRef(null)
   const [watchState, setWatchState] = useState(null)
   const [watchOpen, setWatchOpen] = useState(false)
   const [playlist, setPlaylist] = useState(null)
@@ -187,14 +188,22 @@ export default function FocusMedia({ userId, premium, children }) {
     if (!soundAnchor) return
     let frame
     function measure() {
+      const mobileFlow = Boolean(soundAnchor.closest('[data-mobile-header="true"]:not(.focus-room--compact):not(.focus-room--camera)'))
+      if (mobileFlow) {
+        const measured = soundPlayerRef.current?.getBoundingClientRect().height || 48
+        const height = `${Math.ceil(measured)}px`
+        if (soundAnchor.style.height !== height) soundAnchor.style.height = height
+      } else if (soundAnchor.style.height) soundAnchor.style.removeProperty('height')
       const rect = soundAnchor.getBoundingClientRect()
-      const next = { left: rect.left, bottom: window.innerHeight - rect.top }
-      setSoundPosition((current) => current?.left === next.left && current?.bottom === next.bottom ? current : next)
+      if (!rect.width && !rect.height && !soundAnchor.getClientRects().length) { setSoundPosition(null); return }
+      const next = { left: rect.left, bottom: window.innerHeight - (mobileFlow ? rect.bottom : rect.top), ...(mobileFlow ? {width: rect.width, maxWidth: rect.width} : {}) }
+      setSoundPosition((current) => current?.left === next.left && current?.bottom === next.bottom && current?.width === next.width ? current : next)
     }
     const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure) }
     measure()
     const observer = new ResizeObserver(schedule)
     observer.observe(soundAnchor.closest('.focus-room') || soundAnchor)
+    if (soundPlayerRef.current) observer.observe(soundPlayerRef.current)
     window.addEventListener('resize', schedule); window.addEventListener('scroll', schedule, true); document.addEventListener('fullscreenchange', schedule)
     return () => { cancelAnimationFrame(frame); observer.disconnect(); window.removeEventListener('resize', schedule); window.removeEventListener('scroll', schedule, true); document.removeEventListener('fullscreenchange', schedule) }
   }, [soundAnchor])
@@ -284,7 +293,7 @@ export default function FocusMedia({ userId, premium, children }) {
       backdropColor: visible.background.type === 'color' ? visible.background.color : visible.background.type === 'youtube' ? canvasColor : null,
       backdropActive: ['image', 'video'].includes(visible.background.type),
     })}
-    <div hidden={!surfaceVisible || !soundPosition} className="fixed z-[85] max-w-[calc(100vw-2rem)]" style={soundPosition || undefined}>
+    <div ref={soundPlayerRef} hidden={!surfaceVisible || !soundPosition} className="focus-media__persistent-player fixed z-[85] max-w-[calc(100vw-2rem)]" style={soundPosition || undefined}>
       <MusicPlayer key={visible.sound.url ?? `${visible.sound.label}:${visible.sound.file?.lastModified || ''}`} media={visible.sound} tracks={catalog.tracks} surfaceVisible={surfaceVisible} playRequest={matchingMusicRequest(playRequest,visible.sound)} onConsumePlayRequest={id=>setPlayRequest(current=>current?.id===id?null:current)}
         playingLayers={activeLayers} layersPlaying={layersPlaying} onToggleLayer={toggleLayer} onSelect={(track) => choose('sound', track)} onPicker={() => setOpen('sound')}
         onLayerVolume={(volume) => layerPlayers.current.forEach((player) => { player.volume = volume })} onToggleLayersPlayback={toggleLayersPlayback} onMuteLayers={(muted) => layerPlayers.current.forEach((player) => { player.muted = muted })} />

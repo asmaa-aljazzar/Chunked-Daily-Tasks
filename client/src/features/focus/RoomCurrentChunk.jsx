@@ -51,7 +51,7 @@ export default function RoomCurrentChunk({ chunk, chunkName, next, nextName, loa
     {next && <span className="min-w-0 truncate font-normal">{t('Next: {name} at {time}', { name: nextName, time: next.startTime.slice(0, 5) })}</span>}
   </span>
   return <span className="focus-room__chunk-countdown" title={chunkName}>
-    <span className="min-w-0 truncate">{t('Current chunk')}: {chunkName}</span>
+    <span className="focus-room__chunk-name min-w-0 truncate"><span className="focus-room__chunk-label">{t('Current chunk')}: </span><span className="focus-room__chunk-value">{chunkName}</span></span>
     <Countdown chunk={chunk} />
   </span>
 }

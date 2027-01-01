@@ -1,5 +1,11 @@
 // Arabic interface copy reviewed for natural wording and consistent product terminology.
 export const workspaceArabicMessages = {
+  "Emoji": "رموز تعبيرية",
+  "Icons": "أيقونات",
+  "Animated": "متحركة",
+  "Sparkles": "بريق",
+  "Firelight": "وهج النار",
+
   "Choose an icon from any unlocked decoration collection.": "\u0627\u062e\u062a\u0631 \u0623\u064a\u0642\u0648\u0646\u0629 \u0645\u0646 \u0623\u064a \u0645\u062c\u0645\u0648\u0639\u0629 \u0632\u062e\u0627\u0631\u0641 \u0645\u062a\u0627\u062d\u0629.",
   "Purchase this decoration collection to use its icons.": "\u0627\u0634\u062a\u0631\u0650 \u0645\u062c\u0645\u0648\u0639\u0629 \u0627\u0644\u0632\u062e\u0627\u0631\u0641 \u0647\u0630\u0647 \u0644\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0623\u064a\u0642\u0648\u0646\u0627\u062a\u0647\u0627.",
   "Add decoration icon": "\u0625\u0636\u0627\u0641\u0629 \u0623\u064a\u0642\u0648\u0646\u0629 \u0632\u062e\u0631\u0641\u064a\u0629",
