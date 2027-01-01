@@ -3,7 +3,7 @@ import { useId, useRef } from 'react'
 import Icon from '../../components/ui/Icon'
 import TaskStepCheckbox from '../day/components/TaskStepCheckbox'
 
-export default function FocusTaskItem({ task, pending, completed, busy, shining, onToggle, onShineEnd, onEdit, dragProps, dropProps, onStepMove }) {
+export default function FocusTaskItem({ task, pending, completed, busy, shining, onToggle, onShineEnd, onEdit, dragProps, dropProps, onStepMove, extraAction }) {
   const {t:uiT} = useUiI18n()
 
   const checkboxId = useId()
@@ -46,6 +46,6 @@ export default function FocusTaskItem({ task, pending, completed, busy, shining,
         </li>)}
       </ul>}
     </details> : <label htmlFor={checkboxId} className={`min-w-0 cursor-pointer font-medium ${titleClass}`}>{title}</label>}
-    {onEdit && <button type="button" disabled={busy} className="text-muted" aria-label={uiT("Edit {value1}", {value1: task.title})} onClick={onEdit}><Icon name="pencil" size={15} /></button>}
+    {(onEdit || extraAction) && <div className="flex shrink-0 items-center gap-2">{extraAction}{onEdit && <button type="button" disabled={busy} className="text-muted" aria-label={uiT("Edit {value1}", {value1: task.title})} onClick={onEdit}><Icon name="pencil" size={15} /></button>}</div>}
   </li>
 }

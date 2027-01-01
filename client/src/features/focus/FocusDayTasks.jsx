@@ -15,7 +15,7 @@ import { sessionReviewMode } from './sessionReview'
 
 const empty = []
 
-export default function FocusDayTasks({ sharing, onShare, sharingBusy = false, onReaction }) {
+export default function FocusDayTasks({ sharing, onShare, sharingBusy = false, onReaction, shareInline = false }) {
   const {t:uiT} = useI18n()
 
   const { t } = useI18n()
@@ -95,17 +95,19 @@ export default function FocusDayTasks({ sharing, onShare, sharingBusy = false, o
       <Link className={`inline-flex items-center gap-1 whitespace-nowrap text-sm ${sessionReviewMode ? 'pointer-events-none opacity-40' : ''}`} to="/day" tabIndex={sessionReviewMode ? -1 : undefined}><Icon name="compass" size={16} />{t("Open Day")}</Link>
     </div>
     <span className="text-xs text-muted">{focusChunk ? chunkLabel(rhythm,focusChunk,t) : uiT("Unassigned")} · {list.filter((task) => task.completedAt).length}/{list.length}{" " + uiT("complete")}</span>
+    {shareInline && <div className="flex flex-wrap items-center justify-between gap-2"><p className="m-0 text-xs text-muted">{uiT("Use the share icon to select which tasks others can see.")}</p>{sharing?.shared && <button type="button" className="text-xs underline" disabled={sharingBusy} onClick={() => share(false, [])}>{t("Stop sharing my list")}</button>}</div>}
     {(feedback || error) && <p role="alert" className="text-sm text-[var(--theme-danger)]">{feedback || error.message}</p>}
     {loadError ? <button type="button" className="focus-room__secondary" onClick={() => dispatch(fetchDay(today))}>{uiT("Retry loading tasks")}</button>
       : list.length ? <ul className="focus-room__tasks max-h-[48dvh] overflow-y-auto overscroll-contain pe-1" aria-label={t("My Day tasks")}>
         {list.map((task, index) =>           <FocusTaskItem key={task.id} dropProps={{ onDragOver: (event) => { if (dragged.current !== null) event.preventDefault() }, onDrop: (event) => { if (dragged.current === null) return; event.preventDefault(); reorder(dragged.current, index); dragged.current = null } }} task={task} pending={pending[task.id]} busy={busy} completed={Boolean(pending[task.id] && !pending[task.id].steps ? pending[task.id].completedAt : task.completedAt)} onToggle={toggle} onEdit={() => open(task)}
+                        extraAction={shareInline && onShare ? <button type="button" className="focus-task-share" aria-pressed={selectedIds.includes(task.id)} disabled={sharingBusy} title={uiT(selectedIds.includes(task.id) ? "Stop sharing task" : "Share task with room")} aria-label={uiT(selectedIds.includes(task.id) ? "Stop sharing {value1}" : "Share {value1} with room", {value1: task.title})} onClick={() => share(true, selectedIds.includes(task.id) ? selectedIds.filter((id) => id !== task.id) : [...selectedIds, task.id])}><Icon name={selectedIds.includes(task.id) ? "check" : "link"} size={16}/></button> : undefined}
             shining={shining === task.id} onShineEnd={() => setShining((id) => id === task.id ? null : id)} onStepMove={(from, to) => reorder(from, to, task)}
             dragProps={{ draggable: !busy, onDragStart: (event) => { dragged.current = index; event.dataTransfer.setData('text/plain', `task:${task.id}`) }, onDragEnd: () => { dragged.current = null }, onKeyDown: (event) => { if (['ArrowUp', 'ArrowDown'].includes(event.key)) { event.preventDefault(); reorder(index, index + (event.key === 'ArrowUp' ? -1 : 1)) } } }} />)}
       </ul> : <p className="text-sm text-muted">{t("No tasks here yet.")}</p>}
     <div className="flex flex-wrap gap-2">
       <button type="button" className="focus-room__secondary inline-flex items-center gap-1" disabled={busy} onClick={() => form && !form.open ? setForm({ ...form, open: true }) : open()}><Icon name="plus" size={16} />{form && !form.open ? uiT("Continue draft") : uiT("Add task")}</button>
     </div>
-    {onShare && <details className="rounded-xl border border-soft p-3">
+    {onShare && !shareInline && <details className="rounded-xl border border-soft p-3">
       <summary className="cursor-pointer text-sm font-medium">{t("Share selected tasks with this room")}</summary>
       <p className="my-2 text-xs text-muted">{uiT("Only selected task titles and completion states are shared. Others cannot edit them.")}</p>
       <div className="grid max-h-48 gap-2 overflow-y-auto">
