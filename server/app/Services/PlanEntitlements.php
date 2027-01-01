@@ -74,6 +74,18 @@ class PlanEntitlements
         return $result;
     }
 
+    // Room members read an already shared queue using the creator's access.
+    // Do not grant the viewer premium features or bypass personal session checks.
+    public function roomWatch(User $creator): array
+    {
+        $watch = $this->forUser($creator)['watch'];
+        if (\App\Support\AppearanceTesting::available($creator)
+            && (bool) $creator->settings()->value('beta_testing_enabled')) {
+            return ['playlists' => true, 'max_videos' => 50];
+        }
+        return $watch;
+    }
+
     public function roomLimit(User $user): int
     {
         return min($this->forUser($user)['rooms']['max_participants'], max(2, min(200, (int) config('focus_rooms.rollout_member_limit', 6))));

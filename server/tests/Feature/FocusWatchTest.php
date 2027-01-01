@@ -50,6 +50,32 @@ class FocusWatchTest extends TestCase
         $this->getJson($url)->assertOk()->assertJsonPath('watch_state.position', 20);
     }
 
+    public function test_beta_host_playlist_is_visible_to_existing_free_guest_without_rejoining(): void
+    {
+        $host = User::factory()->create(['role' => 'user', 'email_verified_at' => now()]);
+        $guest = User::factory()->create(['role' => 'user', 'email_verified_at' => now()]);
+        $this->app['env'] = 'staging';
+        config(['app.beta_testing' => true, 'app.beta_testing_user_ids' => (string) $host->id, 'sanctum.stateful' => ['localhost']]);
+        $this->actingAs($host)->withHeaders(['Origin' => 'http://localhost'])->withSession([])
+            ->withCredentials()->withCookie(config('session.cookie'), session()->getId())->withHeader('X-CSRF-TOKEN', session()->token());
+        $this->patchJson('/api/user/appearance-testing', ['enabled' => true])->assertOk();
+        $room = $this->postJson('/api/focus-rooms', ['focus' => 25, 'short' => 5, 'long' => 15, 'interval' => 4, 'goal' => 4, 'autoStart' => false, 'name' => 'Beta Watch room', 'member_limit' => 4, 'camera_policy' => 'disabled'])->assertCreated()->json();
+        $url = '/api/focus-rooms/'.$room['invite'];
+        $this->actingAs($guest)->postJson($url.'/join')->assertOk();
+        $this->getJson($url)->assertOk()->assertJsonPath('watch_state', null);
+        $queue = ['items' => [['url' => 'https://www.youtube.com/playlist?list=PL_example', 'label' => 'Study playlist']], 'enabled' => true, 'playing' => true, 'playlist_index' => 2, 'position' => 15];
+        $this->actingAs($host)->putJson($url.'/watch', $queue)->assertOk()->assertJsonCount(1, 'watch_state.items');
+        $this->actingAs($guest)->getJson($url)->assertOk()
+            ->assertJsonPath('watch_state.items.0.label', 'Study playlist')
+            ->assertJsonPath('watch_state.playing', true)->assertJsonPath('watch_state.playlist_index', 2)
+            ->assertJsonPath('watch_entitlements.playlists', true);
+        $this->putJson($url.'/watch', $queue)->assertForbidden();
+        $this->putJson('/api/focus-watch', $queue)->assertUnprocessable();
+        $this->actingAs($host)->patchJson('/api/user/appearance-testing', ['enabled' => false])->assertOk();
+        $this->actingAs($guest)->getJson($url)->assertOk()->assertJsonCount(0, 'watch_state.items')
+            ->assertJsonPath('watch_state.playing', false);
+    }
+
     public function test_expired_plan_does_not_keep_paid_watch_features_active(): void
     {
         $host = $this->paidHost();

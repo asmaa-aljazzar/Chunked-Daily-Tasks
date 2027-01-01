@@ -8,10 +8,11 @@ use Illuminate\Validation\ValidationException;
 
 class FocusWatch
 {
-    public function visible(?array $state, User $owner): ?array
+    public function visible(?array $state, User $owner, bool $sharedRoom = false): ?array
     {
         if (!$state) return null;
-        $limits = app(PlanEntitlements::class)->forUser($owner)['watch'];
+        $entitlements = app(PlanEntitlements::class);
+        $limits = $sharedRoom ? $entitlements->roomWatch($owner) : $entitlements->forUser($owner)['watch'];
         $items = array_values(array_slice(array_filter($state['items'] ?? [], fn ($item) => $limits['playlists'] || !str_contains($item['url'], 'list=')), 0, $limits['max_videos']));
         $selected = $state['items'][$state['index'] ?? 0]['url'] ?? null;
         $index = array_search($selected, array_column($items, 'url'), true);
