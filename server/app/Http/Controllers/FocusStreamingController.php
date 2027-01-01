@@ -9,6 +9,45 @@ use Illuminate\Support\Facades\Http;
 
 class FocusStreamingController extends Controller
 {
+    /** Fetch public titles only; never fetch audio, video or private playlist contents. */
+    public function metadata(Request $request)
+    {
+        $input = $request->validate([
+            'videos' => 'sometimes|array|list|max:12', 'videos.*' => 'string|regex:/^[A-Za-z0-9_-]{11}$/',
+            'playlists' => 'sometimes|array|list|max:12', 'playlists.*' => 'string|regex:/^[A-Za-z0-9_-]{2,150}$/',
+        ]);
+        $key = config('services.youtube.key');
+        $results = [];
+        foreach (['videos', 'playlists'] as $kind) {
+            $ids = array_values(array_unique($input[$kind] ?? []));
+            if (!$ids) continue;
+            sort($ids);
+            if (is_string($key) && trim($key) !== '') {
+                $titles = Cache::remember('focus:youtube-title:'.$kind.':'.hash('sha256', implode(',', $ids)), now()->addHours(6), function () use ($key, $kind, $ids) {
+                    try {
+                        $response = Http::acceptJson()->connectTimeout(2)->timeout(5)->get('https://www.googleapis.com/youtube/v3/'.$kind, ['key' => $key, 'part' => 'snippet', 'id' => implode(',', $ids)]);
+                        if (!$response->successful()) return [];
+                        return collect($response->json('items', []))->filter(fn ($item) => in_array($item['id'] ?? null, $ids, true))->mapWithKeys(fn ($item) => [$item['id'] => mb_substr(trim((string) data_get($item, 'snippet.title', '')), 0, 100)])->filter()->all();
+                    } catch (ConnectionException) { return []; }
+                });
+                foreach ($titles as $id => $title) $results[$kind.':'.$id] = $title;
+            }
+            // No configured key: try small, bounded public oEmbed metadata requests.
+            $missing = array_slice(array_values(array_filter($ids, fn ($id) => !isset($results[$kind.':'.$id]))), 0, 6);
+            foreach ($missing as $id) {
+                $title = Cache::remember('focus:youtube-oembed-title:'.$kind.':'.$id, now()->addHours(2), function () use ($kind, $id) {
+                    try {
+                        $url = $kind === 'videos' ? 'https://www.youtube.com/watch?v='.$id : 'https://www.youtube.com/playlist?list='.$id;
+                        $response = Http::acceptJson()->connectTimeout(1)->timeout(2)->withoutRedirecting()->get('https://www.youtube.com/oembed', ['url' => $url, 'format' => 'json']);
+                        return $response->successful() ? mb_substr(trim((string) $response->json('title', '')), 0, 100) : '';
+                    } catch (ConnectionException) { return ''; }
+                });
+                if ($title !== '') $results[$kind.':'.$id] = $title;
+            }
+        }
+        return response()->json(['titles' => (object) $results])->header('Cache-Control', 'private, no-store');
+    }
+
     public function youtube(Request $request)
     {
         $data = $request->validate(['q' => ['required','string','min:1','max:100']]);

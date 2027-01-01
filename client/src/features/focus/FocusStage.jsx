@@ -40,7 +40,9 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
   const [edgeOpen, setEdgeOpen] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
   const [cameraControlsOpen, setCameraControlsOpen] = useState(false)
-  const [watchCamerasOpen, setWatchCamerasOpen] = useState(true)
+  const [watchCamerasOpen, setWatchCamerasOpen] = useState(false)
+  const watchCameraSection = useRef(null)
+  const watchTimerId = useId()
   const watchCamerasId = useId()
   const [mobileHeader, setMobileHeader] = useState(() => window.matchMedia('(max-width: 43rem), (max-height: 480px) and (pointer: coarse)').matches)
   const [mobileOptionsOpen, setMobileOptionsOpen] = useState(false)
@@ -88,6 +90,15 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
   }, [visible])
   const sceneOnly = view === 'scene'
   const timerOnly = view === 'timer'
+  const watchTimerHidden = Boolean(watch && sceneOnly)
+  function toggleWatchCameras() {
+    const opening = !watchCamerasOpen
+    setWatchCamerasOpen(opening)
+    requestAnimationFrame(() => {
+      const target = opening ? watchCameraSection.current : stage.current?.querySelector('.focus-room__header')
+      target?.scrollIntoView({ block: 'start', inline: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+    })
+  }
   const sceneView = sceneOnly || view === 'sceneTimer'
   const compact = view !== 'full'
   useLayoutEffect(() => {
@@ -181,17 +192,17 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
     {panel && <details className="focus-mobile-options-group"><summary><Icon name="check" size={17}/><span>{t(panelLabel || 'Tasks')}</span><Icon name="chevron-down" size={14}/></summary><div className="focus-mobile-options-panel">{panel}</div></details>}
   </SidePanel>
 
-  if (cameraGrid || watch) return <section ref={stage} className={`focus-room focus-room--camera${watch ? ' focus-room--watch' : ''}${hidePet ? ' focus-room--hide-pet' : ''}`} data-camera-view={view} data-mobile-header={mobileHeader || undefined} data-nav-dock={navPosition} data-goal-exceeded={goalExceeded || undefined} style={backdropColor ? { backgroundColor: backdropColor, color: canvasTextColor(backdropColor) } : undefined} aria-labelledby={titleId}>
+  if (cameraGrid || watch) return <section ref={stage} className={`focus-room focus-room--camera${watch ? ' focus-room--watch' : ''}${hidePet ? ' focus-room--hide-pet' : ''}`} data-camera-view={view} data-watch-timer-hidden={watchTimerHidden || undefined} data-mobile-header={mobileHeader || undefined} data-nav-dock={navPosition} data-goal-exceeded={goalExceeded || undefined} style={backdropColor ? { backgroundColor: backdropColor, color: canvasTextColor(backdropColor) } : undefined} aria-labelledby={titleId}>
     <header className={`focus-room__header${collapsedSidebar && navPosition === 'sidebar' ? ' focus-room__header--offset' : ''}`}>
-      <div className="focus-room__heading"><h1 className="break-words" id={titleId}>{title}</h1>{headerDetail && <div className="focus-room__heading-detail">{headerDetail}</div>}</div>
+      <div className="focus-room__heading"><h1 className="break-words" id={titleId}>{title}</h1>{(headerDetail || (watch && !timerOnly)) && <div className="focus-room__heading-detail">{headerDetail}{watch && !timerOnly && <button type="button" className="focus-watch__timer-toggle" aria-controls={watchTimerId} aria-expanded={!watchTimerHidden} aria-label={uiT(watchTimerHidden ? "Show timer" : "Hide timer")} onClick={() => changeView(watchTimerHidden ? "full" : "scene")}><Icon name="clock" size={16}/>{watchTimerHidden ? <span role="timer">{time}</span> : <span>{uiT("Hide timer")}</span>}<Icon name={watchTimerHidden ? "chevron-down" : "chevron-up"} size={14}/></button>}</div>}</div>
       <div className="focus-room__header-actions">{mobileHeader ? mobileOptionsButton : <>{actions}{settings?.length > 0 && <DropdownMenu portal label={uiT("Study room settings")} triggerClassName="focus-room__secondary focus-room__icon" trigger={<Icon name="settings" size={18} />} menuClassName="w-56" items={settings} />}</>}</div>
     </header>
     {status && <div className="focus-room__status">{status}</div>}
     <div className="focus-room__camera-scene">{backdrop}{visible && <RoomDecorations context={decoration} watch={Boolean(watch)} backdropActive={backdropActive}/>}</div>
-    <div className="study-camera-layout"><main hidden={timerOnly}>{!timerOnly && <>{watch}{cameraGrid && (watch ? <section className="study-watch-cameras"><button type="button" className="study-watch-cameras__toggle" aria-expanded={watchCamerasOpen} aria-controls={watchCamerasId} onClick={() => setWatchCamerasOpen(open => !open)}><Icon name="camera" size={17}/><span>{uiT("Cameras")}</span>{decoration?.active && <span className="study-watch-cameras__toggle-art" aria-hidden="true"><CollectionFloatingMarks decoration={decoration.active} motion={decoration.motion}/></span>}<Icon name={watchCamerasOpen ? "chevron-up" : "chevron-down"} size={16}/></button><div id={watchCamerasId} className="study-watch-cameras__strip" hidden={!watchCamerasOpen}>{decoration?.active && (decoration.state?.cover_backdrop || decoration.state?.workspace_edges || decoration.state?.real_motion) && <ProfileCover decoration={decoration.active} motion="off" className="study-watch-cameras__art"/>}<SurfaceVisibilityContext.Provider value={visible && watchCamerasOpen}>{cameraGrid}</SurfaceVisibilityContext.Provider></div></section> : cameraGrid)}</>}</main><aside ref={cameraPopover} className="study-camera-layout__sidebar" aria-label={uiT("Room timer and controls")}>
-      {sceneOnly && <button type="button" className="study-camera-layout__compact-timer" aria-label={uiT("{value1}, {value2} controls", {value1: time ?? 'Room timer', value2: cameraControlsOpen ? uiT("hide") : uiT("show")})} aria-expanded={cameraControlsOpen} onClick={() => setCameraControlsOpen((open) => !open)}><Icon name="clock" size={16} /><span role="timer">{time}</span><Icon name={cameraControlsOpen ? 'chevron-down' : 'settings'} size={15} /></button>}
-      <div className="study-camera-layout__scroll" hidden={sceneOnly && !cameraControlsOpen}>{timer}{speakerSlot}{panel && <><button type="button" className="focus-room__secondary mt-2 w-full" aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)}>{t(panelLabel || "Tasks")}</button>{panelOpen && <div ref={panelAnchor} className="mt-3">{panel}</div>}</>}</div>
-      <div className="study-camera-layout__dock focus-room__room-tools" hidden={sceneOnly && !cameraControlsOpen}><SurfaceVisibilityContext.Provider value={visible && (!sceneOnly || cameraControlsOpen)}>{roomControls}</SurfaceVisibilityContext.Provider></div>
+    <div className="study-camera-layout"><main hidden={timerOnly}>{!timerOnly && <>{watch}{!watch && cameraGrid}</>}</main><aside ref={cameraPopover} className="study-camera-layout__sidebar" aria-label={uiT("Room timer and controls")}>
+      {sceneOnly && !watch && <button type="button" className="study-camera-layout__compact-timer" aria-label={uiT("{value1}, {value2} controls", {value1: time ?? 'Room timer', value2: cameraControlsOpen ? uiT("hide") : uiT("show")})} aria-expanded={cameraControlsOpen} onClick={() => setCameraControlsOpen((open) => !open)}><Icon name="clock" size={16} /><span role="timer">{time}</span><Icon name={cameraControlsOpen ? 'chevron-down' : 'settings'} size={15} /></button>}
+      <div id={watchTimerId} className="study-camera-layout__scroll" hidden={watchTimerHidden || (sceneOnly && !watch && !cameraControlsOpen)}>{timer}{speakerSlot}{panel && <><button type="button" className="focus-room__secondary mt-2 w-full" aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)}>{t(panelLabel || "Tasks")}</button>{panelOpen && <div ref={panelAnchor} className="mt-3">{panel}</div>}</>}</div>
+      <div className="study-camera-layout__dock focus-room__room-tools" hidden={sceneOnly && !watch && !cameraControlsOpen}><SurfaceVisibilityContext.Provider value={visible && (Boolean(watch) || !sceneOnly || cameraControlsOpen)}>{roomControls}</SurfaceVisibilityContext.Provider></div>
     </aside></div>
     <div className="focus-room__camera-controls">
     {sound && <div className="focus-room__music-slot">{sound}</div>}
@@ -204,6 +215,7 @@ export default function FocusStage({ title, headerDetail, backdrop, backdropActi
       ]} /><button type="button" className="focus-room__inline-dismiss" aria-label={fullscreen ? uiT("Exit fullscreen") : uiT("Enter fullscreen")} title={fullscreen ? uiT("Exit fullscreen") : uiT("Enter fullscreen")} onClick={toggleFullscreen}><Icon name="fullscreen" size={17} /></button></div>
     {watch && timerOnly && <button type="button" className="focus-room__view-menu focus-room__view-trigger" onClick={openWatch}><Icon name="play" size={16} />{t("Videos")}</button>}
     </div>
+    {watch && cameraGrid && !timerOnly && <section ref={watchCameraSection} className="study-watch-cameras study-watch-cameras--wide"><button type="button" className="study-watch-cameras__toggle" aria-expanded={watchCamerasOpen} aria-controls={watchCamerasId} onClick={toggleWatchCameras}><Icon name="camera" size={17}/><span>{uiT(watchCamerasOpen ? "Hide cameras" : "View cameras")}</span>{decoration?.active && <span className="study-watch-cameras__toggle-art" aria-hidden="true"><CollectionFloatingMarks decoration={decoration.active} motion={decoration.motion}/></span>}<Icon name={watchCamerasOpen ? "chevron-up" : "chevron-down"} size={16}/></button><div id={watchCamerasId} className="study-watch-cameras__strip" hidden={!watchCamerasOpen}>{decoration?.active && (decoration.state?.cover_backdrop || decoration.state?.workspace_edges || decoration.state?.real_motion) && <ProfileCover decoration={decoration.active} motion="off" className="study-watch-cameras__art"/>}<SurfaceVisibilityContext.Provider value={visible && watchCamerasOpen}>{cameraGrid}</SurfaceVisibilityContext.Provider></div></section>}
     {mobileHeader && !compact && <span ref={mobileScrollThumb} className="focus-room__mobile-scroll-thumb" aria-hidden="true" hidden/>}
     {mobileOptionsDrawer}
   </section>

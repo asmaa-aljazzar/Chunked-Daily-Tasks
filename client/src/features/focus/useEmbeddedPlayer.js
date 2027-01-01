@@ -38,7 +38,7 @@ function loadProvider(type) {
   return result
 }
 
-const initial = { ready: false, playing: false, muted: false, volume: 100, unavailable: false, playlist: [], playlistIndex: 0, ended: 0 }
+const initial = { ready: false, playing: false, muted: false, volume: 100, unavailable: false, title: "", playlist: [], playlistIndex: 0, ended: 0 }
 
 export default function useEmbeddedPlayer(media, hostRef, enabled, scene = false) {
   const [status, setStatus] = useState(initial)
@@ -51,6 +51,8 @@ export default function useEmbeddedPlayer(media, hostRef, enabled, scene = false
   const getPosition = useCallback(() => controls.current?.position?.() ?? 0, [])
   const playAt = useCallback((index) => controls.current?.playAt?.(index), [])
   const { type, url, label, expanded, autoplay } = media
+  const labelRef = useRef(label)
+  useEffect(() => { labelRef.current = label; const iframe = hostRef.current?.querySelector("iframe"); if (iframe) iframe.title = label || "" }, [label, hostRef])
 
   useEffect(() => {
     if (!enabled || !url || !hostRef.current) return
@@ -84,7 +86,7 @@ export default function useEmbeddedPlayer(media, hostRef, enabled, scene = false
         }
         const iframe = document.createElement('iframe')
         iframe.src = src.href
-        iframe.title = label
+        iframe.title = labelRef.current || ""
         iframe.className = 'focus-media__embed focus-media__embed--youtube'
         iframe.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'
         iframe.allowFullscreen = true
@@ -104,11 +106,11 @@ export default function useEmbeddedPlayer(media, hostRef, enabled, scene = false
                 next: () => player.nextVideo(), previous: () => player.previousVideo(), playAt: (index) => player.playVideoAt(index),
                 seek: (seconds) => player.seekTo(seconds, true), position: () => player.getCurrentTime(),
               }
-              setStatus({ ...initial, ready: true, volume: player.getVolume(), muted: player.isMuted(), playlist: player.getPlaylist() || [] })
+              setStatus({ ...initial, ready: true, volume: player.getVolume(), muted: player.isMuted(), title: player.getVideoData?.()?.title || "", playlist: player.getPlaylist() || [], playlistIndex: Math.max(0, player.getPlaylistIndex?.() ?? 0) })
               if (autoplay) player.playVideo()
             },
             onStateChange: ({ data }) => {
-              if (active && data !== 3) setStatus((previous) => ({ ...previous, playing: data === 1, ended: previous.ended + Number(data === 0), playlist: player.getPlaylist() || [], playlistIndex: Math.max(0, player.getPlaylistIndex?.() ?? 0) }))
+              if (active && data !== 3) setStatus((previous) => ({ ...previous, playing: data === 1, ended: previous.ended + Number(data === 0), title: player.getVideoData?.()?.title || previous.title, playlist: player.getPlaylist() || [], playlistIndex: Math.max(0, player.getPlaylistIndex?.() ?? 0) }))
             },
             onError: unavailable,
             onAutoplayBlocked: () => {
@@ -147,7 +149,7 @@ export default function useEmbeddedPlayer(media, hostRef, enabled, scene = false
       destroy?.()
       host.replaceChildren()
     }
-  }, [enabled, expanded, hostRef, label, scene, type, url, autoplay])
+  }, [enabled, expanded, hostRef, scene, type, url, autoplay])
 
   return {
     ...status,
