@@ -70,6 +70,16 @@ export default function RoomCommunication({ room, busy, url, action, media, user
     if (list) list.scrollTop = list.scrollHeight
   }, [lastMessage, panel])
 
+  useEffect(() => {
+    const list = messageList.current
+    if (panel !== 'chat' || !list || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      if (list.parentElement?.querySelector('input') === document.activeElement) list.scrollTop = list.scrollHeight
+    })
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [panel])
+
   function togglePanel(next) {
     if (panel === 'chat' || next === 'chat') setLastRead(lastMessage)
     setPanel(panel === next ? null : next)
@@ -128,7 +138,7 @@ export default function RoomCommunication({ room, busy, url, action, media, user
         <span className="room-people__mic" aria-label={speakingIds.has(member.id) ? uiT("Speaking") : memberMicrophone(member) ? uiT("Microphone on") : uiT("Microphone muted")}><Icon name={memberMicrophone(member) ? 'microphone' : 'microphone-off'} size={18} /></span>
       </li>)}</ul>
     </SidePanel>}
-    {panel === 'chat' && <SidePanel title={uiT("Room chat")} onClose={closePanel}>
+    {panel === 'chat' && <SidePanel title={uiT("Room chat")} onClose={closePanel} className="room-chat-drawer" contentClassName="room-chat-drawer__content" keyboardAware>
       <div className="room-chat">
         <div ref={messageList} className="room-chat__messages" role="log" aria-label={uiT("Room messages")} tabIndex={0}>
           {!room.messages.length && <p className="text-sm text-muted">{uiT("No messages yet.")}</p>}

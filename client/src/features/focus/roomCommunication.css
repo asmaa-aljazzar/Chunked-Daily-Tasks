@@ -66,3 +66,21 @@
 .room-tools__notice { position: absolute; inset-block-start: -.7rem; inset-inline-end: -.55rem; z-index: 12; }
 .room-tools .room-tools__notice-trigger { width: 1.65rem; height: 1.65rem; border: 1px solid var(--theme-control-border); background: var(--theme-surface); }
 .room-tools__notice-trigger:hover, .room-tools__notice[open] .room-tools__notice-trigger { background: var(--theme-tint-strong); }
+/* Real mobile keyboards shrink the visual viewport, not always 100dvh.
+   Keep the composer pinned inside the drawer; only the message list scrolls. */
+@media (pointer: coarse), (max-width: 640px) {
+  .dialog-backdrop[data-keyboard-aware="true"]:has(> .room-chat-drawer) {
+    top: var(--dialog-visible-top, 0px);
+    bottom: auto;
+    height: var(--dialog-visible-height, 100dvh);
+    overflow: hidden;
+  }
+  .dialog-backdrop > .room-chat-drawer { height: 100%; max-height: 100%; min-height: 0; }
+  .room-chat-drawer__content { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .room-chat-drawer__content > .modal-decorated-heading { flex-shrink: 0; }
+  .room-chat-drawer .room-chat { flex: 1 1 0%; height: auto; min-height: 0; gap: .65rem; padding-top: .65rem; }
+  .room-chat-drawer .room-chat__messages { min-height: 0; flex: 1 1 0%; overscroll-behavior: contain; }
+  .room-chat-drawer .room-chat__form { flex: 0 0 auto; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .room-chat-drawer .room-chat__form input { font-size: 16px; min-height: 44px; }
+  .room-chat-drawer .room-chat__form button { min-height: 44px; flex-shrink: 0; }
+}
