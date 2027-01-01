@@ -30,7 +30,7 @@ const navigation = [
   },
 ]
 
-function NavigationItem({ item, activePage, collapsed }) {
+function NavigationItem({ item, activePage, collapsed, onNavigate }) {
   const isActive = item.label === activePage
   const className = [
     'flex min-h-11 w-full items-center gap-3 rounded-lg border-l-2 px-2 text-left text-sm font-medium sm:px-3',
@@ -53,14 +53,14 @@ function NavigationItem({ item, activePage, collapsed }) {
       {content}
     </button>
   ) : (
-    <Link to={item.href} aria-current={isActive ? 'page' : undefined}
+    <Link to={item.href} onClick={onNavigate} aria-current={isActive ? 'page' : undefined}
       className={className} title={collapsed ? item.label : undefined}>
       {content}
     </Link>
   )
 }
 
-export default function AdminSidebar({ activePage, collapsed, onToggle }) {
+export default function AdminSidebar({ activePage, collapsed, onToggle, onNavigate, mobileOverlay = false }) {
   const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
 
   const navigate = useNavigate()
@@ -93,7 +93,7 @@ export default function AdminSidebar({ activePage, collapsed, onToggle }) {
   }
 
   return (
-    <aside className={`sticky top-0 flex h-dvh shrink-0 flex-col overflow-y-auto overflow-x-hidden border-r border-[var(--admin-sidebar-line)] bg-[var(--admin-sidebar)] text-[var(--admin-sidebar-text)] motion-safe:transition-[width] motion-safe:duration-200 ${collapsed ? 'w-16 sm:w-20' : 'w-34 sm:w-60'}`}>
+    <aside data-mobile-overlay={mobileOverlay || undefined} className={`sticky top-0 flex h-dvh shrink-0 flex-col overflow-y-auto overflow-x-hidden border-r border-[var(--admin-sidebar-line)] bg-[var(--admin-sidebar)] text-[var(--admin-sidebar-text)] motion-safe:transition-[width] motion-safe:duration-200 ${collapsed ? 'w-16 sm:w-20' : 'w-34 sm:w-60'}`}>
       <div
         className={`flex min-h-18 shrink-0 items-center gap-2 border-b border-[var(--admin-sidebar-line)] ${collapsed ? 'flex-col justify-center px-1 py-3' : 'px-3'
           }`}
@@ -130,7 +130,7 @@ export default function AdminSidebar({ activePage, collapsed, onToggle }) {
             <ul className="space-y-1">
               {items.map((item) => (
                 <li key={item.label}>
-                  <NavigationItem item={item} activePage={activePage} collapsed={collapsed} />
+                  <NavigationItem item={item} activePage={activePage} collapsed={collapsed} onNavigate={onNavigate} />
                 </li>
               ))}
             </ul>

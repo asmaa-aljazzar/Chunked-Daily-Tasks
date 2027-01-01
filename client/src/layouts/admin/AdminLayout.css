@@ -256,3 +256,67 @@
     var(--admin-canvas)
   );
 }
+
+/* Admin navigation retains the desktop preference while mobile opens as an
+   overlay, leaving the content width and existing controls unchanged. */
+.admin-sidebar-frame { flex: 0 0 auto; min-width: 0; }
+.admin-sidebar-frame[data-mobile="true"] { position: relative; width: 4rem; flex-basis: 4rem; }
+.admin-sidebar-frame[data-mobile="true"] > aside { width: 4rem; }
+.admin-sidebar-frame[data-mobile="true"] > aside[data-mobile-overlay="true"] {
+ position: fixed; inset: 0 auto 0 0; width: min(15rem, 85vw); z-index: 65; height: 100dvh;
+}
+.admin-sidebar-backdrop { position: fixed; inset: 0; z-index: 64; border: 0; background: #0007; cursor: pointer; }
+.admin-header-page { text-overflow: ellipsis; overflow: hidden; }
+.admin-header-birthday { white-space: nowrap; }
+@media(max-width:480px) {
+ .admin-header-birthday { width: 44px; padding-inline: 0; }
+ .admin-header-birthday > span { display: none; }
+ .admin-header-actions { gap: .35rem; }
+ .admin-system-toolbar { align-items: stretch; flex-direction: column; }
+ .admin-system-toolbar > button { align-self: flex-start; }
+}
+
+/* Record tables change to stacked label/value cards based on their own
+   available width, not the outer window width. Expanded desktop navigation,
+   zoom and narrow tablet layouts therefore use the same readable format. */
+.admin-record-table {
+ container: admin-records / inline-size;
+ min-width: 0;
+ max-width: 100%;
+ padding-inline-end: 0;
+ overflow-x: auto;
+ scrollbar-width: thin;
+}
+.admin-record-table table { width: 100%; min-width: 40rem; table-layout: auto; }
+.admin-record-table :is(th,td) { overflow-wrap: anywhere; }
+.admin-record-table th { white-space: nowrap; }
+.admin-record-table td > button { white-space: nowrap; }
+@container admin-records (max-width: 760px) {
+ .admin-record-table table, .admin-record-table tbody { display: block; min-width: 0; width: 100%; }
+ .admin-record-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+ .admin-record-table tbody { display: grid; gap: .65rem; padding: .6rem; }
+ .admin-record-table tbody > tr { display: grid; gap: .15rem; min-width: 0; border: 1px solid var(--admin-line); border-radius: .8rem; padding: .45rem .6rem; background: var(--admin-surface); }
+ .admin-record-table tbody > tr > td {
+   display: flex; flex-direction: column; align-items: flex-start; gap: .18rem; min-width: 0; max-width: 100%;
+   padding: .35rem .25rem; border: 0; white-space: normal; overflow-wrap: anywhere; word-break: normal;
+ }
+ .admin-record-table tbody > tr > td::before { content: attr(data-label); color: var(--admin-muted); font-size: .7rem; font-weight: 650; line-height: 1.25; }
+ .admin-record-table td > :is(div,p,strong,span) { min-width: 0; max-width: 100%; }
+ .admin-record-table td > div { width: 100%; }
+ .admin-record-table td :is(button,a) { white-space: normal; max-width: 100%; min-height: 36px; overflow-wrap: anywhere; }
+ .admin-record-table td > div:has(button) { min-width: 0; flex-wrap: wrap; }
+}
+@media(max-width: 900px) {
+ .admin-record-table { max-height: none; }
+ .admin-route-content > form > label { min-width: 0; }
+ .admin-route-content > form :is(input,button) { max-width: 100%; }
+}
+@media(max-width:480px) {
+ .admin-route-content > form { display: grid; grid-template-columns: minmax(0,1fr); align-items: stretch; }
+ .admin-route-content > form > label { width: 100%; }
+}
+/* Prevent native fieldset min-content sizing from widening plan forms on 320px screens. */
+.admin-plan-columns form, .plan-edit-dialog form { min-width: 0; grid-template-columns: minmax(0,1fr); }
+.admin-plan-columns :is(fieldset,label,.chunked-select-root), .plan-edit-dialog :is(fieldset,label,.chunked-select-root) { min-width: 0; max-width: 100%; }
+.admin-plan-columns legend, .plan-edit-dialog legend { max-width: 100%; overflow-wrap: anywhere; }
+.admin-plan-columns input, .plan-edit-dialog input { min-width: 0; max-width: 100%; }

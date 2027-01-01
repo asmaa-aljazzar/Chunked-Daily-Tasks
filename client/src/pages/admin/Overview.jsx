@@ -56,21 +56,21 @@ export default function Overview() {
         <h2 id="recent-users-title" className="m-0! px-3 py-4 text-xl! text-inherit! sm:px-5">
           Recent users
         </h2>
-        <div className="admin-record-scroll" role="region" aria-labelledby="recent-users-title" tabIndex={0}>
-          <table aria-labelledby="recent-users-title" className="w-full text-left text-xs sm:text-sm">
-            <thead className="sticky top-0 z-10 border-y border-[var(--admin-line)] bg-[var(--admin-canvas)] text-[var(--admin-muted)]">
-              <tr>
-                <th scope="col" className="px-3 py-3 sm:px-5">Name</th>
-                <th scope="col" className="px-3 py-3 sm:px-5">Email</th>
-                <th scope="col" className="px-3 py-3 sm:px-5">Role</th>
+        <div className="admin-record-scroll admin-record-table" role="region" aria-labelledby="recent-users-title" tabIndex={0}>
+          <table role="table" aria-labelledby="recent-users-title" className="w-full text-left text-xs sm:text-sm">
+            <thead role="rowgroup" className="sticky top-0 z-10 border-y border-[var(--admin-line)] bg-[var(--admin-canvas)] text-[var(--admin-muted)]">
+              <tr role="row">
+                <th role="columnheader" scope="col" className="px-3 py-3 sm:px-5">Name</th>
+                <th role="columnheader" scope="col" className="px-3 py-3 sm:px-5">Email</th>
+                <th role="columnheader" scope="col" className="px-3 py-3 sm:px-5">Role</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {overview?.recent_users.map((user) => (
-                <tr key={user.id} className="border-b border-[var(--admin-line)]">
-                  <td className="px-3 py-3 sm:px-5">{user.name}</td>
-                  <td className="px-3 py-3 sm:px-5">{user.email}</td>
-                  <td className="px-3 py-3 sm:px-5">{user.role}</td>
+                <tr role="row" key={user.id} className="border-b border-[var(--admin-line)]">
+                  <td role="cell" data-label="Name" className="px-3 py-3 sm:px-5">{user.name}</td>
+                  <td role="cell" data-label="Email" className="px-3 py-3 sm:px-5">{user.email}</td>
+                  <td role="cell" data-label="Role" className="px-3 py-3 sm:px-5">{user.role}</td>
                 </tr>
               ))}
             </tbody>
