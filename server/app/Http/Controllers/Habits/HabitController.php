@@ -290,7 +290,11 @@ class HabitController extends Controller
             'weekdays' => ['required', 'array', 'list', 'min:1', 'max:7'],
             'weekdays.*' => ['required', 'integer', 'between:0,6', 'distinct'],
             'color' => ['sometimes', 'nullable', 'regex:/^#[0-9a-f]{6}$/i'],
-            'symbol' => ['bail', 'sometimes', 'nullable', 'string', 'max:24', function ($attribute, $value, $fail) {
+            'symbol' => ['bail', 'sometimes', 'nullable', 'string', 'max:24', function ($attribute, $value, $fail) use ($request, $habit) {
+                if (\App\Support\DecorationSymbols::isSymbol($value)) {
+                    if ($value !== $habit->symbol && !\App\Support\DecorationSymbols::allows($request->user(), $value)) $fail('This decoration is not unlocked.');
+                    return;
+                }
                 if (preg_match('/\A🔥\x{FE0F}?\z/u', $value)) {
                     $fail('The fire symbol is reserved for streaks.');
                     return;

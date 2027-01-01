@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import api from '../../api'
+import { hasPremiumFeatureAccess } from '../billing/featureAccess'
 import { useI18n } from '../locale/useI18n'
 import Icon from '../../components/ui/Icon'
 import Modal from '../../components/ui/Modal'
@@ -23,6 +24,7 @@ export default function RhythmsPage() {
   const { t, language } = useI18n()
   const dispatch = useDispatch()
   const userId = useSelector(state => state.auth.user?.id)
+  const premium = useSelector(state => hasPremiumFeatureAccess(state.auth.user))
   const { dayStructures, activeDayStructure, rhythmsByDate, initialized, status, error, mutationStatus, mutationError } = useSelector(state => state.day)
   const { today } = useCurrentChunk(activeDayStructure?.chunks ?? empty)
   const [params] = useSearchParams()
@@ -40,7 +42,7 @@ export default function RhythmsPage() {
   const [pastChoice, setPastChoice] = useState(null)
   const [pastSaving, setPastSaving] = useState(false)
   const isSaving = mutationStatus === 'loading' || pastSaving
-  const editing = draft ?? dayStructures.find(rhythm => rhythm.id === editingId)
+  const editing = premium ? draft ?? dayStructures.find(rhythm => rhythm.id === editingId) : null
   const editingTemplate = editing && templates.find(template => template.key === editing.type || (editing.type === 'custom' && template.name === editing.name))
 
   useEffect(() => {
@@ -120,7 +122,7 @@ export default function RhythmsPage() {
 
     {editing && !switchChoice && !pastChoice && <ChunkEditorDialog draftKey={draftKey && draftKey + ':fields'} key={editing.id ?? 'new-library-rhythm'} structure={editing}
       template={editingTemplate} onClose={closeEditor} onCloseAll={closeEditor} onSave={saveChunks} isSaving={isSaving} error={mutationError} />}
-    {suggesting && <ChunkSuggestionDialog chunks={empty} onClose={closeEditor} onCloseAll={closeEditor} onApply={chunks => { setDraft({ id: null, name: '', chunks }); setSuggesting(false) }} />}
+    {premium && suggesting && <ChunkSuggestionDialog chunks={empty} onClose={closeEditor} onCloseAll={closeEditor} onApply={chunks => { setDraft({ id: null, name: '', chunks }); setSuggesting(false) }} />}
     {switchChoice && <RhythmSwitchDialog choice={switchChoice} saving={isSaving} saveError={mutationError}
       onClose={() => { setSwitchChoice(null); clearError() }}
       onApply={async plan => {

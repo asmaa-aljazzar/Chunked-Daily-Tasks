@@ -1,3 +1,4 @@
+import DecoratedAction from '../decorations/DecoratedAction'
 import { useContext, useState } from 'react'
 import { Link } from 'react-router'
 import Icon from '../../components/ui/Icon'
@@ -6,7 +7,7 @@ import { FocusDestinationContext, FocusSnapshotContext } from '../focus/FocusSes
 import StudyTogether from '../focus/StudyTogether'
 import { focusDefaults } from '../focus/useFocusTimer'
 import { useI18n } from '../locale/useI18n'
-import { card, primaryButton, subtleLink } from './dashboardStyles'
+import { card, subtleLink } from './dashboardStyles'
 
 export default function DashboardFocusCard({ userId }) {
   const { t } = useI18n()
@@ -28,7 +29,7 @@ export default function DashboardFocusCard({ userId }) {
       {snapshot?.time && <span dir="ltr" className="rounded-lg bg-[var(--theme-tint)] px-2 py-1 text-lg font-semibold tabular-nums text-[var(--primary)]">{snapshot.time}</span>}
     </div>
     {snapshot?.time && <p className="m-0 truncate text-xs text-muted"><bdi>{snapshot.title}</bdi> · {t(snapshot.running ? 'A session is in progress' : 'Ready to continue')}</p>}
-    <Link to={path || '/focus-room'} className={primaryButton + ' w-full'}><Icon name={snapshot?.running ? 'arrow' : 'play'} size={16} />{t(snapshot?.time ? 'Continue in Focus Room' : 'Start focusing')}</Link>
+    <DecoratedAction compact className="decorated-action--block" to={path || '/focus-room'} icon={<Icon name={snapshot?.running ? 'arrow' : 'play'} size={16}/>}>{t(snapshot?.time ? 'Continue in Focus Room' : 'Start focusing')}</DecoratedAction>
     {shared ? <Link to={path} className={subtleLink + ' justify-center'}><Icon name="people" size={15} />{t('Return to your shared room')}</Link>
       : <button type="button" onClick={openStudy} className={subtleLink + ' justify-center'}><Icon name="people" size={15} />{t('Study together')}</button>}
 

@@ -1,3 +1,4 @@
+import DecoratedAction from '../decorations/DecoratedAction'
 import api from '../../api'
 import { chunkLabel } from './dayLabels'
 import { quickTaskInput } from './quickTask'
@@ -7,6 +8,7 @@ import { clearModalDraft, modalDraftKey, useModalDraft } from '../../hooks/useMo
 import offerTaskUndo from './offerTaskUndo'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useDispatch, useSelector, useStore } from 'react-redux'
+import { hasPremiumFeatureAccess } from '../billing/featureAccess'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import SessionStatus from '../../components/auth/SessionStatus'
@@ -66,6 +68,7 @@ export default function Day() {
   const { celebrateActivity, celebrateTask, celebrateDay, playSound, playCheckSound, activity, navPosition = 'sidebar' } = useOutletContext()
   const { activeDayStructure, dayStructures, tasks, overdueDate, overdueTasks, unscheduledTasks, loadedDate, initialized, tasksStatus, error, mutationStatus, mutationError, pendingCompletions } = useSelector((state) => state.day)
   const userId = useSelector((state) => state.auth.user?.id)
+  const premiumRhythms = useSelector(state => hasPremiumFeatureAccess(state.auth.user))
   const taskDraftKey = modalDraftKey(userId, 'day-task')
   const rhythmDraftKey = modalDraftKey(userId, 'rhythm')
   const dismissalKey = `chunked:overdue-dismissal:${userId}`
@@ -114,7 +117,7 @@ export default function Day() {
   const [newRhythmDraft, setNewRhythmDraft] = useModalDraft(rhythmDraftKey, 'newRhythmDraft', null)
   const [rhythmFilter, setRhythmFilter] = useState('all')
   const [showRhythms, setShowRhythms] = useState(() => Boolean(editingRhythmId || newRhythmDraft))
-  const editingRhythm = newRhythmDraft ?? dayStructures.find(({ id }) => id === editingRhythmId)
+  const editingRhythm = premiumRhythms ? newRhythmDraft ?? dayStructures.find(({ id }) => id === editingRhythmId) : null
   const editingTemplate = editingRhythm && rhythmTemplates.find((template) =>
     template.key === editingRhythm.type || (editingRhythm.type === 'custom' && template.name === editingRhythm.name))
   const [ideaDestination, setIdeaDestination] = useState(null)
@@ -469,20 +472,20 @@ export default function Day() {
         to={reviewOrigin === 'all-overdue' ? `/day/overdue?date=${selectedDate}` : `/day?review=overdue&reviewDate=${selectedDate}`}
         className={`mb-4 inline-flex items-center gap-1 no-underline ${reviewButton}`}>{t("Back to overdue review")}</Link>}
       <div className={`flex flex-wrap items-center gap-3 ${navPosition === 'top' ? 'justify-end' : 'justify-between'}`}>
-        {navPosition !== 'top' && <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-2">
+        {navPosition !== 'top' && <div className="flex min-w-0 basis-full flex-wrap items-center gap-x-3 gap-y-1 sm:flex-1 sm:basis-auto sm:gap-x-5 sm:gap-y-2">
           <div className="mono flex shrink-0 items-center gap-2 text-[10px] uppercase tracking-[.15em] rtl:normal-case rtl:tracking-normal text-muted"><span className="size-1.5 rounded-full bg-[var(--theme-accent)]" />{t("Day planner")}</div>
           <DayReminder />
         </div>}
         <DayDateNavigation date={selectedDate} onChange={changeDate} today={today} onToday={() => { setCelebration(null); setSproutReaction(null); setSearchParams((params) => { const next = new URLSearchParams(params); next.delete("date"); return next }) }} />
       </div>
 
-      {isToday && needsRhythmSetup({ ready: initialized, rhythm: displayedRhythm, error: tasksStatus === 'failed' }) && <section className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-soft bg-[var(--theme-surface)] p-4 sm:p-5" aria-label={t('Set your rhythm')}>
+      {isToday && needsRhythmSetup({ ready: initialized, rhythm: displayedRhythm, error: tasksStatus === 'failed' }) && <section className="day-rhythm-setup mt-5 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-soft bg-[var(--theme-surface)] p-4 sm:p-5 lg:grid-cols-[auto_minmax(0,1fr)_auto]" aria-label={t('Set your rhythm')}>
         <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-xl bg-[var(--theme-tint)] text-[var(--primary)]"><Icon name="clock" size={22} /></span>
         <div className="min-w-0 flex-1">
           <h2 className="m-0 text-lg font-semibold">{t('Set your rhythm')}</h2>
           <p className="mb-0 mt-1 text-xs text-muted">{t('Choose a ready-made rhythm or create your own to organize your day.')}</p>
         </div>
-        <button type="button" onClick={() => openRhythms()} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-[var(--theme-on-primary)] hover:brightness-95 focus-visible:ring-2 focus-visible:ring-[var(--primary)]"><Icon name="clock" size={15} />{t('Choose a rhythm')}</button>
+        <DecoratedAction compact className="col-span-2 w-full lg:col-span-1 lg:w-auto" onClick={() => openRhythms()} icon={<Icon name="clock" size={15}/>}>{t('Choose a rhythm')}</DecoratedAction>
       </section>}
 
       <DayHero date={selectedDate} completedCount={completedCount} taskCount={todayTasks.length} loading={tasksLoading}
@@ -564,11 +567,11 @@ export default function Day() {
       </Modal>}
       <TaskReviewDialog key={reviewTask?.id ?? 'no-task-review'} task={reviewTask} chunks={chunks} onClose={closeReview} onMove={moveTask} onRemove={removeTask} onUnassign={(task) => moveTask(task, null)} onApplySuggestion={(suggestion) => applyTaskSuggestion(reviewTask, suggestion)} onTogglePin={togglePin} isSaving={isSaving} error={mutationError} />
       {editingRhythm && !rhythmSwitch && !pastChoice && <ChunkEditorDialog draftKey={rhythmDraftKey && rhythmDraftKey + ':fields'} key={editingRhythm.id ?? 'new-rhythm'} structure={editingRhythm} template={editingTemplate} onClose={closeChunkEditor} onCloseAll={closeAllRhythms} onSave={saveChunks} isSaving={isSaving} error={mutationError} />}
-      {suggestingRhythm && <ChunkSuggestionDialog onCloseAll={closeAllRhythms} chunks={empty} onClose={() => setSuggestingRhythm(false)} onApply={(chosen) => {
+      {premiumRhythms && suggestingRhythm && <ChunkSuggestionDialog onCloseAll={closeAllRhythms} chunks={empty} onClose={() => setSuggestingRhythm(false)} onApply={(chosen) => {
         setNewRhythmDraft({ id: null, name: '', chunks: chosen })
         setSuggestingRhythm(false)
       }} />}
-      {showRhythms && !editingRhythm && !suggestingRhythm && !rhythmSwitch && !pastChoice && <DayRhythmsDialog rhythms={dayStructures} templates={rhythmTemplates} templatesError={rhythmTemplatesError} onRetryTemplates={() => { setRhythmTemplatesError(false); setRhythmTemplatesRetry(value => value + 1) }} activeId={displayedRhythm?.id} currentRhythm={displayedRhythm} initialFilter={rhythmFilter} fullPagePath={selectedDate === today ? '/day/rhythms' : '/day/rhythms?date=' + selectedDate}
+      {showRhythms && !editingRhythm && !(premiumRhythms && suggestingRhythm) && !rhythmSwitch && !pastChoice && <DayRhythmsDialog rhythms={dayStructures} templates={rhythmTemplates} templatesError={rhythmTemplatesError} onRetryTemplates={() => { setRhythmTemplatesError(false); setRhythmTemplatesRetry(value => value + 1) }} activeId={displayedRhythm?.id} currentRhythm={displayedRhythm} initialFilter={rhythmFilter} fullPagePath={selectedDate === today ? '/day/rhythms' : '/day/rhythms?date=' + selectedDate}
         saving={isSaving} error={mutationError}
         onDelete={async (id) => deleteDayRhythm.fulfilled.match(await dispatch(deleteDayRhythm(id)))}
         onClearError={() => dispatch(clearDayMutationError())}

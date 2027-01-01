@@ -233,6 +233,11 @@ export default function Reflections() {
     })
   }
 
+  function addDecoration(symbol) {
+    if (locked || notebook.content.length >= 35) return
+    addBlock({ type: 'decoration', symbol, size: 'small' })
+  }
+
   async function addImage(event) {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -498,7 +503,7 @@ export default function Reflections() {
     </header>
     <div className="reflection-writing-layout" data-history-expanded={historyExpanded}>
         <div className="reflection-notebook">
-          <ReflectionToolbar {...{ locked, activeText, notebook, selectionStyle, styleSelection, colorSelection, swatch, insertListMarker, appendText, addImage, cursor, setCursor, mode, edit, textSettings }} />
+          <ReflectionToolbar {...{ locked, activeText, notebook, selectionStyle, styleSelection, colorSelection, swatch, insertListMarker, appendText, addImage, addDecoration, cursor, setCursor, mode, edit, textSettings }} />
           <ReflectionBook {...{ spread, rightPage, turn, paper, canSwitchFromBlankPaper, switchFromBlankPaper, continueWriting, notebook, cursor, locked, activeText, setDictating, appendText, lastWritingField, setSelectedInk, playWriting, typingStyle, edit, setActiveBlock, changeBlock, activeBlock, dictating, canCreateRightPage, visibleFacingPage, facingId, openPage, facingPage, date, location, previousDraftPage, canCreateNextPage, dayPageCount, setTurn, setSpread, playSound }} />
           {error && <p className="reflection-feedback" role="alert">{error}</p>}
         </div>

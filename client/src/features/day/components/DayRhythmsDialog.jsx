@@ -3,6 +3,9 @@ import { useI18n } from '../../locale/useI18n'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import Modal from '../../../components/ui/Modal'
+import { useSelector } from 'react-redux'
+import { hasPremiumFeatureAccess } from '../../billing/featureAccess'
+import UpgradeButton from '../../billing/UpgradeButton'
 import Icon from '../../../components/ui/Icon'
 import DropdownMenu from '../../../components/ui/DropdownMenu'
 import Pagination from '../../../components/ui/Pagination'
@@ -25,14 +28,17 @@ function RhythmCard({ rhythm, active, onView, saving, children, timingPreview, c
   const hasTimes = chunks.some(chunk => chunk.startTime && chunk.endTime)
   const visibleChunks = compact ? chunks.slice(0, 3) : currentPreview ? chunks.slice(0, 4) : chunks
   const showTimes = hasTimes && !compact
-  return <article className={`rhythm-library-card ${compact ? 'rhythm-library-card--compact' : 'rhythm-library-card--expanded'} relative flex min-w-0 flex-col rounded-xl border p-3 ${active ? 'border-[var(--theme-control-border)] bg-[var(--theme-tint)]' : 'border-soft bg-[var(--theme-surface)]'}`}>
+  const type = rhythm.type ?? rhythm.key
+  const accent = {time_of_day:'#edbd70',prayer:'#79b8b0',school:'#91b9e3',university:'#b8a1dc',work:'#df9c91'}[type]
+  const visualAccent = accent ? `color-mix(in srgb,var(--primary) 42%,${accent})` : 'var(--primary)'
+  return <article data-active={active} data-preset={preset} style={{'--rhythm-accent':visualAccent}} className={`rhythm-library-card ${compact ? 'rhythm-library-card--compact' : 'rhythm-library-card--expanded'} relative flex min-w-0 flex-col rounded-xl border p-3 ${active ? 'border-[var(--theme-control-border)] bg-[var(--theme-tint)]' : 'border-soft bg-[var(--theme-surface)]'}`}>
     <div className="flex items-start justify-between gap-2">
       <div className="min-w-0">
-        <h4 className="m-0 inline-block rounded-md px-2 py-1 text-sm font-semibold [overflow-wrap:anywhere]" style={rhythmColor(rhythm)}>
+        <h4 className="rhythm-card-title m-0 inline-block text-sm font-semibold [overflow-wrap:anywhere]">
           <button type="button" aria-label={t('View chunks for {name}', { name: rhythmLabel(rhythm, t) })} disabled={saving} onClick={() => onView(rhythm)}
             className="text-start hover:underline focus-visible:ring-2 focus-visible:ring-[var(--primary)]">{rhythmLabel(rhythm, t)}</button>
         </h4>
-        <p className="mb-0 mt-1 text-[11px] text-muted">{t('{count} chunks', { count: chunks.length })}</p>
+        <p className="rhythm-card-count mb-0 mt-2 inline-flex rounded-md px-2 py-1 text-[11px] text-muted" style={rhythmColor(rhythm)}>{t('{count} chunks', { count: chunks.length })}</p>
       </div>
       {active ? <span className="rhythm-library-badge"><Icon name="check" size={12} />{t('Active')}</span> : preset ? <span className="rhythm-library-badge rhythm-library-badge--default">{t('Default')}</span> : null}
     </div>
@@ -62,6 +68,7 @@ const noAction = () => {}
 
 export default function DayRhythmsDialog({ rhythms, templates, templatesError, activeId, currentRhythm, onChoose, onEdit, onColor, onRename, onCreate, onSuggest, onDelete, onClearError, onClose = noAction, onRetryTemplates, saving, error, fullPage = false, initialFilter = 'all', fullPagePath = '/day/rhythms' }) {
   const { t, language } = useI18n()
+  const premium = useSelector(state => hasPremiumFeatureAccess(state.auth.user))
   const { profile, busy: locationSaving, error: locationError, reload: reloadLocation } = useLocationPreferences()
   const [deleting, setDeleting] = useState(null)
   const [renaming, setRenaming] = useState(null)
@@ -72,14 +79,14 @@ export default function DayRhythmsDialog({ rhythms, templates, templatesError, a
   const [localPreview, setLocalPreview] = useState(null)
   const [editingLocation, setEditingLocation] = useState(false)
   const [includeDuha, setIncludeDuha] = useState(false)
-  const [filter, setFilter] = useState(initialFilter)
+  const [filter, setFilter] = useState(() => fullPage || initialFilter !== 'all' ? initialFilter : rhythms.length ? 'saved' : 'default')
   const [query, setQuery] = useState('')
   const current = currentRhythm ?? rhythms.find(rhythm => rhythm.id === activeId)
   const savedResults = matchingRhythms(filter === 'all' && current ? rhythms.filter(rhythm => rhythm.id !== current.id) : rhythms, query, t, activeId)
   const defaultResults = matchingRhythms(templates, query, t)
   const savedPage = usePagination(savedResults, fullPage && filter === 'saved' ? 9 : 4)
   const resultsRef = useRef(null)
-  useEffect(() => { if (!fullPage && resultsRef.current) resultsRef.current.scrollTop = 0 }, [fullPage, filter, query, savedPage.controls.page])
+  useEffect(() => { if (resultsRef.current) resultsRef.current.scrollTop = 0 }, [filter, query, savedPage.controls.page])
   const selectedTemplate = templates.find(template => template.key === selectedTemplateKey)
   const location = profile?.location
   const previewLocation = localPreview?.location
@@ -112,13 +119,13 @@ export default function DayRhythmsDialog({ rhythms, templates, templatesError, a
   function rhythmActions(rhythm) {
     return <>
       {rhythm.id !== activeId && <button type="button" className={primary} disabled={saving} aria-label={t('Use {name}', { name: rhythmLabel(rhythm, t) })} onClick={() => onChoose({ id: rhythm.id })}>{t('Use rhythm')}</button>}
-      <button type="button" className={iconAction} disabled={saving} title={t('Edit chunks')} aria-label={t('Edit {name} chunks', { name: rhythmLabel(rhythm, t) })} onClick={() => onEdit(rhythm.id)}><Icon name="pencil" /></button>
-      <button type="button" className={action + ' min-h-8 px-2'} disabled={saving} onClick={() => { onClearError(); setRenaming(rhythm); setRenameValue(rhythm.name) }}>{t('Rename')}</button>
-      <DropdownMenu portal label={t('Color for {name}', { name: rhythmLabel(rhythm, t) })} trigger={<Icon name="droplet" size={16} />} triggerClassName={iconAction} menuClassName="grid w-44 gap-1"
+      {premium ? <button type="button" className={iconAction} disabled={saving} title={t('Edit chunks')} aria-label={t('Edit {name} chunks', { name: rhythmLabel(rhythm, t) })} onClick={() => onEdit(rhythm.id)}><Icon name="pencil" /></button> : <UpgradeButton feature="Edit rhythm chunks" className="min-h-9" />}
+      {(premium || rhythm.type !== 'custom') && <button type="button" className={action + ' min-h-8 px-2'} disabled={saving} onClick={() => { onClearError(); setRenaming(rhythm); setRenameValue(rhythm.name) }}>{t('Rename')}</button>}
+      {(premium || rhythm.type !== 'custom') && <DropdownMenu portal label={t('Color for {name}', { name: rhythmLabel(rhythm, t) })} trigger={<Icon name="droplet" size={16} />} triggerClassName={iconAction} menuClassName="grid w-44 gap-1"
         items={['Automatic', ...degreeNames].map((label, index) => {
           const degree = index === 0 ? null : index - 1
           return { label: t(label), style: rhythmColor({ ...rhythm, colorDegree: degree }), disabled: saving, onSelect: () => onColor(rhythm.id, degree) }
-        })} />
+        })} />}
       <button type="button" className={`${iconAction} ms-auto text-[var(--theme-danger)] hover:bg-[var(--theme-danger-tint)]`} disabled={saving} title={t('Delete rhythm')} aria-label={t('Delete {name} rhythm', { name: rhythmLabel(rhythm, t) })} onClick={() => { onClearError(); setDeleting(rhythm) }}><Icon name="trash" /></button>
     </>
   }
@@ -193,7 +200,7 @@ export default function DayRhythmsDialog({ rhythms, templates, templatesError, a
 
   const controls = <div className="rhythm-library-tools">
     <div role="group" aria-label={t('Filter rhythms')} className="rhythm-library-filters">
-      {[['all', 'All rhythms'], ['saved', 'My saved rhythms'], ['default', 'Default rhythms']].map(([key, label]) => <button type="button" key={key} aria-pressed={filter === key} onClick={() => { setFilter(key); savedPage.controls.onPageChange(1) }}>{t(label)}</button>)}
+      {(fullPage ? [['all', 'All rhythms'], ['saved', 'My saved rhythms'], ['default', 'Default rhythms']] : [['saved', 'My saved rhythms'], ['default', 'Default rhythms']]).map(([key, label]) => <button type="button" key={key} aria-pressed={filter === key} onClick={() => { setFilter(key); savedPage.controls.onPageChange(1) }}>{t(label)}</button>)}
     </div>
     <label className="rhythm-library-search">
       <Icon name="search" size={16} /><input type="search" value={query} onChange={event => { setQuery(event.target.value); savedPage.controls.onPageChange(1) }} placeholder={t('Search rhythms or chunks')} aria-label={t('Search rhythms or chunks')}/>
@@ -203,26 +210,25 @@ export default function DayRhythmsDialog({ rhythms, templates, templatesError, a
   const content = <div className={`rhythm-library ${fullPage ? 'rhythm-library--page' : 'rhythm-library--quick'}`}>
     {error && <p role="alert" className="mt-2 text-xs text-[var(--theme-danger)]">{t(error.message)}</p>}
     <div className="rhythm-library-actions">
-      <button type="button" disabled={saving} onClick={onCreate} className={primary}><Icon name="plus" size={15} />{t('Create custom rhythm')}</button>
-      <button type="button" disabled={saving} onClick={onSuggest} className={action}><Icon name="sparkle" size={15} />{t('Suggest rhythm')}</button>
+      {premium ? <><button type="button" disabled={saving} onClick={onCreate} className={primary}><Icon name="plus" size={15} />{t('Create custom rhythm')}</button>
+      <button type="button" disabled={saving} onClick={onSuggest} className={action}><Icon name="sparkle" size={15} />{t('Suggest rhythm')}</button></> : <><UpgradeButton feature="Custom rhythms" className="min-h-10"/><UpgradeButton feature="AI rhythm suggestions" className="min-h-10"/></>}
       {!fullPage && <Link to={fullPagePath} className={`${action} ms-auto`}><Icon name="fullscreen" size={14} />{t('See all rhythms')}</Link>}
     </div>
     <div className="rhythm-library-layout">
       <section aria-labelledby="current-rhythm-heading" className="rhythm-library-current">
         <div className="rhythm-library-section-heading"><Icon name="clock" size={17}/><h3 id="current-rhythm-heading">{t('Current rhythm')}</h3></div>
-        {current ? <RhythmCard rhythm={current} active onView={setViewing} saving={saving} currentPreview={!fullPage}>
-          {fullPage && current.chunks?.length > 2 && <button type="button" className="rhythm-current-mobile-view text-xs font-semibold text-[var(--primary)] underline" onClick={() => setViewing(current)}>{t('View all {count} chunks', { count: current.chunks.length })}</button>}
+        {current ? <RhythmCard rhythm={current} active onView={setViewing} saving={saving} currentPreview>
           {rhythms.some(rhythm => rhythm.id === current.id) && rhythmActions(current)}
         </RhythmCard> : <div className="rhythm-library-empty"><Icon name="clock" size={24}/><p>{t('No active rhythm')}</p><span>{t('Choose a saved or default rhythm to get started.')}</span></div>}
       </section>
       <div className="rhythm-library-browse">
         {controls}
-        <div ref={resultsRef} className="rhythm-library-results" role={!fullPage ? 'region' : undefined} aria-label={!fullPage ? t('All rhythms') : undefined} tabIndex={!fullPage ? 0 : undefined}>
+        <div ref={resultsRef} className="rhythm-library-results" role="region" aria-label={t('All rhythms')} tabIndex={0}>
         {filter !== 'default' && <section aria-labelledby="saved-rhythms-heading">
           <div className="rhythm-library-section-heading"><Icon name="book" size={16}/><h3 id="saved-rhythms-heading">{t('Saved rhythms')}</h3><span>{savedResults.length}</span></div>
           {savedPage.items.length ? <div className="rhythm-library-grid">
             {savedPage.items.map(rhythm => <RhythmCard key={rhythm.id} rhythm={rhythm} active={rhythm.id === activeId} onView={setViewing} saving={saving} compact>{rhythmActions(rhythm)}</RhythmCard>)}
-          </div> : <div className="rhythm-library-empty rhythm-library-empty--compact"><p>{t(query.trim() ? 'No matching saved rhythms' : current && filter === 'all' && rhythms.length ? 'Your active rhythm is shown alongside' : 'No saved rhythms yet')}</p><button type="button" disabled={saving} onClick={query.trim() ? () => setQuery('') : onCreate} className={action}>{t(query.trim() ? 'Clear search' : 'Create custom rhythm')}</button></div>}
+          </div> : <div className="rhythm-library-empty rhythm-library-empty--compact rhythm-library-saved-empty"><p>{t(query.trim() ? 'No matching saved rhythms' : current && filter === 'all' && rhythms.length ? 'Your active rhythm is shown alongside' : 'No saved rhythms yet')}</p>{query.trim() || premium ? <button type="button" disabled={saving} onClick={query.trim() ? () => setQuery('') : onCreate} className={action}>{t(query.trim() ? 'Clear search' : 'Create custom rhythm')}</button> : <UpgradeButton feature="Custom rhythms" />}</div>}
           <Pagination {...savedPage.controls} label={t('Saved rhythms')} compact />
         </section>}
         {filter !== 'saved' && <section aria-labelledby="default-rhythms-heading">

@@ -61,6 +61,35 @@ function FallingMark({ motif, variant=0 }) {
   if (motif==='balloons') return <g transform="translate(24 24) rotate(28)"><rect x="-4" y="-7" width="8" height="14" rx="2" fill="var(--edge-secondary)" stroke="var(--edge-primary)" strokeWidth=".8"/></g>
   return <Spark x={24} y={24} size={.9}/>
 }
+// Reuse the exact workspace particle art in compact collection links.
+export function CollectionFloatingMarks({ decoration, motion = 'subtle' }) {
+  if (!decoration) return null
+  return <span className="collection-floating-marks" data-motion={motion} aria-hidden="true" style={{'--edge-primary': decoration.season==='birthday'?'#e6748a':decoration.primary_color,'--edge-secondary':decoration.season==='birthday'?'#ffd074':decoration.secondary_color}}>
+    {[0,1,2].map(index=><svg key={index} viewBox="0 0 48 48" className={'collection-floating-mark collection-floating-mark--'+index} aria-hidden="true"><FallingMark motif={decoration.motif} variant={index}/></svg>)}
+  </span>
+}
+function PickerMark({motif,variant}) {
+  if(motif==='water')return variant===2?<Shell x={24} y={24} size={1}/>:<g transform="translate(24 24)">{variant===0?<path d="M0-16C-4-6-12 0-12 7A12 12 0 0 0 12 7C12 0 4-6 0-16Z" fill="var(--edge-secondary)" stroke="var(--edge-primary)" strokeWidth="2"/>:<path d="M-17 7Q-10-11 0-5Q9 2 17-9V11H-17Z" fill="var(--edge-secondary)" stroke="var(--edge-primary)" strokeWidth="2"/>}</g>
+  if(motif==='fire')return variant===2?<Spark x={24} y={24}/>:variant===1?<g transform="translate(24 24)"><path d="M-11-4-4-12 9-8 13 4 4 12-8 9Z" fill="var(--edge-primary)" stroke="var(--edge-secondary)" strokeWidth="1.8"/><path d="M-4-12 0-1 9-8M0-1 4 12M0-1-8 9" stroke="var(--edge-secondary)" strokeWidth="1.5" fill="none"/></g>:<g transform="translate(24 24)"><path d="M0-18Q2-8 10-2Q20 10 5 16Q-13 20-13 5Q-14-2-7-8Q-9 0-3 3Q2-4 0-18Z" fill="var(--edge-primary)" stroke="var(--edge-secondary)" strokeWidth="1.3"/><path d="M0-2Q-8 6-5 11Q2 17 7 10Q10 4 0-2Z" fill="var(--edge-secondary)"/></g>
+  if(motif==='gothic'||motif==='vampire'||motif==='bats')return <DarkCharm motif={motif==='bats'?'vampire':motif} variant={variant} x={24} y={24} size={.95}/>
+  if(motif==='fireworks')return variant===2?<PartyRibbon x={24} y={24} size={.82}/>:<PartyConfetti x={24} y={24} size={1} variant={variant}/>
+  if(motif==='balloons')return variant===0?<Balloon x={24} y={20} size={.8}/>:variant===2?<Gift x={24} y={24} size={1}/>:<PartyConfetti x={24} y={24} size={.9}/>
+  if(motif==='lanterns'||motif==='eid')return variant===2?<Spark x={24} y={24}/>:motif==='eid'&&variant===0?<Gift x={24} y={24} size={1}/>:variant===0||motif==='eid'?<g transform="translate(24 24)"><path d="M0-17-10-7-7 12H7L10-7Z" fill="var(--edge-secondary)" stroke="var(--edge-primary)" strokeWidth="1.8"/><path d="M0-17V12M-10-7H10" stroke="var(--edge-primary)" strokeWidth="1.5"/></g>:<g transform="translate(24 24)"><path d="M-2 -13a13 13 0 1 0 12 20A12 12 0 0 1 -2 -13" fill="var(--edge-secondary)" stroke="var(--edge-primary)" strokeWidth="1.2"/></g>
+  if((motif==='stars'&&variant===0)||(motif==='sparkles'&&variant===2))return <PartyConfetti x={24} y={24} size={1} tone="var(--edge-secondary)" variant={1}/>
+  if(variant===2)return <Spark x={24} y={24} size={1.2}/>
+  if(variant===1){
+    if(motif==='summer')return <SunCharm x={24} y={24}/>
+    if(motif==='leaves')return <Petals x={24} y={24}/>
+    if(motif==='petals')return <Leaf x={24} y={24} rot={35}/>
+    if(motif==='snow')return <g transform="translate(24 24)"><path d="M0-16 9 0 0 16-9 0Z" fill="var(--edge-secondary)" stroke="var(--edge-primary)" strokeWidth="1.5"/></g>
+    return <g transform="translate(24 24)"><path d="M-2 -13a13 13 0 1 0 12 20A12 12 0 0 1 -2 -13" fill="var(--edge-secondary)" stroke="var(--edge-primary)" strokeWidth="1.2"/></g>
+  }
+  return <FallingMark motif={motif} variant={variant}/>
+}
+export function CollectionSingleMark({ decoration, variant = 0, symbol = false }) {
+  if (!decoration) return null
+  return <svg viewBox="0 0 48 48" aria-hidden="true" className="collection-single-mark" style={{'--edge-primary':decoration.primary_color,'--edge-secondary':decoration.secondary_color}}>{symbol?<PickerMark motif={decoration.motif} variant={variant}/>:<FallingMark motif={decoration.motif} variant={variant}/>}</svg>
+}
 function TopCharm({ motif, variant, hang }) {
   const y = hang + 10
   if(DARK_COLLECTION_MOTIFS.includes(motif))return <><path d={"M24 0V"+hang} stroke="var(--edge-secondary)" strokeWidth="1.15" opacity=".72"/><DarkCharm motif={motif} variant={variant} x={24} y={y+5} size={variant===0?1:.78}/></>

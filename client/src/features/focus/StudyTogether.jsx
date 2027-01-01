@@ -140,7 +140,7 @@ export default function StudyTogether({ settings, onClose }) {
               {['private', 'public'].map((value) => <label key={value} className="cursor-pointer"><input className="peer sr-only" type="radio" name="room-visibility" value={value} checked={visibility === value} onChange={() => setVisibility(value)} />
                 <span className="block rounded-lg border border-soft px-3 py-2 text-center text-sm capitalize peer-checked:border-[var(--primary)] peer-checked:bg-[var(--theme-tint)] peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--primary)]">{value}</span></label>)}
             </div></fieldset>
-            <p className="m-0 text-xs text-muted">{visibility === 'private' ? uiT("Only people with your link can find this room.") : uiT("This room will appear in public discovery while active and not full.")}</p>
+            <p className="m-0 text-xs text-muted">{visibility === 'private' ? uiT("Only people with your invite link or room code can find this room.") : uiT("This room will appear in public discovery while active and not full.")}</p>
             <button type="submit" className={primary} disabled={busy}>{creating ? uiT("Creating…") : uiT("Create room")}</button>
           </form>}
     </section>}

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Rhythm;
 
 use App\Http\Controllers\Controller;
+use App\Support\PremiumRhythms;
 use App\Services\ChunkSuggestionService;
 use Illuminate\Http\Request;
 
@@ -13,6 +14,7 @@ class ChunkSuggestionController extends Controller
     public function __invoke(Request $request, string $day_structure, ChunkSuggestionService $service)
     {
         $rhythm = $request->user()->dayStructures()->findOrFail($day_structure);
+        PremiumRhythms::authorize($request->user());
         $data = $request->validate([
             'paragraph' => self::PARAGRAPH_RULES,
             'mode' => ['sometimes', 'in:append,flexible'],
@@ -27,6 +29,7 @@ class ChunkSuggestionController extends Controller
 
     public function forNewRhythm(Request $request, ChunkSuggestionService $service)
     {
+        PremiumRhythms::authorize($request->user());
         $data = $request->validate(['paragraph' => self::PARAGRAPH_RULES]);
 
         return response()->json($service->suggest($request->user(), null, [

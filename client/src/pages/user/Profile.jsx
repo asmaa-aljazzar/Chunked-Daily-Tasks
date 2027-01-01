@@ -84,7 +84,7 @@ export default function Profile(){
       <ProfileCard user={user} decoration={active} motion={motion}/>
       <section className="profile-page__details surface rounded-xl border border-soft">
         <div className="profile-page__details-heading"><h2>{t('Personal details')}</h2><button type="button" className="profile-page__action" onClick={edit}><Icon name="pencil" size={17}/>{t('Edit profile')}</button></div>
-        <dl><div><dt>{t('Email')}</dt><dd className="break-all">{user?.email}</dd></div><div><dt>{t('Birthday')}</dt><dd>{birthdayText}</dd></div></dl>
+        <dl><div><dt>{t('Email')}</dt><dd><bdi dir="ltr">{user?.email}</bdi></dd></div><div><dt>{t('Birthday')}</dt><dd>{birthdayText}</dd></div></dl>
       </section>
     </div>
     <section id="decorations" className="profile-page__card surface rounded-xl border border-soft"><DecorationSettings showProfileCard={false}/></section>

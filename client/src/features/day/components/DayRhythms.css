@@ -79,3 +79,41 @@
   .rhythm-library--quick .rhythm-library-layout{flex:none;grid-template-rows:auto;align-items:start}
   .rhythm-library--quick .rhythm-library-results{flex:none;max-height:55dvh}
 }
+
+/* Clear hierarchy: active rhythm, filters and browsing cards are distinct. */
+.chunked-user-shell .rhythm-library-search>input:focus-visible{outline:none;box-shadow:none}
+.rhythm-library-search:focus-within{outline:none;border-color:var(--primary);box-shadow:0 0 0 1px color-mix(in srgb,var(--primary) 55%,transparent)}
+.rhythm-library-search{background:color-mix(in srgb,var(--theme-surface) 85%,var(--theme-background));min-height:44px}
+.rhythm-library-tools{border-color:var(--theme-control-border);background:color-mix(in srgb,var(--theme-tint) 45%,var(--theme-surface))}
+.rhythm-library-filters>button{min-height:40px;white-space:normal}
+.rhythm-library-filters>button[aria-pressed=true]{background:var(--primary);color:var(--theme-on-primary);border-color:var(--primary)}
+.rhythm-library-grid{gap:.85rem}
+.rhythm-library-card{background:color-mix(in srgb,var(--rhythm-accent) 9%,var(--theme-surface));border-color:color-mix(in srgb,var(--rhythm-accent) 34%,var(--theme-control-border));border-inline-start:3px solid var(--rhythm-accent);padding:1rem;box-shadow:0 3px 10px #0001;transition:border-color .18s,background-color .18s}
+.rhythm-library-card[data-active=true]{background:color-mix(in srgb,var(--rhythm-accent) 17%,var(--theme-surface));border-color:var(--rhythm-accent)}
+.rhythm-library-card:is(:hover,:focus-within){border-color:var(--rhythm-accent);background:color-mix(in srgb,var(--rhythm-accent) 13%,var(--theme-surface))}
+.rhythm-library-card .rhythm-card-title{color:var(--theme-text);line-height:1.35}
+.rhythm-library-card .rhythm-card-count{font-weight:600;color:var(--theme-text)}
+.rhythm-library-card ul{list-style:none}
+.rhythm-library-card ul>li>span{background:color-mix(in srgb,var(--rhythm-accent) 12%,var(--theme-surface));border:1px solid color-mix(in srgb,var(--rhythm-accent) 20%,var(--theme-control-border))}
+.rhythm-library-card>div:last-child button{min-height:40px}
+.rhythm-library-empty{background:color-mix(in srgb,var(--theme-tint) 40%,var(--theme-surface))}
+.rhythm-library-saved-empty{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;text-align:start;gap:.5rem;padding:.75rem}
+.rhythm-library-current .rhythm-library-empty{padding:1rem}
+.rhythm-library--quick .rhythm-library-results{scrollbar-gutter:stable;overscroll-behavior-y:contain}
+.rhythm-library--quick .rhythm-library-results>section>.rhythm-library-section-heading{position:sticky;z-index:1;top:0;background:var(--theme-surface);padding:.35rem 0 .5rem}
+@media(max-width:759px){
+  .rhythm-library--quick .rhythm-library-current .rhythm-library-empty{display:grid;grid-template-columns:auto minmax(0,1fr);text-align:start;justify-items:start;align-items:center;padding:.65rem}
+  .rhythm-library--quick .rhythm-library-current .rhythm-library-empty>svg{grid-row:span 2}
+  .rhythm-library--quick .rhythm-library-current .rhythm-library-empty>p,.rhythm-library--quick .rhythm-library-current .rhythm-library-empty>span{grid-column:2}
+  .rhythm-library--quick .rhythm-library-filters{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .rhythm-library--quick .rhythm-library-search{width:100%;min-width:0}
+  .rhythm-library-card{padding:.8rem}
+}
+
+/* The library page keeps its search and current rhythm outside the scroll region.
+   On small screens the region still scrolls and the page remains easy to reach. */
+.rhythm-library--page .rhythm-library-results{max-height:clamp(14rem,calc(100dvh - 19rem),48rem);overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:auto;scrollbar-gutter:stable;padding-inline-end:.35rem;padding-bottom:.6rem;--chunked-scroll-thumb:color-mix(in srgb,var(--primary) 65%,transparent)}
+.rhythm-library--page .rhythm-library-results>section>.rhythm-library-section-heading{position:sticky;top:0;z-index:1;background:var(--theme-surface);border-radius:.55rem;padding:.4rem .55rem .55rem}
+.rhythm-library--page .rhythm-library-current{align-content:start}
+@media(max-width:759px){.rhythm-library--page .rhythm-library-results{max-height:clamp(15rem,60dvh,34rem)}}
+@media(max-height:450px){.rhythm-library--page .rhythm-library-results{max-height:60dvh}}

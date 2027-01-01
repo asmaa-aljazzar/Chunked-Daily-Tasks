@@ -53,14 +53,14 @@ export default function DayChunkSelector({ rhythm, chunks, tasks, focusChunkId, 
     </div>
   </section>
   return <section aria-busy={!initialized} className="min-w-0 rounded-xl border border-soft bg-[var(--theme-surface)] p-4 sm:p-5">
-    <header className="flex h-[6rem] items-center justify-between gap-3 border-b border-soft pb-3 sm:h-[4rem]">
+    <header className="flex min-h-12 items-center justify-between gap-3 border-b border-soft pb-3 sm:min-h-16">
       <div className="min-w-0"><h3 className="m-0 text-base font-semibold">{t("Day chunks")}</h3><p className="mb-0 mt-1 min-h-4 truncate text-[11px] text-muted">{initialized && <>{rhythm && <><button type="button" onClick={onEdit} disabled={!onEdit} aria-haspopup="dialog" aria-label={rhythmLabel(rhythm, t) + ": " + t("Manage day rhythms")} className="max-w-full truncate rounded-md px-1.5 py-0.5 align-middle font-semibold text-[var(--theme-text)] cursor-pointer hover:underline hover:brightness-110 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary)] disabled:cursor-default" style={rhythmColor(rhythm)}>{rhythmLabel(rhythm, t)}</button> · </>}{t('{count} chunks', { count: chunks.length })}</>}</p></div>
       <div className="flex shrink-0 items-center gap-1">
-        <button type="button" onClick={onEdit} disabled={!onEdit} aria-label={t("Manage day rhythms")} title={t("Manage day rhythms")} className="rounded-lg p-1.5 text-[var(--primary)] hover:bg-[var(--theme-tint)] disabled:opacity-40"><Icon name="sliders" size={15} /></button>
-        <button type="button" onClick={onToggleCollapsed} aria-label={t("Collapse day chunks")} title={t("Collapse day chunks")} className="rounded-lg p-1.5 hover:bg-[var(--theme-tint)]"><Icon name="right" className="rtl:rotate-180" /></button>
+        <button type="button" onClick={onEdit} disabled={!onEdit} aria-label={t("Manage day rhythms")} title={t("Manage day rhythms")} className="grid min-h-10 min-w-10 place-items-center rounded-lg p-1.5 text-[var(--primary)] hover:bg-[var(--theme-tint)] disabled:opacity-40"><Icon name="sliders" size={15} /></button>
+        <button type="button" onClick={onToggleCollapsed} aria-label={t("Collapse day chunks")} title={t("Collapse day chunks")} className="grid min-h-10 min-w-10 place-items-center rounded-lg p-1.5 hover:bg-[var(--theme-tint)]"><Icon name="right" className="rtl:rotate-180" /></button>
       </div>
     </header>
-    <div className="flex min-h-96 flex-col lg:min-h-0" aria-label={t("Day chunks")}>
+    <div className="flex min-h-0 flex-col pt-2" aria-label={t("Day chunks")}>
       <div className="flex min-h-0 flex-1 flex-col gap-1">
       {!initialized && [0, 1, 2].map((item) => <div key={item} aria-hidden="true" className={`${row} border-transparent`}>
         <Skeleton className="size-2 shrink-0 rounded-full" />
@@ -77,7 +77,7 @@ export default function DayChunkSelector({ rhythm, chunks, tasks, focusChunkId, 
           <CompletionCount tasks={chunkTasks} loading={loading} />
         </button>
       })}
-      {initialized && chunks.length === 0 && <p className="self-center px-2 text-xs text-muted">{t("No chunks in this rhythm.")}</p>}
+      {initialized && chunks.length === 0 && <p className="m-0 my-1 grid min-h-16 w-full place-items-center px-3 py-4 text-center text-xs leading-5 text-muted">{t("No chunks in this rhythm.")}</p>}
       </div>
       {initialized && <button type="button" {...dropTarget(null)} onClick={onSelectUnassigned}
         className={`${row} border-[color-mix(in_srgb,var(--primary)_24%,transparent)] bg-[color-mix(in_srgb,var(--primary)_9%,transparent)] hover:bg-[color-mix(in_srgb,var(--primary)_15%,transparent)] aria-pressed:border-[var(--primary)] aria-pressed:bg-[color-mix(in_srgb,var(--primary)_18%,transparent)]`}
@@ -90,7 +90,7 @@ export default function DayChunkSelector({ rhythm, chunks, tasks, focusChunkId, 
         <span className="min-w-0 flex-1 truncate text-xs font-semibold">{t("All tasks")}</span>
         <CompletionCount tasks={tasks} loading={loading} />
       </button>}
-      <div className="flow-root h-10 shrink-0">{initialized && <Pagination {...controls} label={t("Day chunks")} highlightNext compact />}</div>
+      <div className={controls.totalPages>1?"flow-root shrink-0":"hidden h-10 shrink-0 lg:block"}>{initialized && <Pagination {...controls} label={t("Day chunks")} highlightNext compact />}</div>
     </div>
   </section>
 }

@@ -116,7 +116,7 @@ export default function RoomCommunication({ room, busy, url, action, media, user
     {!room.voice_open && <p className="room-tools__feedback">{uiT("Microphones are disabled by the owner.")}</p>}
     {joined && <span className="sr-only" role="status">{status}{uiT(". Microphone") + " "}{muted ? uiT("muted") : uiT("on")}.</span>}
     {panel === 'people' && <SidePanel title={uiT("People ({value1}/{value2})", {value1: room.members.length, value2: room.member_limit})} onClose={closePanel}>
-      <button type="button" className="focus-room__secondary mt-4 inline-flex items-center gap-2" onClick={onCopyInvite}><Icon name="link" size={18} />{uiT("Copy invite link")}</button>
+      <button type="button" className="focus-room__secondary mt-4 inline-flex items-center gap-2" onClick={onCopyInvite}><Icon name="link" size={18} />{uiT("Share invite link")}</button>
       <ul className="room-people" aria-label={uiT("Room participants")}>{room.members.map((member) => <li key={member.id} className={speakingIds.has(member.id) ? 'is-speaking' : ''}>
         <UserAvatar user={member} className="room-people__avatar"/>
         <span className="room-people__name">{member.name}{member.id === userId && <small>{" " + uiT("You")}</small>}{member.id === room.host_id && <small>{" " + uiT("· Host")}</small>}</span>

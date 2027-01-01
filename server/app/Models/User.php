@@ -38,6 +38,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'password',
          'remember_token',
         'avatar_path',
+        'pending_focus_invite',
     ];
 
     /**

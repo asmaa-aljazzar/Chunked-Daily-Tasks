@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Rhythm;
 
 use App\Http\Controllers\Controller;
+use App\Support\PremiumRhythms;
 use App\Services\DayRhythmHistory;
 use App\Support\ActivityDays;
 use Illuminate\Http\Request;
@@ -25,8 +26,12 @@ class DayRhythmHistoryController extends Controller
             $user = $request->user(); DB::table('users')->where('id', $user->id)->lockForUpdate()->first();
             if (!empty($data['id'])) $rhythm = $user->dayStructures()->with('chunks')->findOrFail($data['id']);
             else {
+                $isTemplate = !empty($data['template_key']);
+                if (!$isTemplate) PremiumRhythms::authorize($user);
+                // A free default selection cannot smuggle custom chunks or a custom name.
+                abort_if($isTemplate && (isset($data['name']) || isset($data['chunks'])), 422, 'Choose a default rhythm or create a custom rhythm.');
                 $template = config('chunked.day_templates.'.($data['template_key'] ?? ''), []);
-                $chunks = $data['chunks'] ?? $template['chunks'] ?? [];
+                $chunks = $isTemplate ? ($template['chunks'] ?? []) : ($data['chunks'] ?? []);
                 abort_unless($chunks, 422, 'Add at least one chunk.');
                 \App\Support\ChunkTimes::validate($chunks);
                 $rhythm = $user->dayStructures()->create(['name' => $data['name'] ?? $template['name'], 'type' => $data['template_key'] ?? 'custom', 'color_degree' => $data['color_degree'] ?? null]);

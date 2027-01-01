@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Rhythm;
 
 use App\Http\Controllers\Controller;
+use App\Support\PremiumRhythms;
 use App\Models\DayStructure;
 use App\Support\ChunkTimes;
 use Illuminate\Http\Request;
@@ -183,7 +184,11 @@ class ChunkController extends Controller
         $rhythm = $request->user()
             ->dayStructures()
             ->findOrFail($dayStructureId);
-        if (!$request->isMethod('get')) app(\App\Services\DayRhythmHistory::class)->freezeReferencedDates($request->user(), $rhythm);
+        if (!$request->isMethodSafe()) {
+            // Editing a copied default's chunks is also custom rhythm creation.
+            PremiumRhythms::authorize($request->user());
+            app(\App\Services\DayRhythmHistory::class)->freezeReferencedDates($request->user(), $rhythm);
+        }
         return $rhythm;
     }
 

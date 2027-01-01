@@ -23,8 +23,8 @@
   inset-inline-start: 0;
   z-index: 1;
   background: var(--theme-surface);
-  min-width: 9rem;
-  max-width: 11rem;
+  min-width: 15rem;
+  max-width: 17rem;
   padding-inline: .25rem .75rem;
 }
 
@@ -99,9 +99,10 @@ button.habit-cell:hover:not(:disabled) { outline: 1px solid var(--habit-ink); ou
   .habit-grid-day:is(:hover, :focus-within) .habit-grid-log-more { opacity: 1; }
 }
 
-.habit-grid-title { white-space: normal; overflow-wrap: anywhere; }
+.habit-grid-title { white-space: normal; overflow-wrap: break-word; word-break: normal; }
+.habit-grid-name > span:not(.habit-symbol) { flex: 1; min-width: 0; }
 .habit-grid-label > div > div { flex: 1; min-width: 0; }
-@media (max-width: 900px), (hover: none) {
+@media (max-width: 900px) {
   .habit-grid .habit-grid-label { min-width: 9rem; max-width: 10rem; }
   .habit-grid-name { gap: .25rem; }
   .habit-grid-name > .habit-symbol { display: none; }

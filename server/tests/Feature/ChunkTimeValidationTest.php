@@ -6,14 +6,15 @@ use App\Models\Habit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use Tests\Concerns\HasPremiumRhythmAccess;
 
 class ChunkTimeValidationTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, HasPremiumRhythmAccess;
 
     private function setupRhythm(): array
     {
-        $user = User::factory()->create(['role' => 'user']);
+        $user = $this->withPremiumRhythms(User::factory()->create(['role' => 'user']));
         $this->actingAs($user);
         $rhythm = $user->dayStructures()->create(['name' => 'Weekday', 'type' => 'custom']);
         $chunk = $rhythm->chunks()->create(['name' => 'Morning', 'start_time' => '08:00', 'end_time' => '10:00']);
@@ -86,7 +87,7 @@ class ChunkTimeValidationTest extends TestCase
 
     public function test_rhythm_creation_is_limited_to_thirty_chunks(): void
     {
-        $this->actingAs(User::factory()->create(['role' => 'user']));
+        $this->actingAs($this->withPremiumRhythms(User::factory()->create(['role' => 'user'])));
         $chunks = array_map(fn ($index) => ['name' => "Chunk $index"], range(1, 30));
 
         $this->postJson('/api/day-structures', ['name' => 'Thirty chunks', 'chunks' => $chunks])

@@ -6,14 +6,15 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
+use Tests\Concerns\HasPremiumRhythmAccess;
 
 class ChunkSuggestionTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, HasPremiumRhythmAccess;
 
     private function setupRhythm(): array
     {
-        $user = User::factory()->create(['role' => 'user']);
+        $user = $this->withPremiumRhythms(User::factory()->create(['role' => 'user']));
         $rhythm = $user->dayStructures()->create(['name' => 'My school day', 'type' => 'custom']);
         $rhythm->chunks()->create(['name' => 'Morning', 'start_time' => '08:00', 'end_time' => '10:00']);
         $this->actingAs($user);
@@ -53,7 +54,7 @@ class ChunkSuggestionTest extends TestCase
         $url = '/api/day-structures/suggestions';
         $input = ['paragraph' => 'I have classes from 08:00 to 10:00 and read in the evening.'];
         $this->postJson($url, $input)->assertUnauthorized();
-        $user = User::factory()->create(['role' => 'user']);
+        $user = $this->withPremiumRhythms(User::factory()->create(['role' => 'user']));
         config(['services.gemini.key' => 'test-key', 'services.gemini.model' => 'test-model']);
         Http::preventStrayRequests();
         $this->fake([$this->idea('Classes', '08:00', '10:00'), $this->idea('Reading')]);
@@ -142,7 +143,7 @@ class ChunkSuggestionTest extends TestCase
     public function test_quota_applies_and_does_not_block_accepting_existing_ideas_locally(): void
     {
         [$user, $rhythm, $url] = $this->setupRhythm();
-        config(['services.gemini.daily_limit' => 1]);
+        config(['services.gemini.premium_daily_limit' => 1]);
         $this->fake([$this->idea('Evening')]);
         $this->postJson($url, $this->input())->assertOk()->assertJsonPath('usage.remaining', 0);
         $this->postJson($url, $this->input())->assertStatus(429);

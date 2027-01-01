@@ -10,6 +10,7 @@ import Modal from '../../components/ui/Modal'
 import SproutMascot from '../../components/user/SproutMascot'
 import useFocusTimer, { phases } from './useFocusTimer'
 import RoomCommunication from './RoomCommunication'
+import { roomShareUrl } from './roomInvite'
 import FocusStage from './FocusStage'
 import Icon from '../../components/ui/Icon'
 import RoomTasks from './RoomTasks'
@@ -76,7 +77,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
   const writing = useRef(false)
   const revision = useRef(0)
   const url = `${endpoint}/${invite}`
-  const inviteLink = `${window.location.origin}/focus-room/${invite}`
+  const inviteLink = roomShareUrl(window.location.origin, room?.invite)
   const media = useStudyMedia(url, room?.media?.epoch, Boolean(room?.media?.enabled))
   const publishCamera = media.publishCamera
   useEffect(() => {
@@ -92,7 +93,6 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
   }, [media.connection, media.error])
 
   const receive = useCallback((data) => {
-    try { sessionStorage.removeItem('chunked:pending-focus-invite') } catch { /* Storage is optional. */ }
     const before = roomSnapshot.current
     if (before && data.visibility === 'private' && !data.is_fixed && data.host_id === userId && data.members.some((member) => !before.members.some((previous) => previous.id === member.id))) setJoinCue((value) => value + 1)
     roomSnapshot.current = data
@@ -214,12 +214,19 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
   }
 
   async function copyInvite() {
+    if (!inviteLink) return
     try {
       await navigator.clipboard.writeText(inviteLink)
-      toast.success('Invite link copied.')
+      toast.success(t('Invite link copied.'))
     } catch {
       setShowInvite(true)
+      toast.info(t('Select the invite link to copy it manually.'))
     }
+  }
+
+  async function copyCode() {
+    try { await navigator.clipboard.writeText(room.join_code); toast.success(t('Room code copied')) }
+    catch { toast.info(`${t('Room code')}: ${room.join_code}`) }
   }
 
   const running = followRoom ? localEnd != null : personal.running
@@ -270,7 +277,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
   const me = room?.members.find((member) => member.id === userId)
   const sharedWatch = !watchHidden && followWatch && room?.watch_state?.enabled !== false && room?.watch_state?.items?.length
   return <><FocusStage title={room?.name ?? uiT("Study room")} backdrop={backdrop} backdropActive={backdropActive} backdropColor={backdropColor} sound={sound} time={room ? time : null}
-    headerDetail={<><RoomCurrentChunk chunk={chunkContext.currentChunk} {...chunkContext} />{room?.join_code && <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--theme-surface)] px-2 py-1 text-xs font-semibold text-[var(--theme-text)]" title={uiT("Copy room code")} onClick={() => navigator.clipboard.writeText(room.join_code).then(() => toast.success('Room code copied')).catch(() => toast.info(`Room code: ${room.join_code}`))}>{room.join_code}<Icon name="link" size={13} /></button>}</>}
+    headerDetail={<><RoomCurrentChunk chunk={chunkContext.currentChunk} {...chunkContext} />{inviteLink && <button type="button" className="inline-flex min-h-9 pointer-coarse:min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-soft bg-[var(--theme-surface)] px-2 py-1 text-xs font-semibold text-[var(--theme-text)]" title={uiT("Share invite link")} onClick={() => setShowInvite(true)}><Icon name="link" size={15} />{uiT("Invite")}</button>}</>}
     watch={watchHidden ? null : sharedWatch ? <FocusWatch onEnd={async () => { if (!host || await action('watch', { ...room.watch_state, enabled: false, playing: false })) setWatchHidden(true) }} shared onPlaylist={setRoomPlaylist} editable={host} state={room.watch_state} onQueue={() => setRoomWatchOpen(true)} onChange={(state) => action('watch', state)} /> : watch}
     openWatch={sharedWatch ? () => setRoomWatchOpen(true) : openWatch}
     timerPhase={phase} completedSessions={completed} sessionGoal={goal} soundPreferences={personal.settings} joinCue={joinCue}
@@ -288,17 +295,17 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
       <button type="button" className="focus-room__secondary inline-flex items-center gap-2" aria-haspopup="dialog" disabled={busy} onClick={() => setTaskList('my')}><Icon name="check" size={18} />{t("Tasks")}</button>
       <button type="button" className="focus-room__secondary inline-flex items-center gap-2" disabled={busy} onClick={() => setConfirmExit('leave')}><Icon name="logout" size={18} />{t("Leave room")}</button>
     </> : <Link className="focus-room__secondary" to="/focus-room">{uiT("Back to Focus Room")}</Link>}
-    status={error || (room?.camera_policy === 'required' && !media.localVideo) ? <>{error && <p role="alert">{error} {!room && invitePattern.test(invite) &&
+    status={error || (room?.camera_policy === 'required' && !media.localVideo) ? <>{error && <p role="alert">{t(error)} {!room && invitePattern.test(invite) &&
       <button type="button" onClick={() => { setError(''); admissionApproved.current = false; setRetry((value) => value + 1) }}>{t("Retry")}</button>}</p>}
       {room?.camera_policy === 'required' && !media.localVideo && <p role="alert">{uiT("This room requires a camera.") + " "}{me?.camera_deadline && uiT("Enable it before {value1} or leave the room.", {value1: new Date(me.camera_deadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })})} <button type="button" className="underline" onClick={toggleCamera}>{uiT("Enable camera")}</button> · <button type="button" className="underline" onClick={() => setConfirmExit('leave')}>{uiT("Leave")}</button></p>}</> : null}
     timer={room ? <section className="focus-room__timer" aria-label={followRoom ? uiT("Shared focus timer") : uiT("Personal focus timer")}>
         <SproutMascot className="focus-room__sprout" mood={running && phase !== 'focus' ? 'sleep' : 'idle'} />
         <div className="focus-room__phases" aria-label={uiT("Timer phase")}>
           {Object.entries(phases).map(([key, label]) => <button type="button" key={key} aria-pressed={phase === key}
-            disabled={!controlsTimer || busy || running} onClick={() => followRoom ? action('phase', key) : personal.selectMode(key)}>{label}</button>)}
+            disabled={!controlsTimer || busy || running} onClick={() => followRoom ? action('phase', key) : personal.selectMode(key)}>{t(label)}</button>)}
         </div>
         {!followRoom && <span className="focus-room__timer-mode">{uiT("Personal timer")}</span>}
-        <div className="focus-room__time" role="timer" aria-label={phases[phase]}>{time}</div>
+        <div className="focus-room__time" role="timer" aria-label={t(phases[phase])}>{time}</div>
         {controlsTimer ? <div className="flex flex-wrap gap-2">
           <button type="button" className="focus-room__primary" disabled={busy}
             onClick={() => followRoom ? action(running ? 'pause' : 'start') : personal.toggle()}>{running ? uiT("Pause") : uiT("Start")}</button>
@@ -310,7 +317,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
           <span role="status">{completed} / {goal}{" " + uiT("sessions")}</span>
         </div>
       </section> : !error && <p className="focus-room__timer" role="status">{uiT("Joining room…")}</p>}
-      roomControls={room && <RoomCommunication room={room} busy={busy} url={url} action={action} media={media} userId={userId} speakerTarget={speakerTarget} onCopyInvite={copyInvite} onCameraToggle={toggleCamera} cameraBusy={cameraBusy} />} />
+      roomControls={room && <RoomCommunication room={room} busy={busy} url={url} action={action} media={media} userId={userId} speakerTarget={speakerTarget} onCopyInvite={() => setShowInvite(true)} onCameraToggle={toggleCamera} cameraBusy={cameraBusy} />} />
     {reentry && <Modal title={uiT("Enter this room again?")} mascot={null} className="max-w-md" onClose={() => navigate('/focus-room', { replace: true })}>
       <p className="mt-3 text-sm text-muted">{uiT("Rejoin with your microphone muted. You can check your camera before entering.")}</p>
       <div className="mt-5 flex justify-end gap-2"><button type="button" className="focus-room__secondary" onClick={() => navigate('/focus-room', { replace: true })}>{uiT("Back to solo")}</button><button type="button" className="focus-room__primary" onClick={() => setReentry(false)}>{uiT("Enter room")}</button></div>
@@ -341,10 +348,12 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
       onSave={async (items, shared) => {
         if (await action('tasks', { scope: taskList === 'my' ? 'personal' : 'room', items, shared })) setTaskList(null)
       }} />}
-    {showInvite && <Modal title={uiT("Room invite link")} className="max-w-md" onClose={() => setShowInvite(false)}>
-      <input className="mt-4 w-full rounded-lg border border-soft px-3 py-2 text-sm" aria-label={uiT("Room invite link")}
-        value={inviteLink} readOnly onFocus={(event) => event.currentTarget.select()} />
-      <button type="button" className="focus-room__secondary mt-3" onClick={() => setShowInvite(false)}>{t("Done")}</button>
+    {showInvite && room && <Modal title={uiT("Invite people")} className="max-w-md" onClose={() => setShowInvite(false)}>
+      <p className="mt-3 text-sm text-muted">{t("Share this link to join the room directly. New members must create and verify an account, and may need beta approval.")}</p>
+      <label className="mt-3 grid gap-1 text-sm font-semibold">{t("Room invite link")}<input dir="ltr" className="w-full min-w-0 rounded-lg border border-soft px-3 py-2 text-sm" value={inviteLink} readOnly onFocus={(event) => event.currentTarget.select()} /></label>
+      <button type="button" className="focus-room__primary mt-2 w-full" onClick={copyInvite}><Icon name="link" size={16}/>{t("Copy invite link")}</button>
+      {room.join_code && <div className="mt-4 rounded-xl border border-soft bg-[var(--theme-tint)] p-3"><p className="m-0 text-xs text-muted">{t("Joining from inside Chunked? Use the room code.")}</p><div className="mt-2 flex flex-wrap items-center justify-between gap-2"><strong dir="ltr" className="tracking-widest">{room.join_code}</strong><button type="button" className="focus-room__secondary" onClick={copyCode}>{t("Copy room code")}</button></div></div>}
+      <button type="button" className="focus-room__secondary mt-3 w-full" onClick={() => setShowInvite(false)}>{t("Done")}</button>
     </Modal>}
   </>
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useDispatch, useSelector } from 'react-redux'
 import api, { ensureCsrfCookie } from '../../api'
@@ -8,6 +8,7 @@ import AuthLayout from '../../layouts/auth/AuthLayout'
 import Login from './Login'
 import Register from './Register'
 import useBetaAccess,{betaToken} from '../../features/beta/useBetaAccess'
+import { roomAuthPath, roomInviteFromHash, roomInviteFromPath, roomInvitePath } from '../../features/focus/roomInvite'
 
 export default function AuthPage() {
   const dispatch = useDispatch()
@@ -19,14 +20,7 @@ export default function AuthPage() {
   const { state,pathname,hash } = useLocation()
   const beta=useBetaAccess()
   const token=betaToken(hash)
-  const [invite] = useState(() => {
-    const supplied = state?.focusInvite
-    try { return supplied || sessionStorage.getItem('chunked:pending-focus-invite') } catch { return supplied }
-  })
-  const validInvite = typeof invite === 'string' && /^\/focus-room\/(?:[a-zA-Z0-9]{40}|[A-Z]{6})$/.test(invite)
-  useEffect(() => {
-    if (validInvite) try { sessionStorage.setItem('chunked:pending-focus-invite', invite) } catch { /* Storage is optional. */ }
-  }, [invite, validInvite])
+  const invite = roomInviteFromHash(hash) || roomInviteFromPath(state?.focusInvite)
   async function submitAuth(path, fields) {
     if (submitting.current) return
     submitting.current = true
@@ -34,10 +28,10 @@ export default function AuthPage() {
 
     try {
       await ensureCsrfCookie()
-      const { data } = await api.post(path, path==='/register' && token ? {...fields,invite_token:token} : fields)
+      const { data } = await api.post(path, { ...fields, ...(path==='/register' && token ? {invite_token:token} : {}), ...(invite ? {room_invite:invite} : {}) })
 
       if (path === '/register') {
-        navigate('/check-inbox', { replace: true, state: { focusInvite: validInvite ? invite : null } })
+        navigate(roomAuthPath('/check-inbox', invite), { replace: true })
         return
       }
 
@@ -51,16 +45,16 @@ export default function AuthPage() {
   if (status === 'checking') return <SessionStatus />
   if (status === 'error') return <SessionStatus failed />
   if (user?.role === 'admin') return <Navigate to='/admin' replace />
-  if (user && !user.email_verified_at) return <Navigate to="/check-inbox" replace />
-  if (user) return <Navigate to={validInvite ? invite : '/day'} replace />
+  if (user && !user.email_verified_at) return <Navigate to={roomAuthPath("/check-inbox", invite)} replace />
+  if (user) return <Navigate to={roomInvitePath(invite) || "/day"} replace />
   if(pathname==='/register'&&beta.loading)return <SessionStatus/>
-  if(pathname==='/register'&&beta.enabled&&!token)return <Navigate to="/beta-access" replace/>
+  if(pathname==='/register'&&beta.enabled&&!token)return <Navigate to={roomAuthPath("/beta-access", invite)} replace/>
 
   return (
     <AuthLayout
-      focusInvite={validInvite ? invite : null}
+      focusInvite={invite}
       beta={beta.enabled}
-      login={<Login submitAuth={submitAuth} isSubmitting={isSubmitting} />}
+      login={<Login submitAuth={submitAuth} isSubmitting={isSubmitting} focusInvite={invite} />}
       register={<Register submitAuth={submitAuth} isSubmitting={isSubmitting} betaInvite={Boolean(token)} />}
     />
   )

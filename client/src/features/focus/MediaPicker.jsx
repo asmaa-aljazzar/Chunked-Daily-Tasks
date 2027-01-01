@@ -26,7 +26,7 @@ function Thumbnail({ media }) {
       : <img ref={preview} className="h-full w-full object-cover" alt="" />
 }
 
-export default function MediaPicker({ premium, selection, tracks, catalogStatus, retryCatalog, initialCategory, onSelect, onClose, playingLayers, onToggleLayer, layerError }) {
+export default function MediaPicker({ premium, selection, tracks, catalogStatus, retryCatalog, initialCategory, onSelect, onClose, playingLayers, onToggleLayer, layerError, mobileViewport = false, separateMobileBackground = false, onSeparateMobileBackground }) {
   const {t:uiT} = useI18n()
 
   const { t } = useI18n()
@@ -85,7 +85,12 @@ export default function MediaPicker({ premium, selection, tracks, catalogStatus,
       {['background', 'sound'].map((tab) => <button key={tab} type="button" role="tab" aria-selected={category === tab} onClick={() => { setCategory(tab); setKind(null); setError('') }} className={`min-h-11 rounded-lg text-center text-sm font-semibold ${category === tab ? 'bg-[var(--theme-surface)] text-[var(--primary)] shadow-sm' : 'text-muted'}`}>{tab === 'background' ? uiT("Background") : uiT("Sound")}</button>)}
     </div>
     <div className="mt-5 grid gap-5">
-      {category === 'background' ? <section className="grid gap-2"><div className="flex items-center justify-between"><h3 className="m-0 text-sm font-semibold">{t("From Chunked")}</h3><button type="button" aria-label={uiT("Choose background")} onClick={() => setGallery(true)} className="grid size-9 place-items-center rounded-full border border-soft"><Icon name="image" size={18} /></button></div>
+      {category === 'background' ? <section className="grid gap-2">
+        {mobileViewport && onSeparateMobileBackground && <label className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-soft bg-[var(--theme-tint)] px-3 py-2 text-sm">
+          <span className="min-w-0"><span className="block font-semibold">{t("Separate mobile background")}</span><span className="block text-xs text-muted">{t("Choose a background just for phone-sized screens.")}</span></span>
+          <input type="checkbox" role="switch" checked={separateMobileBackground} onChange={event => onSeparateMobileBackground(event.target.checked)} className="size-5 shrink-0 accent-[var(--primary)]" />
+        </label>}
+        <div className="flex items-center justify-between"><h3 className="m-0 text-sm font-semibold">{t("From Chunked")}</h3><button type="button" aria-label={uiT("Choose background")} onClick={() => setGallery(true)} className="grid size-9 place-items-center rounded-full border border-soft"><Icon name="image" size={18} /></button></div>
         {uploadButton}
         <button type="button" aria-label={uiT("Change selected background")} onClick={() => setGallery(true)} className="relative h-36 overflow-hidden rounded-xl border border-soft"><Thumbnail media={current} /><span className="absolute bottom-2 left-2 rounded-lg bg-black/60 px-2 py-1 text-xs text-white">{current.label}</span></button>
         <label className="flex items-center justify-between text-sm">{t("Page color")}<input type="color" aria-label={t("Page color")} value={current.color || '#f6f5eb'} onChange={(event) => onSelect('background', { source: 'site', type: 'color', color: event.target.value, label: 'My color' })} /></label>

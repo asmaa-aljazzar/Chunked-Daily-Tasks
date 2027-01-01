@@ -1,3 +1,4 @@
+import DecoratedAction from '../../features/decorations/DecoratedAction'
 import Icon from '../../components/ui/Icon'
 import { useI18n } from '../../features/locale/useI18n'
 import { premiumHintLabel } from '../../features/billing/premiumPresentation'
@@ -14,7 +15,7 @@ export default function LockedInsights({ children }) {
           <span className="insight-lock-icon"><Icon name="crown" size={28}/></span>
           <h1>{t('Unlock your personal insights')}</h1>
           <p>{t('Discover your focus rhythm, task follow-through, habits, goals and reflections with Premium.')}</p>
-          <button type="button" className="insight-lock-cta" onClick={() => upgrade(t('Personal Insights'))}>{premiumHintLabel('Personal Insights', t)} <Icon name="arrow" size={17}/></button>
+          <DecoratedAction compact className="decorated-action--block" icon={<Icon name="crown" size={17}/>} onClick={() => upgrade(t('Personal Insights'))}>{premiumHintLabel('Personal Insights', t)}</DecoratedAction>
           <small>{t('Illustrative preview. Your activity stays private.')}</small>
         </div>
       </div>

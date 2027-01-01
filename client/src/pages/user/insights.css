@@ -128,3 +128,7 @@
   .insight-lock-overlay { padding:.65rem; }
   .insight-lock-card { top:.65rem; margin-block-start:max(0rem,calc((100dvh - 16rem)/2 - .65rem)); }
 }
+@media(max-width: 38rem) {
+  .insight-filter { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; }
+  .insight-filter button { min-height:44px; padding:.35rem .25rem; white-space:normal; overflow-wrap:anywhere; }
+}

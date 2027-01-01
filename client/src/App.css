@@ -277,3 +277,20 @@ html[data-page-scrolling] .chunked-user-shell .main-canvas {
 }
 .chunked-user-shell .main-canvas[data-scroll-edge][dir="ltr"] > :where(:not([dir])) { direction: ltr; }
 .chunked-user-shell .main-canvas[data-scroll-edge][dir="rtl"] > :where(:not([dir])) { direction: rtl; }
+
+/* Keep decoration visible without competing with text on small screens. The
+   preferred card opacity remains stored unchanged; only the active mobile
+   decoration is softened and kept behind content. */
+@media(max-width: 767px) {
+  .chunked-user-shell .main-canvas:has(> :is(.workspace-edge,.workspace-real-motion,.workspace-cover-backdrop,.workspace-ambient)) {
+    isolation:isolate;
+    position:relative;
+    --workspace-readable-card-opacity:max(var(--workspace-card-opacity,100%),82%);
+  }
+  .chunked-user-shell .main-canvas > .workspace-edge {z-index:-1;opacity:.4}
+  .chunked-user-shell .main-canvas > :is(.workspace-real-motion,.workspace-ambient,.workspace-cover-backdrop) {opacity:.42}
+  .chunked-user-shell .main-canvas :is(.workspace-card,.surface,.reflection-toolbar,.reflection-history,.settings-section,.profile-page__card),
+  .chunked-user-shell .main-canvas :is(section,article,aside,div)[class~="bg-[var(--theme-surface)]"][class*="rounded"] {
+    background-color:color-mix(in srgb,var(--theme-surface,#fffefb) var(--workspace-readable-card-opacity,var(--workspace-card-opacity,100%)),transparent);
+  }
+}

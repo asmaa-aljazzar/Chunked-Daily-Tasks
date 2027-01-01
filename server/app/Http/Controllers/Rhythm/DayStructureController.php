@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Rhythm;
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Support\PremiumRhythms;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use App\Support\ChunkTimes;
@@ -48,6 +49,7 @@ class DayStructureController extends Controller
      */
     public function store(Request $request)
     {
+        PremiumRhythms::authorize($request->user());
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'chunks' => ['required', 'array', 'list', 'min:1', 'max:30'],
@@ -128,6 +130,8 @@ class DayStructureController extends Controller
         $rhythm = $request->user()
             ->dayStructures()
             ->findOrFail($day_structure);
+
+        if ($rhythm->type === 'custom') PremiumRhythms::authorize($request->user());
 
         $data = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],

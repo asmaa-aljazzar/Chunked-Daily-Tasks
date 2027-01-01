@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
+import { roomAuthPath, roomInviteFromHash } from '../../features/focus/roomInvite'
 import { builtInPalettes } from './themePalettes'
 import './SproutStory.css'
 import SproutCredits from './SproutCredits'
@@ -43,9 +44,10 @@ export default function SproutStory({ title, message, mood = 'idle', rainy = fal
 
 export function VerificationLinks() {
   const {t:uiT} = useI18n()
+  const invite = roomInviteFromHash(useLocation().hash)
 
   return <div className="sprout-story__links">
-    <Link className="sprout-story__primary" to="/resend-verification">{uiT("Request a new verification link")}</Link>
-    <Link to="/login">{uiT("Go to sign in")}</Link>
+    <Link className="sprout-story__primary" to={roomAuthPath("/resend-verification", invite)}>{uiT("Request a new verification link")}</Link>
+    <Link to={roomAuthPath("/login", invite)}>{uiT("Go to sign in")}</Link>
   </div>
 }

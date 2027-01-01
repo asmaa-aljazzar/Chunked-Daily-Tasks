@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BetaAccessRequest;
 use App\Models\User;
 use App\Support\BetaAdmission;
+use App\Support\FocusRoomInvite;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -16,11 +17,11 @@ class BetaAccessController extends Controller
     public function requestAccess(Request $request)
     {
         abort_unless(BetaAdmission::required(),404);
-        $data=$request->validate(['name'=>'required|string|max:120','email'=>'required|string|email|max:255','note'=>'nullable|string|max:500','sample_data'=>'accepted']);
+        $data=$request->validate(['name'=>'required|string|max:120','email'=>'required|string|email|max:255','note'=>'nullable|string|max:500','sample_data'=>'accepted','room_invite'=>FocusRoomInvite::rules()]);
         $email=strtolower(trim($data['email']));
         // Do not reveal existing accounts, previous requests, or approval state.
         if (!User::query()->where('email',$email)->exists()) {
-            BetaAccessRequest::query()->firstOrCreate(['email'=>$email],['name'=>trim($data['name']),'note'=>$data['note']??null,'status'=>'pending']);
+            BetaAccessRequest::query()->firstOrCreate(['email'=>$email],['name'=>trim($data['name']),'note'=>$data['note']??null,'status'=>'pending','focus_room_invite'=>FocusRoomInvite::token($data['room_invite']??null)]);
         }
         return response()->json(['message'=>'Your request has been received. If approved, the owner will share an invitation.'],202);
     }
@@ -49,6 +50,7 @@ class BetaAccessController extends Controller
             $token=bin2hex(random_bytes(32));
             $row->update(['status'=>'approved','max_uses'=>$maxUses,'invite_hash'=>hash('sha256',$token),'invite_expires_at'=>now()->addDays(7),'reviewed_by'=>$request->user()->id,'reviewed_at'=>now()]);
             $url=rtrim(config('app.frontend_url'),'/').'/register#beta='.$token;
+            if ($room=FocusRoomInvite::token($row->focus_room_invite)) $url.='&room='.$room;
             return response()->json(['request'=>$row,'invite_url'=>$url])->header('Cache-Control','no-store');
         });
     }

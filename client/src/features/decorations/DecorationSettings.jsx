@@ -1,16 +1,17 @@
 import UpgradeButton from '../billing/UpgradeButton'
 import PaymentActions from '../billing/PaymentActions'
-import {Link} from 'react-router'
-import { Plus, Pencil, Trash2, Crown, Tag, Check, Lock, SlidersHorizontal } from 'lucide-react'
+import { Plus, Pencil, Trash2, Crown, Tag, Check, Lock, SlidersHorizontal, Sparkles } from 'lucide-react'
 import useCosmeticCheckout,{cosmeticPrice} from '../billing/useCosmeticCheckout'
 import Modal from '../../components/ui/Modal'
 import SidePanel from '../../components/ui/SidePanel'
 import GalleryPanel from '../../components/user/GalleryPanel'
 import DecorationAiDesigner from './DecorationAiDesigner'
+import DecoratedAction from './DecoratedAction'
+import { CollectionSingleMark } from './WorkspaceEdges'
 import Select from '../../components/ui/Select'
 import { useSelector } from 'react-redux'
 import { useI18n } from '../locale/useI18n'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { DecorationAmbient, DecorationFrame, ProfileCard, useDecoration } from './DecorationProvider'
 
 const initial = { name: '', motif: 'stars', frame: 'orbit', primary_color: '#9ab3dc', secondary_color: '#f2dca5' }
@@ -58,7 +59,7 @@ export function DecorationEditor({ value, onChange, onSave, onCancel, busy, admi
   </form>
 }
 
-function DecorationCard({ item, selected, onChoose, busy, onRemove, onEdit }) {
+function DecorationCard({ item, selected, onChoose, busy, onRemove, onEdit, motion }) {
   const {t:uiT} = useI18n()
 
   const available = item.user_id || item.available_now !== false
@@ -68,7 +69,7 @@ function DecorationCard({ item, selected, onChoose, busy, onRemove, onEdit }) {
   return <article className={`decoration-card ${selected ? 'is-selected' : ''}`} style={{ '--decor-primary': item.primary_color, '--decor-secondary': item.secondary_color }}>
     <div className="decoration-card__art"><span className={'decoration-tier decoration-tier--'+(item.owned?'owned':tier)}>{item.owned?<Check size={13}/>:tier==='premium'?<Crown size={13}/>:tier==='individual'?<Tag size={13}/>:null}{t(label)}{locked&&<Lock size={12}/>}</span><DecorationAmbient decoration={item} motion="subtle" preview /><DecorationFrame decoration={item} preview motion="off" className="rounded-full"><span className="decoration-editor__avatar">A</span></DecorationFrame></div>
     <div className="decoration-card__details"><strong>{item.user_id ? item.name : t(item.name)}</strong><span>{item.season === 'newyear' ? uiT("Dec 31 – Jan 2 ·") + " " : item.season === 'custom' ? `${item.starts_on} – ${item.ends_on}` : item.season ? `${item.season} · ` : ''}{t(motifs[item.motif])}</span>{price&&<b className="decoration-card__price">{price}</b>} </div>
-    <div className="decoration-card__actions"><button type="button" className="decoration-card__choose" disabled={busy || !available} aria-pressed={selected} onClick={() => onChoose(item)}>{t(selected ? 'Selected' : !available ? 'Available during event' : locked ? tier==='premium'?'Try with Premium':'Purchase decoration' : 'Use this')}{locked&&tier==='individual'&&price?' · '+price:''}</button>{onEdit && <button className="decoration-card__icon-action" type="button" disabled={busy} onClick={() => onEdit(item)} aria-label={t('Edit')+' '+item.name}><Pencil size={16}/></button>}{onRemove && <button className="decoration-card__icon-action decoration-card__remove" type="button" disabled={busy} onClick={() => onRemove(item.id)} aria-label={t('Remove')+' '+item.name}><Trash2 size={16}/></button>}</div>
+    <div className="decoration-card__actions"><button type="button" className="decoration-card__choose decoration-card__choose--illustrated" data-motion={motion} disabled={busy || !available} aria-pressed={selected} onClick={() => onChoose(item)}><span className="decoration-card__choose-label">{t(selected ? 'Selected' : !available ? 'Available during event' : locked ? tier==='premium'?'Try with Premium':'Purchase decoration' : 'Use this')}{locked&&tier==='individual'&&price?' · '+price:''}</span><span className="decoration-card__choose-art" aria-hidden="true"><CollectionSingleMark decoration={item}/></span></button>{onEdit && <button className="decoration-card__icon-action" type="button" disabled={busy} onClick={() => onEdit(item)} aria-label={t('Edit')+' '+item.name}><Pencil size={16}/></button>}{onRemove && <button className="decoration-card__icon-action decoration-card__remove" type="button" disabled={busy} onClick={() => onRemove(item.id)} aria-label={t('Remove')+' '+item.name}><Trash2 size={16}/></button>}</div>
   </article>
 }
 
@@ -85,6 +86,8 @@ export default function DecorationSettings({showProfileCard=true}){
   const [purchase,setPurchase]=useState(null)
   const [chooseEvent,setChooseEvent]=useState(false)
   const [displayOpen,setDisplayOpen]=useState(false)
+  const [displayTab,setDisplayTab]=useState('profile')
+  const displayId=useId()
   const {mode:themeMode}=useTheme()
   const [collectionFilter,setCollectionFilter]=useState('all')
   const checkout=useCosmeticCheckout({refresh,kind:'decoration'})
@@ -97,19 +100,19 @@ export default function DecorationSettings({showProfileCard=true}){
   const option=(key,label,description,lockedFeature)=> <AppearanceToggle key={key} label={t(label)} description={t(description)} value={key==='profile_enabled'?state[key]!==false:state[key]} onChange={()=>setPreference({[key]:key==='profile_enabled'?state[key]===false:!state[key]})} busy={busy} lockedFeature={lockedFeature}/>
   return <div className="decoration-settings">
     <div className="decoration-settings__heading"><div><h2>{t('Appearance collections')}</h2><p>{t('Choose an illustrated cover and matching avatar decoration.')}</p></div><span className="decoration-settings__symbol" aria-hidden="true">✦</span></div>
-    <Link to="/settings/special" className="focus-room__secondary mb-3 inline-flex">{t('Explore special collections')}</Link>
+    <DecoratedAction to="/settings/special" icon={<Sparkles size={20} aria-hidden="true"/>}>{t('Explore special collections')}</DecoratedAction>
     {showProfileCard&&<ProfileCard user={user} decoration={active} motion={motion}/>}
     {bundleAvailable&&<AppearanceToggle label={t('Matching special decoration')} description={t('Follow your special theme with its included decoration.')} value={bundleActive||state.special_decoration_enabled!==false} onChange={()=>setPreference({special_decoration_enabled:state.special_decoration_enabled===false})} busy={busy}/>}
     <div className="decoration-choice-row">
       <div className="decoration-choice-block"><strong>{t('Collection mode')}</strong><div className="decoration-settings__controls"><div role="group" aria-label={t('Decoration choice')}>{Object.entries({auto:'Seasonal',manual:'My choice',off:'Off'}).map(([key,label])=><button type="button" key={key} aria-pressed={state.mode===key} disabled={busy} onClick={()=>setPreference({mode:key})}>{t(label)}</button>)}</div></div></div>
       <div className="decoration-choice-block"><strong>{t('Movement')}</strong><Select aria-label={t('Movement')} value={state.motion} disabled={busy} onChange={e=>setPreference({motion:e.target.value})}><option value="off">{t('Still')}</option><option value="subtle">{t('Subtle')}</option><option value="full">{t('Full')}</option></Select></div>
-      <button type="button" className="decoration-display-button" aria-haspopup="dialog" aria-expanded={displayOpen} onClick={()=>setDisplayOpen(true)}><SlidersHorizontal size={18}/><span>{t('Display options')}</span></button>
+      <button type="button" className="decoration-display-button" aria-haspopup="dialog" aria-expanded={displayOpen} onClick={()=>{setDisplayTab('profile');setDisplayOpen(true)}}><SlidersHorizontal size={18}/><span>{t('Display options')}</span></button>
     </div>
     <p className="decoration-settings__hint">{t('Choose a seasonal collection when an event arrives. Your usual appearance is preserved.')}</p>
     {!state.appearance_testing&&Boolean(state.available_events?.length)&&<button type="button" disabled={busy} className="rounded-xl border border-soft px-4 py-2.5 text-sm font-semibold text-[var(--primary)] hover:bg-[var(--theme-tint)]" onClick={()=>setChooseEvent(true)}>{t('Choose event look')}</button>}
     {chooseEvent&&state.available_events?.length>0&&<SeasonalInviteDialog invitations={state.available_events} mode={themeMode} busy={busy} name={user?.name} onCancel={()=>setChooseEvent(false)} onRespond={async changes=>{const saved=await setPreference({...changes,reopen_event:true});if(saved)setChooseEvent(false);return saved}}/>}
     {error&&<p role="alert" className="decoration-settings__error">{error}</p>}
-    <GalleryPanel className="decoration-collections-gallery" title={t('Decoration collections')} count={state.presets.length+state.custom.length} action={state.premium?<button type="button" className="decoration-create-button" disabled={busy} onClick={()=>{setForm(initial);setEditing('new')}}><Plus size={18}/><span>{t('Create decoration')}</span></button>:<div className="decoration-upgrade-actions"><UpgradeButton feature="Custom decorations" featureUnavailable/><UpgradeButton feature="AI decoration designer" featureUnavailable/></div>}><div className="decoration-collection-filters" role="group" aria-label={t('Filter decorations')}>{Object.entries({all:'All',free:'Free',premium:'Premium',individual:'Individual purchase',owned:'Owned'}).map(([key,label])=><button type="button" key={key} aria-pressed={collectionFilter===key} onClick={()=>setCollectionFilter(key)}>{t(label)}</button>)}</div><div className="decoration-settings__grid">{filtered.map(item=><DecorationCard key={item.id} item={item} busy={busy} selected={active?.id===item.id}
+    <GalleryPanel className="decoration-collections-gallery" title={t('Decoration collections')} count={state.presets.length+state.custom.length} action={state.premium?<button type="button" className="decoration-create-button" disabled={busy} onClick={()=>{setForm(initial);setEditing('new')}}><Plus size={18}/><span>{t('Create decoration')}</span></button>:<div className="decoration-upgrade-actions"><UpgradeButton feature="Custom decorations" featureUnavailable/><UpgradeButton feature="AI decoration designer" featureUnavailable/></div>}><div className="decoration-collection-filters" role="group" aria-label={t('Filter decorations')}>{Object.entries({all:'All',free:'Free',premium:'Premium',individual:'Individual purchase',owned:'Owned'}).map(([key,label])=><button type="button" key={key} aria-pressed={collectionFilter===key} onClick={()=>setCollectionFilter(key)}>{t(label)}</button>)}</div><div className="decoration-settings__grid">{filtered.map(item=><DecorationCard key={item.id} item={item} motion={motion} busy={busy} selected={active?.id===item.id}
       onChoose={chooseCollection}
       onEdit={item.user_id&&(!state.appearance_testing||item.testing_local)?choice=>{setForm({name:choice.name,motif:choice.motif,frame:choice.frame,primary_color:choice.primary_color,secondary_color:choice.secondary_color});setEditing(choice.id)}:null}
       onRemove={item.user_id&&(!state.appearance_testing||item.testing_local)?remove:null}/>)}</div>{!filtered.length&&<p className="decoration-collection-empty">{t('No decorations in this category.')}</p>}</GalleryPanel>
@@ -125,22 +128,38 @@ export default function DecorationSettings({showProfileCard=true}){
       </div>
     </Modal>}
     {editing&&<Modal title={t(editing==='new'?'Create decoration':'Edit decoration')} className="max-w-2xl" mascot={null} onClose={()=>{if(!busy)setEditing(null)}}>{error&&<p role="alert" className="decoration-settings__error">{error}</p>}<DecorationEditor key={editing} value={form} onChange={setForm} busy={busy} onCancel={()=>{if(!busy)setEditing(null)}} onSave={async value=>{const saved=editing==='new'?await create(value):await update(editing,value);if(saved){setEditing(null);if(editing==='new')await setPreference({mode:'manual',selected_id:saved.decoration.id,...(['fire','water'].includes(saved.decoration.motif)?{real_motion:true}:{})})}}}/></Modal>}
-    {displayOpen&&<SidePanel title={t('Display options')} busy={busy} onClose={()=>setDisplayOpen(false)} className="decoration-display-drawer">
+    {displayOpen&&<SidePanel title={t('Display options')} busy={busy} onClose={()=>setDisplayOpen(false)} className="decoration-display-drawer"
+      footer={<button type="button" disabled={busy} className="decoration-display-done focus-room__secondary w-full" onClick={()=>setDisplayOpen(false)}>{t('Done')}</button>}>
       <p className="decoration-display-description">{t('Choose where your selected collection appears.')}</p>
       {error&&<p role="alert" className="decoration-settings__error">{error}</p>}
+      <div role="tablist" aria-label={t('Display options')} className="decoration-display-tabs">
+        {[['profile','Profile'],['workspace','Workspace'],['movement','Movement']].map(([key,label],index,tabs)=><button
+          key={key} type="button" role="tab" id={displayId+'-'+key+'-tab'} aria-controls={displayId+'-'+key}
+          aria-selected={displayTab===key} tabIndex={displayTab===key?0:-1} onClick={()=>setDisplayTab(key)}
+          onKeyDown={event=>{
+            const rtl=getComputedStyle(event.currentTarget).direction==='rtl'
+            const delta=event.key==='ArrowRight'?(rtl?-1:1):event.key==='ArrowLeft'?(rtl?1:-1):0
+            if(!delta&&!['Home','End'].includes(event.key))return
+            event.preventDefault()
+            const next=event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+delta+tabs.length)%tabs.length
+            setDisplayTab(tabs[next][0]);document.getElementById(displayId+'-'+tabs[next][0]+'-tab')?.focus()
+          }}
+        >{t(label)}</button>)}
+      </div>
       <div className="decoration-options-grid">
-        <div className="decoration-option-group"><h3>{t('Profile')}</h3>
+        <div role="tabpanel" id={displayId+'-profile'} aria-labelledby={displayId+'-profile-tab'} hidden={displayTab!=='profile'} className="decoration-option-group">
           {option('profile_enabled','Profile decoration','Show the chosen cover and frame on your profile.')}
           {option('frame_animated','Animated profile frame','Make your avatar decoration move independently of the workspace.',state.animated_frame_allowed?null:'Animated profile frame')}
         </div>
-        <div className="decoration-option-group"><h3>{t('Workspace')}</h3>
+        <div role="tabpanel" id={displayId+'-workspace'} aria-labelledby={displayId+'-workspace-tab'} hidden={displayTab!=='workspace'} className="decoration-option-group">
           {option('workspace_edges','Workspace edge decorations','Decorate the outer edges with the selected collection. Your profile stays the same when this is off.')}
-          <div className="decoration-workspace-toggle decoration-flow-option"><div><strong>{t('Falling particles')}</strong><p>{t('Choose clustered bursts or a steady, gentle flow along the edges.')}</p></div><Select aria-label={t('Falling particles')} value={state.falling_style || 'burst'} disabled={busy} onChange={e=>setPreference({falling_style:e.target.value})}><option value="burst">{t('Bursts')}</option><option value="continuous">{t('Continuous')}</option></Select></div>
           {option('cover_backdrop','Profile cover backdrop','Use the illustrated cover as a soft, transparent background at the top of the workspace.')}
+        </div>
+        <div role="tabpanel" id={displayId+'-movement'} aria-labelledby={displayId+'-movement-tab'} hidden={displayTab!=='movement'} className="decoration-option-group">
+          <div className="decoration-workspace-toggle decoration-flow-option"><div><strong>{t('Falling particles')}</strong><p>{t('Choose clustered bursts or a steady, gentle flow along the edges.')}</p></div><Select aria-label={t('Falling particles')} value={state.falling_style || 'burst'} disabled={busy} onChange={e=>setPreference({falling_style:e.target.value})}><option value="burst">{t('Bursts')}</option><option value="continuous">{t('Continuous')}</option></Select></div>
           {option('real_motion','Realistic motion effects','Add real flames, flowing water or falling particles. This is separate from illustrated decorations.')}
         </div>
       </div>
-      <button type="button" disabled={busy} className="decoration-display-done focus-room__secondary" onClick={()=>setDisplayOpen(false)}>{t('Done')}</button>
     </SidePanel>}
   </div>
 }

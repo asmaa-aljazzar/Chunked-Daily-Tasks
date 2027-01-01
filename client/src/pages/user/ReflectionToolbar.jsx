@@ -1,11 +1,15 @@
+import { useState } from 'react'
+import Modal from '../../components/ui/Modal'
+import DecorationSymbolPicker from '../../features/decorations/DecorationSymbolPicker'
 import { useI18n as useUiI18n } from '../../features/locale/useI18n'
 import Select from '../../components/ui/Select'
 import Icon from '../../components/ui/Icon'
 import { ToolMenu } from './ReflectionMenus'
 import { fonts, sizes, emojis, cursors } from './reflectionJournal'
 
-export default function ReflectionToolbar({ locked, activeText, notebook, selectionStyle, styleSelection, colorSelection, swatch, insertListMarker, appendText, addImage, cursor, setCursor, mode, edit, textSettings }) {
+export default function ReflectionToolbar({ locked, activeText, notebook, selectionStyle, styleSelection, colorSelection, swatch, insertListMarker, appendText, addImage, addDecoration, cursor, setCursor, mode, edit, textSettings }) {
   const {t:uiT} = useUiI18n()
+  const [decorationOpen, setDecorationOpen] = useState(false)
 
   return <div className="reflection-desk-tools">
           <div className="reflection-toolbar">
@@ -42,6 +46,8 @@ export default function ReflectionToolbar({ locked, activeText, notebook, select
             </div>
             <ToolMenu label={uiT("Add emoji")} value="🙂" choices={Object.fromEntries(emojis.map((emoji) => [emoji, emoji]))}
               disabled={locked || !activeText} onChoose={appendText} menuClassName="reflection-emoji-menu" />
+            <button className="reflection-tool-trigger" type="button" aria-label={uiT("Add decoration icon")} title={uiT("Add decoration icon")} disabled={locked || notebook.content.length >= 35} onClick={() => setDecorationOpen(true)}><Icon name="sparkle" size={17}/><span className="sr-only">{uiT("Add decoration icon")}</span></button>
+            {decorationOpen && <Modal title={uiT("Add decoration icon")} mascot={null} className="max-w-lg" onClose={() => setDecorationOpen(false)}><div className="mt-4"><DecorationSymbolPicker onChoose={symbol => { addDecoration(symbol); setDecorationOpen(false) }}/></div></Modal>}
             <label className="reflection-upload" title={uiT("Add image")}><Icon name="image" size={17} /><input aria-label={uiT("Add image")} type="file" accept="image/png,image/jpeg,image/webp"
               disabled={locked || notebook.content.filter((block) => block.type === 'image').length >= 3 || notebook.content.length >= 35} onChange={addImage} /></label>
             <div className="reflection-writing-options">
