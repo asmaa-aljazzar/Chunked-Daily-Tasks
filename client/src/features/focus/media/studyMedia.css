@@ -708,3 +708,19 @@
   width:max-content; max-width:100%;
 }
 .focus-media__persistent-player .focus-media__music-bar[data-compact] { flex-wrap:wrap; justify-content:center; }
+
+/* A docked app bar consumes 72px of the desktop viewport. Reserve that height
+   for both camera and Watch rooms so the video footer stays in view. */
+@media (min-width:768px) {
+ .focus-room.focus-room--camera:is([data-nav-dock="top"],[data-nav-dock="bottom"]) {
+   min-height:calc(100dvh - 72px);
+ }
+}
+@media (min-width:901px) {
+ .focus-room.focus-room--watch[data-watch-stage=true]:is([data-nav-dock="top"],[data-nav-dock="bottom"]):not([data-watch-camera-side=true]) .focus-watch {
+   max-width:min(100%,max(18rem,calc((100dvh - 72px - 13.5rem) * 1.7778)));
+ }
+ .focus-room.focus-room--watch[data-watch-stage=true][data-watch-camera-side=true]:is([data-nav-dock="top"],[data-nav-dock="bottom"]) .study-camera-layout {
+   grid-template-columns:minmax(0,min(100%,calc(max(12rem,100dvh - 72px - 13.5rem)*16/9))) minmax(15rem,20rem);
+ }
+}
