@@ -22,3 +22,13 @@ test('the music player is persistently mounted directly in the room sidebar inst
   assert.match(media, /if \(soundDocked\) \{ soundAnchor.style.removeProperty\('height'\); return \}/)
   assert.match(media, /soundDocked \? 'relative w-full min-w-0'/)
 })
+test('camera-only mode divides remaining viewport into equal rows instead of width-driven portraits', () => {
+  const scene = css.slice(css.indexOf('/* Cameras only: divide'))
+  assert.match(scene, /grid-template-rows: auto auto minmax\(0,1fr\) auto;/)
+  assert.match(scene, /grid-auto-rows: minmax\(0,1fr\);/)
+  assert.match(scene, /grid-template-columns: repeat\(2,minmax\(0,1fr\)\);/)
+  assert.match(scene, /\.study-tile__picture \{\s*aspect-ratio: auto;\s*height: 100%;\s*min-height: 0;/)
+  assert.match(scene, /nth-child\(3\):last-child\) > \.study-tile:last-child/)
+  assert.match(scene, /nth-child\(5\):last-child\) > \.study-tile:last-child/)
+  assert.match(scene, /grid-column: 1 \/ -1;\s*width: calc\(\(100% - \.75rem\) \/ 2\);/)
+})
