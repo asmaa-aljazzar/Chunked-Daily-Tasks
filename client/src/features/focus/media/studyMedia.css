@@ -627,7 +627,7 @@
 .study-room-timer-art {position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;opacity:.62;border-radius:inherit}
 .study-room-timer-art .collection-floating-mark--0 {inset-inline-start:2%;top:2%;inline-size:2.25rem}
 .study-room-timer-art .collection-floating-mark--1 {inset-inline-start:auto;inset-inline-end:3%;top:4%;inline-size:1.9rem}
-.study-room-timer-art .collection-floating-mark--2 {inset-inline-start:auto;inset-inline-end:2%;bottom:5%;inline-size:1.65rem}
+.study-room-timer-art .collection-floating-mark--2 {display:none}
 
 /* Camera visibility is a compact local view action near the camera column. */
 .focus-watch-toolbar__camera-toggle {display:inline-grid;place-items:center;flex:0 0 auto;width:2.7rem;height:2.7rem;padding:0;border:1px solid var(--theme-control-border);border-radius:.8rem;color:var(--theme-text);background:var(--theme-surface);cursor:pointer}
@@ -845,9 +845,6 @@
   .study-preview-dialog .study-preview-dialog__left .study-preview { max-height: 38dvh; min-height: 5rem; }
   .camera-background-gallery__scroll { max-height: 44dvh; }
 }
-/* The timer's illustration reaches the top edges and fades before the digits. */
-.study-room-timer-art .study-room-timer-cover { position: absolute; inset: 0 0 auto; width: 100%; height: min(45%, 7rem); aspect-ratio: auto; mask-image: linear-gradient(to bottom,#000 0%,#000 18%,transparent 100%); opacity: .92; }
-
 /* One smooth, theme-aware scrollbar with a transparent track and no arrows. */
 .camera-background-gallery__scroll { scrollbar-color: color-mix(in srgb, var(--primary) 45%, transparent) transparent; scrollbar-width: thin; }
 .camera-background-gallery__scroll::-webkit-scrollbar { width: 5px; height: 5px; }

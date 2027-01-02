@@ -1,20 +1,16 @@
 .focus-room__goal-content { display: grid; justify-items: center; gap: .35rem; min-width: 0; }
 .focus-room__goal--decorated {
   position: relative; isolation: isolate; overflow: hidden; width: min(100%, 18rem); min-width: 0;
-  padding: .65rem 2.25rem; border-radius: .9rem; border: 1px solid var(--theme-control-border);
-  background: var(--theme-surface); color: var(--theme-text);
+  padding: .35rem 2.25rem; border: 0;
+  background: transparent; color: var(--theme-text);
   grid-template-columns: minmax(0,1fr); text-shadow: none;
 }
 .focus-room__goal--decorated .focus-room__goal-content { width: 100%; position: relative; z-index: 1; }
 .focus-room__goal--decorated .focus-room__goal-content progress { width: min(100%, 10rem); }
-.focus-room__goal-cover.profile-cover {
-  position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; z-index: 0;
-  opacity: .72; mask-image: linear-gradient(to right,#000 0%,#000 10%,transparent 32%,transparent 68%,#000 90%,#000 100%);
-}
 .focus-room__goal-charm { position: absolute; inset-block: 0; display: grid; place-items: center; width: 2rem; pointer-events: none; z-index: 1; }
 .focus-room__goal-charm--start { inset-inline-start: .2rem; }
 .focus-room__goal-charm--end { inset-inline-end: .2rem; }
-.focus-room__goal-charm svg { width: 1.65rem; height: 1.65rem; filter: drop-shadow(0 1px 2px #0005); }
+.focus-room__goal-charm svg { width: 1.65rem; height: 1.65rem; opacity: .8; }
 .focus-room__goal--decorated span[role=status] { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
 @media(max-width:420px) {
   .focus-room__goal--decorated { padding-inline: 1.95rem; }
