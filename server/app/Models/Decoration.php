@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Decoration extends Model
 {
-    public const MOTIFS = ['stars','balloons','petals','snow','lanterns','sparkles','leaves','bats','fireworks','fire','water','summer','eid','gothic','vampire'];
+    public const MOTIFS = ['stars','balloons','petals','snow','lanterns','sparkles','leaves','bats','fireworks','fire','water','summer','eid','gothic','vampire','pixel-night'];
     public const FRAMES = ['glow','garland','orbit','confetti'];
     public const LANDING_SEASONS = ['winter','spring','summer','autumn','newyear','custom'];
 

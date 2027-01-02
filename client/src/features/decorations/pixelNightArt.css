@@ -1,0 +1,27 @@
+/* Pixel Night keeps the artwork behind the page, not inside another card. */
+.pixel-night-cover { --pixel-sky-top:#17142d; --pixel-sky-middle:#33264a; --pixel-sky-bottom:#614469; --pixel-back:#38304f; --pixel-front:#211d39; --pixel-window:#75638c; --pixel-warm:#f6aa67;
+  --pixel-sky-top:light-dark(#e9e4f6,#17142d);--pixel-sky-middle:light-dark(#d5c6e8,#33264a);--pixel-sky-bottom:light-dark(#ffceb8,#614469);--pixel-back:light-dark(#9e8ab9,#38304f);--pixel-front:light-dark(#71618e,#211d39);--pixel-window:light-dark(#c8b4d6,#75638c);--pixel-warm:light-dark(#f9d099,#f6aa67); }
+.pixel-night-sky-top {stop-color:var(--pixel-sky-top)}
+.pixel-night-sky-middle {stop-color:var(--pixel-sky-middle)}
+.pixel-night-sky-bottom {stop-color:var(--pixel-sky-bottom)}
+.pixel-city-back {fill:var(--pixel-back)}
+.pixel-city-front {fill:var(--pixel-front)}
+.pixel-city-window {fill:var(--pixel-window);opacity:.48}
+.pixel-city-window--warm {fill:var(--pixel-warm);opacity:.86}
+.pixel-night-star {fill:var(--pixel-window);opacity:.65}
+.pixel-night-star--warm {fill:#ffedc8;opacity:.9}
+.pixel-night-cover[data-motion="subtle"] .pixel-night-star:nth-child(4n),
+.pixel-night-cover[data-motion="full"] .pixel-night-star:nth-child(3n) {animation:pixel-night-twinkle 6s ease-in-out infinite alternate}
+@keyframes pixel-night-twinkle {from{opacity:.25}to{opacity:.9}}
+@media (prefers-reduced-motion:reduce){.pixel-night-cover .pixel-night-star{animation:none!important}}
+.workspace-cover-backdrop>.profile-cover[data-motif="pixel-night"] {
+  height:100vh;height:100dvh;opacity:.82;border:0;border-radius:0;mask-image:none;
+}
+[data-theme-scheme=light] .workspace-cover-backdrop>.profile-cover[data-motif="pixel-night"] {opacity:.54}
+.room-decoration-cover[data-motif="pixel-night"] {
+  inset:0; height:100%; width:100%; opacity:.75; mask-image:none; border:0; border-radius:0;
+}
+[data-theme-scheme=light] .room-decoration-cover[data-motif="pixel-night"] {opacity:.5}
+@media(max-width:767px) {
+  .workspace-cover-backdrop>.profile-cover[data-motif="pixel-night"]{height:100vh;height:100dvh;opacity:.68}
+}

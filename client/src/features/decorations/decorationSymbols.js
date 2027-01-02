@@ -5,6 +5,7 @@ const validId = id => /^[1-9][0-9]{0,15}$/.test(String(id))
 const labels = {
   gothic: ['Stained glass', 'Candle', 'Crystal'],
   vampire: ['Bat', 'Rose', 'Moon'],
+  'pixel-night': ['Pixel star', 'Pixel moon', 'City window'],
   water: ['Water drop', 'Wave', 'Shell'],
   fire: ['Flame', 'Ember', 'Sparkles'],
   snow: ['Snowflake', 'Ice crystal', 'Sparkles'],

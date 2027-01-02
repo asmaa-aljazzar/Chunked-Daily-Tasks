@@ -14,7 +14,7 @@ export default function MotionScene({ motif, decoration, motion='full', quiet=fa
   const videoRef=useRef(null)
   const sceneRef=useRef(null)
   const isFlame=motif==='fire', isWater=motif==='water', isParty=motif==='balloons'||motif==='eid'
-  const particleMotifs=['balloons','snow','petals','leaves','stars','sparkles','bats','lanterns','summer','eid','gothic','vampire']
+  const particleMotifs=['balloons','snow','petals','leaves','stars','sparkles','bats','lanterns','summer','eid','gothic','vampire','pixel-night']
   const isParticle=particleMotifs.includes(motif)
   useEffect(()=>{ if(!isFlame) return
     const video=videoRef.current, canvas=canvasRef.current
@@ -79,7 +79,7 @@ export default function MotionScene({ motif, decoration, motion='full', quiet=fa
     const petal=confetti.shapeFromPath({path:'M12 0 C29 2 28 18 12 28 C-1 18 -3 2 12 0Z'})
     const gothicJewel=motif==='gothic'?confetti.shapeFromPath({path:'M14 0L28 16L14 32L0 16Z'}):null
     const vampireBat=motif==='vampire'?confetti.shapeFromPath({path:'M22 9Q14-2 1 1Q8 8 5 17Q14 13 15 23L22 18 29 23Q30 13 39 17Q36 8 43 1Q30-2 22 9Z'}):null
-    const shapes=gothicJewel?[gothicJewel]:vampireBat?[vampireBat]:motif==='snow'?['circle']:['petals','leaves'].includes(motif)?[petal]:['stars','sparkles','lanterns','fireworks'].includes(motif)?['star','circle']:['square','circle']
+    const shapes=gothicJewel?[gothicJewel]:vampireBat?[vampireBat]:motif==='pixel-night'?['square']:motif==='snow'?['circle']:['petals','leaves'].includes(motif)?[petal]:['stars','sparkles','lanterns','fireworks'].includes(motif)?['star','circle']:['square','circle']
     const emission=fallingEmission(fallingStyle,motion,quiet)
     let step=0, visible=true
     function sprinkle(){if(document.hidden||!visible)return
