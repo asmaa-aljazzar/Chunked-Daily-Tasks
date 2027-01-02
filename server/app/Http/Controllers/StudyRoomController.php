@@ -67,6 +67,32 @@ class StudyRoomController extends FocusRoomController
             return $this->state($room);
         });
     }
+    // A beta preview is presentation only, scoped to this active membership.
+    // It never changes purchases, permanent settings, or other participants.
+    public function profilePreview(Request $request, string $invite)
+    {
+        $user = $request->user();
+        abort_unless(\App\Support\AppearanceTesting::enabled($user), 403);
+        $data = $request->validate([
+            'decoration' => 'present|nullable|array:motif,frame,primary_color,secondary_color,season|required_array_keys:motif,frame,primary_color,secondary_color',
+            'decoration.motif' => ['required_with:decoration', \Illuminate\Validation\Rule::in(\App\Models\Decoration::MOTIFS)],
+            'decoration.frame' => ['required_with:decoration', \Illuminate\Validation\Rule::in(\App\Models\Decoration::FRAMES)],
+            'decoration.primary_color' => 'required_with:decoration|regex:/^#[0-9a-fA-F]{6}$/D',
+            'decoration.secondary_color' => 'required_with:decoration|regex:/^#[0-9a-fA-F]{6}$/D',
+            'decoration.season' => 'nullable|in:winter,spring,summer,autumn,birthday,newyear,custom',
+            'motion' => 'required|in:off,subtle,full',
+        ]);
+        return $this->withRoom($invite, function ($room) use ($request, $data) {
+            $this->requireMember($room, $request);
+            $membership = $room->activeMemberships()->where('user_id', $request->user()->id)->firstOrFail();
+            \Illuminate\Support\Facades\Cache::put('room-profile-preview:'.$room->id.':'.$membership->media_identity, [
+                'decoration' => $data['decoration'],
+                'motion' => $data['decoration'] === null ? 'off' : $data['motion'],
+            ], now()->addSeconds(60));
+            return response()->noContent();
+        });
+    }
+
     public function background(Request $request, string $invite)
     {
         $input = $request->validate([
@@ -399,14 +425,16 @@ class StudyRoomController extends FocusRoomController
         }
         $memberships = $room->activeMemberships()->get()->keyBy('user_id');
         $memberSettings = \App\Models\UserSetting::whereIn('user_id', $result['members']->pluck('id'))->get()->keyBy('user_id');
+        // Eligibility fields are for internal resolution only; never include them in room member payloads.
+        $memberUsers = User::whereIn('id', $result['members']->pluck('id'))->get(['id','role','email_verified_at'])->keyBy('id');
         $decorations = \App\Models\Decoration::whereIn('id', $memberSettings->pluck('decoration_id')->filter())
             ->orWhere(fn ($query) => $query->whereNull('user_id')->where('is_active', true)->where(fn ($season) => $season->whereNotNull('season')))
             ->get()->keyBy('id');
         $specialThemeIds = \App\Models\Theme::whereNotNull('special_key')->pluck('id')->all();
-        $result['members'] = $result['members']->map(function ($user) use ($memberships, $memberSettings, $decorations, $specialThemeIds) {
+        $result['members'] = $result['members']->map(function ($user) use ($room, $memberships, $memberSettings, $memberUsers, $decorations, $specialThemeIds) {
             $member = $memberships[$user->id];
             $settings = $memberSettings[$user->id] ?? null;
-            $dayUser = clone $user;
+            $dayUser = clone ($memberUsers[$user->id] ?? $user);
             $dayUser->setRelation('settings', $settings);
             $today = \App\Support\ActivityDays::today($dayUser);
             $birthdayMode = \App\Models\Decoration::birthdayToday($settings, $today);
@@ -443,10 +471,19 @@ class StudyRoomController extends FocusRoomController
                     $specialProfile = ['theme'=>$special->only(['id','name','special_key','light_colors','dark_colors']),'phase'=>$phase,'mode'=>$mode,'daytime_mode'=>$daytimeMode];
                 }
             }
+            $preview = null;
+            if ($settings?->beta_testing_enabled && \App\Support\AppearanceTesting::available($dayUser)) {
+                $preview = \Illuminate\Support\Facades\Cache::get('room-profile-preview:'.$room->id.':'.$member->media_identity);
+            }
+            $profileDecoration = $preview !== null ? $preview['decoration'] : $chosen?->only(['frame', 'motif', 'primary_color', 'secondary_color','season']);
+            if ($preview !== null) {
+                $specialProfile = null;
+                $frameMotion = $preview['motion'];
+            }
             return [...$user->toArray(), 'media_identity' => $member->media_identity, 'media_connected' => $member->media_connected,
                 'camera_published' => $member->camera_published, 'microphone_published' => $member->microphone_published,
                 'camera_deadline' => $member->camera_deadline?->toIso8601String(), 'joined_at' => $member->joined_at->toIso8601String(),
-                'decoration' => $chosen?->only(['frame', 'motif', 'primary_color', 'secondary_color','season']), 'profile_special'=>$specialProfile, 'profile_frame_motion'=>$frameMotion];
+                'decoration' => $profileDecoration, 'profile_special'=>$specialProfile, 'profile_frame_motion'=>$frameMotion];
         });
         $result['messages'] = $room->chatMessages()->latest('created_at')->latest('id')->limit(80)->get(['id', 'name', 'text', 'created_at'])->reverse()->values();
         $background = $room->background;

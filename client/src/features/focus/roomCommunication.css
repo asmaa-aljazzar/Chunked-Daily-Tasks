@@ -7,7 +7,8 @@
 .room-tools__button:disabled { opacity: .45; cursor: not-allowed; }
 .room-tools__button.is-active { background: var(--primary); color: var(--theme-on-primary); }
 .room-tools__button.is-danger { background: var(--theme-danger-tint); color: var(--theme-danger); }
-.room-tools__badge { position: absolute; top: -.2rem; right: -.15rem; display: grid; place-items: center; min-width: 1.05rem; height: 1.05rem; padding-inline: .2rem; border-radius: 999px; font-size: .6rem; font-weight: 700; background: var(--theme-ink); color: var(--theme-surface); }
+.room-tools__button > .room-tools__badge { position: absolute; inset-block-start: 0; inset-inline-end: 0; display: grid; place-items: center; box-sizing: border-box; min-inline-size: 14px; block-size: 14px; max-inline-size: max-content; padding: 0 2px; border: 1px solid var(--theme-surface); border-radius: 999px; font-size: 9px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; background: var(--theme-ink); color: var(--theme-surface); pointer-events: none; }
+.room-tools__button > .room-tools__badge--dot { min-inline-size: 8px; inline-size: 8px; block-size: 8px; padding: 0; inset-block-start: 2px; inset-inline-end: 2px; background: var(--primary); }
 .room-tools__separator { height: 1.5rem; border-left: 1px solid var(--theme-track); margin-inline: .15rem; }
 .room-tools__speakers { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; }
 .room-tools__speakers:empty { display: none; }

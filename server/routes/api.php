@@ -73,6 +73,7 @@ Route::middleware(['auth:sanctum', 'betaAccess', 'userOnly', 'verified'])->group
         Route::post('/{invite}/background-file', 'uploadBackground')->where('invite', '(?:[A-Za-z0-9]{40}|[A-Z]{6})')->middleware('throttle:10,1');
         Route::get('/{invite}/background-file/{asset}', 'backgroundFile')->where('invite', '(?:[A-Za-z0-9]{40}|[A-Z]{6})')->whereUuid('asset');
         Route::patch('/{invite}/day-tasks', 'shareDayTasks')->where('invite', '(?:[A-Za-z0-9]{40}|[A-Z]{6})');
+        Route::patch('/{invite}/profile-preview', 'profilePreview')->where('invite', '(?:[A-Za-z0-9]{40}|[A-Z]{6})')->middleware('throttle:30,1,room-profile-preview');
         Route::put('/{invite}/watch', 'watch')->where('invite', '(?:[A-Za-z0-9]{40}|[A-Z]{6})')->middleware('throttle:60,1');
         Route::get('/capabilities', 'capabilities');
         Route::get('/public', 'publicRooms')->middleware('throttle:30,1');
