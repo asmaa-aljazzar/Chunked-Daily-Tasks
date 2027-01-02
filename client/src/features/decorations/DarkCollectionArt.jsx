@@ -1,7 +1,8 @@
 import { useId } from 'react'
 import './darkCollectionArt.css'
+import { PixelCharm, PixelNightCover, PixelNightAvatar } from './PixelNightArt'
 
-export const DARK_COLLECTION_MOTIFS = ['gothic', 'vampire']
+export const DARK_COLLECTION_MOTIFS = ['gothic', 'vampire', 'pixel-night']
 export const gothicArchPath = 'M-13 14V-1Q-13-12 0-19Q13-12 13-1V14Z'
 export const batPath = 'M0-3Q-7-14-21-11Q-14-4-17 5Q-8 1-7 11L0 6 7 11Q8 1 17 5Q14-4 21-11Q7-14 0-3Z'
 
@@ -26,6 +27,7 @@ function Jewel({ p, s }) {
 }
 
 export function DarkCharm({ motif, variant=0, x=0, y=0, size=1, primary='var(--edge-primary)', secondary='var(--edge-secondary)' }) {
+  if(motif==='pixel-night')return <PixelCharm variant={variant} x={x} y={y} size={size} primary={primary} secondary={secondary}/>
   return <g data-edge-reactive data-dark-charm={motif} transform={'translate('+x+' '+y+') scale('+size+')'}>
     {motif==='gothic' ? variant%3===0?<Arch p={primary} s={secondary}/>:variant%3===1?<Candle p={primary} s={secondary}/>:<Jewel p={primary} s={secondary}/>
       :variant%3===0?<Bat p={primary} s={secondary}/>:variant%3===1?<Rose p={primary} s={secondary}/>:<g className="dark-art__glow"><path d="M4-14A14 14 0 1 0 12 10 13 13 0 0 1 4-14Z" fill={secondary} stroke={primary} strokeWidth="1.4"/><circle cx="10" cy="-7" r="2" fill={secondary}/></g>}
@@ -73,11 +75,13 @@ function VampireCover({ p, s, uid }) {
 export function DarkCollectionCover({ decoration, motion, className='' }) {
   const uid=useId().replace(/:/g,'')
   const p=decoration.primary_color, s=decoration.secondary_color, motif=decoration.motif
+  if(motif==='pixel-night') return <PixelNightCover decoration={decoration} motion={motion} className={className}/>
   return <div className={'profile-cover '+className} data-motion={motion} data-motif={motif} aria-hidden="true"><svg viewBox="0 0 600 210" preserveAspectRatio="xMidYMid slice" role="presentation">{motif==='gothic'?<GothicCover p={p} s={s} uid={uid}/>:<VampireCover p={p} s={s} uid={uid}/>}</svg></div>
 }
 
 export function DarkAvatarFrame({ decoration, motion }) {
   const p=decoration.primary_color, s=decoration.secondary_color, motif=decoration.motif
+  if(motif==='pixel-night') return <PixelNightAvatar decoration={decoration} motion={motion}/>
   return <svg className="profile-avatar-art" data-motion={motion} data-motif={motif} viewBox="0 0 120 120" aria-hidden="true">
     <circle cx="60" cy="60" r="44" fill="none" stroke={p} strokeWidth="3"/>
     <circle cx="60" cy="60" r="48" fill="none" stroke={s} strokeWidth="1.3" strokeDasharray={motif==='gothic'?'13 4':'20 7'} opacity=".88"/>

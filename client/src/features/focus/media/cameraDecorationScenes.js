@@ -1,4 +1,5 @@
 import { buildDecorationSymbols } from '../../decorations/decorationSymbols.js'
+import { drawPixelNightCanvas } from '../../decorations/pixelNightScene.js'
 
 export const decorationEffectPattern = /^decoration:[dt]:[1-9][0-9]{0,15}$/
 export function cameraDecorationCatalog(state) {
@@ -20,6 +21,7 @@ export function decorationSceneImage(item, width = 1280) {
   c.scale(width / 1280, canvas.height / 720)
   const p = safeColor(item.primary_color, '#8175a6'), s = safeColor(item.secondary_color, '#e7cb9b')
   const motif = item.motif ?? 'stars'
+  if(motif==='pixel-night'){c.save();c.scale(1280/600,720/330);drawPixelNightCanvas(c);c.restore();return canvas.toDataURL('image/png')}
   const bg = c.createLinearGradient(0, 0, 1280, 720)
   bg.addColorStop(0, '#192438'); bg.addColorStop(.58, p); bg.addColorStop(1, '#152031')
   c.fillStyle = bg; c.fillRect(0, 0, 1280, 720)
