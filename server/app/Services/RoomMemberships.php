@@ -17,7 +17,9 @@ class RoomMemberships
             'left_at' => now(), 'exit_reason' => 'timeout', 'media_connected' => false,
             'camera_published' => false, 'microphone_published' => false,
         ]);
-        $room->activeMemberships()->whereNotNull('camera_deadline')->where('camera_deadline', '<=', now())
+        if (config('focus_rooms.media.paused')) {
+            $room->activeMemberships()->whereNotNull('camera_deadline')->update(['camera_deadline' => null]);
+        } else $room->activeMemberships()->whereNotNull('camera_deadline')->where('camera_deadline', '<=', now())
             ->where('camera_published', false)->update([
                 'left_at' => now(), 'exit_reason' => 'camera_required', 'media_connected' => false,
             ]);
@@ -53,7 +55,7 @@ class RoomMemberships
             'media_identity' => (string) Str::uuid(), 'media_session' => null, 'media_token_issued_at' => null,
             'joined_at' => now(), 'last_seen_at' => now(), 'left_at' => null, 'exit_reason' => null,
             'media_connected' => false, 'camera_published' => false, 'microphone_published' => false,
-            'camera_deadline' => $room->camera_policy === 'required' ? now()->addSeconds(config('focus_rooms.camera_grace_seconds', 60)) : null,
+            'camera_deadline' => !config('focus_rooms.media.paused') && $room->camera_policy === 'required' ? now()->addSeconds(config('focus_rooms.camera_grace_seconds', 60)) : null,
         ]);
         if ($room->is_fixed && $wasEmpty) {
             $room->phase = 'focus';

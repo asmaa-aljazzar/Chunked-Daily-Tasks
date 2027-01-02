@@ -21,7 +21,7 @@ class LiveKitTransport
 
     public function ready(): bool
     {
-        return $this->configured() && (int) Cache::get('study-media:watchdog', 0) >= now()->timestamp - 15;
+        return !config('focus_rooms.media.paused') && $this->configured() && (int) Cache::get('study-media:watchdog', 0) >= now()->timestamp - 15;
     }
 
     public function claims(string $identity, array $video): array
@@ -48,7 +48,7 @@ class LiveKitTransport
 
     public function token(FocusRoom $room, FocusRoomMembership $member): string
     {
-        abort_unless($this->configured(), 503, 'The local media server is not configured yet.');
+        abort_unless(!config('focus_rooms.media.paused') && $this->configured(), 503, 'Room media is temporarily paused.');
         return $this->signer->sign($this->claims($member->media_identity, [
             'roomJoin' => true, 'room' => $this->name($room), ...$this->permissions($room, $member),
         ]));

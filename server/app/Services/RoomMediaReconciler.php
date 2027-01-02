@@ -15,6 +15,19 @@ class RoomMediaReconciler
     {
         abort_unless($this->media->configured(), 503, 'Configure the local media dependencies first.');
         $remoteRooms = $this->media->rpc('ListRooms', '', [])['rooms'] ?? [];
+        if (config('focus_rooms.media.paused')) {
+            // Remove ephemeral media sessions; Laravel room records and policies remain intact.
+            foreach ($remoteRooms as $remote) {
+                $name = $remote['name'] ?? '';
+                if (str_starts_with($name, 'chunked_')) $this->media->delete($name);
+            }
+            DB::table('focus_room_memberships')->where(function ($query) {
+                $query->whereNotNull('media_session')->orWhereNotNull('camera_deadline')->orWhere('media_connected', true)->orWhere('camera_published', true)->orWhere('microphone_published', true);
+            })->update(['media_session' => null, 'media_token_issued_at' => null, 'media_connected' => false, 'camera_published' => false, 'microphone_published' => false, 'camera_deadline' => null]);
+            Cache::forget('study-media:watchdog');
+            $this->applied = [];
+            return;
+        }
         $activeKeys = [];
         foreach ($remoteRooms as $remote) {
             $name = $remote['name'] ?? '';

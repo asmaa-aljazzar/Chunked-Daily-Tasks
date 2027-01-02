@@ -174,7 +174,7 @@ class StudyRoomController extends FocusRoomController
         ]);
         $media = app(LiveKitTransport::class)->ready();
         return [...$result, 'image_uploads_enabled' => function_exists('imagecreatefromstring'), 'camera_policies' => $media ? ['disabled', 'optional', 'required'] : ['disabled'],
-            'media' => ['enabled' => $media, 'sdk_url' => '/vendor/study-media/index.js']];
+            'media' => ['enabled' => $media, 'paused' => (bool) config('focus_rooms.media.paused'), 'sdk_url' => '/vendor/study-media/index.js']];
     }
 
     public function store(Request $request)
@@ -192,7 +192,7 @@ class StudyRoomController extends FocusRoomController
                 'host_id' => $user->id, 'creator_id' => $user->id, 'invite' => Str::random(40),
                 'members' => [$user->id], 'name' => $input['name'] ?? 'Study room',
                 'member_limit' => $input['member_limit'] ?? $limit, 'visibility' => $input['visibility'] ?? 'private',
-                'camera_policy' => $input['camera_policy'] ?? 'disabled', 'last_activity_at' => now(),
+                'camera_policy' => $input['camera_policy'] ?? 'disabled', 'voice_open' => !config('focus_rooms.media.paused'), 'last_activity_at' => now(),
                 'expires_at' => now()->addHours(config('focus_rooms.lifetime_hours', 12)),
                 'settings' => $settings, 'phase' => 'focus', 'remaining' => $settings['focus'] * 60, 'completed' => 0,
             ]);
@@ -221,9 +221,9 @@ class StudyRoomController extends FocusRoomController
         return [
             'invite' => $room->invite, 'name' => $room->name, 'member_count' => (clone $active)->count(),
             'member_limit' => $room->member_limit, 'already_joined' => (clone $active)->where('user_id', request()->user()->id)->exists(),
-            'visibility' => $room->visibility, 'camera_policy' => $room->camera_policy, 'is_fixed' => $room->is_fixed,
+            'visibility' => $room->visibility, 'camera_policy' => config('focus_rooms.media.paused') ? 'disabled' : $room->camera_policy, 'is_fixed' => $room->is_fixed,
             'join_code' => $room->join_code, 'owner_name' => $room->is_fixed ? 'Chunked default room' : $room->host?->name,
-            'voice_open' => (bool) $room->voice_open,
+            'voice_open' => !config('focus_rooms.media.paused') && (bool) $room->voice_open,
             'expires_at' => $room->expires_at?->toIso8601String(), 'media_enabled' => app(LiveKitTransport::class)->ready(),
         ];
     }
@@ -231,7 +231,7 @@ class StudyRoomController extends FocusRoomController
     public function join(Request $request, string $invite)
     {
         return $this->withRoom($invite, function ($room) use ($request) {
-            abort_if($room->camera_policy !== 'disabled' && !app(LiveKitTransport::class)->ready(), 503, 'Camera rooms are temporarily unavailable.');
+            abort_if(!config('focus_rooms.media.paused') && $room->camera_policy !== 'disabled' && !app(LiveKitTransport::class)->ready(), 503, 'Camera rooms are temporarily unavailable.');
             app(RoomMemberships::class)->admit($room, $request->user());
             return $this->state($room);
         });
@@ -254,6 +254,7 @@ class StudyRoomController extends FocusRoomController
 
     protected function requireLegacyVoice(FocusRoom $room): void
     {
+        abort_if(config('focus_rooms.media.paused'), 403, 'Cameras and microphones are temporarily paused.');
         abort_if($room->camera_policy !== 'disabled' || app(LiveKitTransport::class)->ready(), 409, 'This room uses the authorized media connection, not legacy voice.');
     }
 
@@ -353,6 +354,11 @@ class StudyRoomController extends FocusRoomController
         return $this->withRoom($invite, function ($room) use ($request, $input) {
             $this->requireMember($room, $request);
             abort_unless(!$room->is_fixed && $room->host_id === $request->user()->id, 403);
+            if (config('focus_rooms.media.paused')) {
+                abort_if(($input['camera_policy'] ?? 'disabled') !== 'disabled' || ($input['voice_open'] ?? false), 422, 'Cameras and microphones are temporarily paused.');
+                $room->fill(array_intersect_key($input, array_flip(['chat_open', 'visibility'])))->save();
+                return $this->state($room);
+            }
             $policy = $input['camera_policy'] ?? $room->camera_policy;
             abort_if($policy !== 'disabled' && !app(LiveKitTransport::class)->ready(), 422, 'The local media server and policy worker are not ready.');
             abort_if($policy === 'required' && $room->camera_policy !== 'required' && empty($input['confirm_camera_required']), 422, 'Confirm that participants will have 60 seconds to enable their camera or leave.');
@@ -416,6 +422,10 @@ class StudyRoomController extends FocusRoomController
     protected function state(FocusRoom $room): array
     {
         $result = parent::state($room);
+        if (config('focus_rooms.media.paused')) {
+            $result['camera_policy'] = 'disabled';
+            $result['voice_open'] = false;
+        }
         $creator = User::find($room->creator_id ?? $room->host_id);
         $result['watch_entitlements'] = $creator ? app(PlanEntitlements::class)->roomWatch($creator) : ['playlists' => false, 'max_videos' => 1];
         $result['max_room_members'] = $room->member_limit;
@@ -480,9 +490,9 @@ class StudyRoomController extends FocusRoomController
                 $specialProfile = null;
                 $frameMotion = $preview['motion'];
             }
-            return [...$user->toArray(), 'media_identity' => $member->media_identity, 'media_connected' => $member->media_connected,
-                'camera_published' => $member->camera_published, 'microphone_published' => $member->microphone_published,
-                'camera_deadline' => $member->camera_deadline?->toIso8601String(), 'joined_at' => $member->joined_at->toIso8601String(),
+            return [...$user->toArray(), 'media_identity' => $member->media_identity, 'media_connected' => !config('focus_rooms.media.paused') && $member->media_connected,
+                'camera_published' => !config('focus_rooms.media.paused') && $member->camera_published, 'microphone_published' => !config('focus_rooms.media.paused') && $member->microphone_published,
+                'camera_deadline' => config('focus_rooms.media.paused') ? null : $member->camera_deadline?->toIso8601String(), 'joined_at' => $member->joined_at->toIso8601String(),
                 'decoration' => $profileDecoration, 'profile_special'=>$specialProfile, 'profile_frame_motion'=>$frameMotion];
         });
         $result['messages'] = $room->chatMessages()->latest('created_at')->latest('id')->limit(80)->get(['id', 'name', 'text', 'created_at'])->reverse()->values();
@@ -500,6 +510,6 @@ class StudyRoomController extends FocusRoomController
         })->values();
         return [...$result, 'background' => $background, 'is_fixed' => $room->is_fixed, 'policy_revision' => $room->policy_revision,
             'join_code' => $room->join_code, 'share_origin' => config('app.frontend_url'), 'watch_state' => $creator ? app(\App\Services\FocusWatch::class)->visible($room->watch_state, $creator, sharedRoom: true) : null,
-            'media' => ['enabled' => app(LiveKitTransport::class)->ready(), 'epoch' => $room->media_room]];
+            'media' => ['enabled' => app(LiveKitTransport::class)->ready(), 'paused' => (bool) config('focus_rooms.media.paused'), 'epoch' => $room->media_room]];
     }
 }
