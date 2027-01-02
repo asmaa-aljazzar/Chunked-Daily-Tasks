@@ -85,6 +85,42 @@ class StudyRoomInviteTest extends TestCase
         $this->getJson($path)->assertOk()->assertJsonPath('members.0.profile_special',null);
     }
 
+    public function test_beta_camera_preview_is_shared_only_with_active_members_and_never_changes_saved_appearance(): void
+    {
+        [$host, $room] = $this->room();
+        $guest = User::factory()->create(['role'=>'user','email_verified_at'=>now()]);
+        $outsider = User::factory()->create(['role'=>'user','email_verified_at'=>now()]);
+        $this->app['env'] = 'staging';
+        config(['app.beta_testing'=>true,'app.beta_testing_user_ids'=>$guest->id.','.$outsider->id,'sanctum.stateful'=>['localhost']]);
+        $path = '/api/focus-rooms/'.$room['invite'];
+        $this->actingAs($guest)->withHeaders(['Origin'=>'http://localhost'])->withSession([])
+            ->withCredentials()->withCookie(config('session.cookie'),session()->getId())->withHeader('X-CSRF-TOKEN',session()->token());
+        $this->postJson($path.'/join')->assertOk();
+        $old = \App\Models\Decoration::create(['name'=>'Saved celebration','motif'=>'fireworks','frame'=>'orbit','primary_color'=>'#123456','secondary_color'=>'#654321','is_active'=>true,'access_tier'=>'free']);
+        $guest->settings()->firstOrCreate([])->forceFill(['decoration_id'=>$old->id,'decoration_mode'=>'manual','decoration_profile_enabled'=>true,'special_decoration_enabled'=>false])->save();
+        $pixel = ['motif'=>'pixel-night','frame'=>'orbit','primary_color'=>'#B5A4ED','secondary_color'=>'#FFD7A3','season'=>null];
+        $this->patchJson($path.'/profile-preview',['decoration'=>$pixel,'motion'=>'off'])->assertForbidden();
+        $this->patchJson('/api/user/appearance-testing',['enabled'=>true])->assertOk();
+        $this->patchJson($path.'/profile-preview',['decoration'=>[...$pixel,'primary_color'=>'url(evil)'],'motion'=>'off'])->assertUnprocessable();
+        $this->patchJson($path.'/profile-preview',['decoration'=>[],'motion'=>'off'])->assertUnprocessable();
+        $this->patchJson($path.'/profile-preview',['decoration'=>$pixel,'motion'=>'subtle'])->assertNoContent();
+        $this->actingAs($host)->getJson($path)->assertOk()
+            ->assertJsonPath('members.1.decoration.motif','pixel-night')->assertJsonPath('members.1.profile_frame_motion','subtle')
+            ->assertJsonMissingPath('members.1.email_verified_at')->assertJsonMissingPath('members.1.role');
+        $this->travel(61)->seconds();
+        $this->actingAs($host)->getJson($path)->assertOk()->assertJsonPath('members.1.decoration.motif','fireworks');
+        $this->actingAs($guest)->patchJson($path.'/profile-preview',['decoration'=>null,'motion'=>'off'])->assertNoContent();
+        $this->actingAs($host)->getJson($path)->assertOk()->assertJsonPath('members.1.decoration',null);
+        $this->actingAs($guest)->patchJson($path.'/profile-preview',['decoration'=>$pixel,'motion'=>'off'])->assertNoContent();
+        $this->patchJson('/api/user/appearance-testing',['enabled'=>false])->assertOk();
+        $this->actingAs($host)->getJson($path)->assertOk()->assertJsonPath('members.1.decoration.motif','fireworks');
+        $this->assertDatabaseHas('user_settings',['user_id'=>$guest->id,'decoration_id'=>$old->id]);
+        $this->actingAs($outsider)->patchJson('/api/user/appearance-testing',['enabled'=>true])->assertOk();
+        $this->patchJson($path.'/profile-preview',['decoration'=>$pixel,'motion'=>'off'])->assertNotFound();
+        $this->app['env']='production';
+        $this->actingAs($guest)->patchJson($path.'/profile-preview',['decoration'=>$pixel,'motion'=>'off'])->assertForbidden();
+    }
+
     public function test_registration_verification_continues_into_room_without_code(): void
     {
         Notification::fake();

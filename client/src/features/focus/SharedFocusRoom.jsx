@@ -26,6 +26,7 @@ import { syncFocusHistory } from './focusHistory'
 import CameraPreview from './media/CameraPreview'
 import CameraGrid from './media/CameraGrid'
 import useStudyMedia from './media/useStudyMedia'
+import useRoomProfilePreview from './media/useRoomProfilePreview'
 import { createApprovedCamera, deviceError } from './media/studyMedia'
 import './media/studyMedia.css'
 import './roomCommunication.css'
@@ -79,6 +80,7 @@ export default function SharedFocusRoom({ invite, openMedia, backdrop, backdropA
   const url = `${endpoint}/${invite}`
   const inviteLink = roomShareUrl(window.location.origin, room?.invite, room?.share_origin)
   const media = useStudyMedia(url, room?.media?.epoch, Boolean(room?.media?.enabled))
+  useRoomProfilePreview(url, room?.camera_policy !== 'disabled' ? room?.members?.find(member => member.id === userId)?.media_identity : null)
   const publishCamera = media.publishCamera
   useEffect(() => {
     if (media.connection !== 'connected' || !approved.current) return
