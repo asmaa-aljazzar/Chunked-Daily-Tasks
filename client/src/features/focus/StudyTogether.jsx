@@ -100,7 +100,7 @@ export default function StudyTogether({ settings, onClose }) {
     const request = new AbortController()
     activeRequest.current = request
     try {
-      const { data } = await api.post(endpoint, { ...settings, name: name.trim() || 'Study room', member_limit: Number(limit || Math.min(10, maxMembers)), visibility, camera_policy: cameraPolicy }, { signal: request.signal, timeout: 12000 })
+      const { data } = await api.post(endpoint, { ...settings, name: name.trim() || 'Study room', member_limit: Number(limit || Math.min(10, maxMembers)), visibility, camera_policy: capabilities.media?.paused ? "disabled" : cameraPolicy }, { signal: request.signal, timeout: 12000 })
       if (!request.signal.aborted) {
         setName(''); setLimit(''); setVisibility('private'); setCameraPolicy('disabled'); setMode(null)
         onClose()
@@ -167,10 +167,10 @@ export default function StudyTogether({ settings, onClose }) {
           : <form className="grid gap-4" onSubmit={create}>
             <label className="text-xs font-medium">{t("Room title")}<input required maxLength={70} value={name} onChange={(event) => setName(event.target.value)} disabled={busy} placeholder={uiT("e.g. Quiet study group")} className={field} /></label>
             <label className="text-xs font-medium">{uiT("Participants (up to") + " "}{maxMembers})<input type="number" required min="2" max={maxMembers} value={limit || Math.min(10, maxMembers)} onChange={(event) => setLimit(event.target.value)} disabled={busy} className={field} /></label>
-            <label className="text-xs font-medium">{t("Camera policy")}<Select value={cameraPolicy} disabled={busy} onChange={(event) => setCameraPolicy(event.target.value)} className={field}>
+            {!capabilities.media?.paused && <label className="text-xs font-medium">{t("Camera policy")}<Select value={cameraPolicy} disabled={busy} onChange={(event) => setCameraPolicy(event.target.value)} className={field}>
               <option value="disabled">{t("Disabled")}</option><option value="optional" disabled={!capabilities.camera_policies.includes('optional')}>{t("Optional")}</option><option value="required" disabled={!capabilities.camera_policies.includes('required')}>{t("Required")}</option>
-            </Select></label>
-        <p className="m-0 text-xs text-muted">{capabilities.media?.enabled ? uiT("Preview your camera before joining. Microphones start muted.") : uiT("Cameras are temporarily unavailable. Voice supports up to {value1} participants.", {value1: capabilities.voice_member_limit})}</p>
+            </Select></label>}
+        <p className="m-0 text-xs text-muted">{capabilities.media?.paused ? uiT("Cameras and microphones are temporarily paused.") : capabilities.media?.enabled ? uiT("Preview your camera before joining. Microphones start muted.") : uiT("Cameras are temporarily unavailable. Voice supports up to {value1} participants.", {value1: capabilities.voice_member_limit})}</p>
             <fieldset disabled={busy}><legend className="mb-2 text-xs font-medium">{t("Room visibility")}</legend><div className="grid grid-cols-2 gap-2">
               {['private', 'public'].map((value) => <label key={value} className="cursor-pointer"><input className="peer sr-only" type="radio" name="room-visibility" value={value} checked={visibility === value} onChange={() => setVisibility(value)} />
                 <span className="block rounded-lg border border-soft px-3 py-2 text-center text-sm capitalize peer-checked:border-[var(--primary)] peer-checked:bg-[var(--theme-tint)] peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--primary)]">{value}</span></label>)}

@@ -229,4 +229,40 @@ class StudyRoomMediaTest extends TestCase
         $this->deleteJson('/api/camera-backgrounds/'.$id)->assertNoContent();
         Storage::disk('local')->assertMissing($path);
     }
+
+    public function test_global_media_pause_keeps_rooms_and_saved_permissions_but_blocks_calls(): void
+    {
+        $this->readyMedia();
+        $room = $this->createRoom('required');
+        $host = auth()->user();
+        $url = '/api/focus-rooms/'.$room->invite;
+        $member = $room->activeMemberships()->firstOrFail();
+        $member->update(['media_session' => (string) Str::uuid(), 'media_connected' => true, 'camera_published' => true, 'microphone_published' => true, 'camera_deadline' => now()->subSecond()]);
+        config(['focus_rooms.media.paused' => true]);
+        $this->getJson('/api/focus-rooms/capabilities')->assertOk()->assertJsonPath('media.enabled', false)->assertJsonPath('media.paused', true)->assertJsonPath('camera_policies', ['disabled']);
+        $this->getJson($url)->assertOk()->assertJsonPath('camera_policy', 'disabled')->assertJsonPath('voice_open', false)->assertJsonPath('media.paused', true);
+        $this->assertNull($member->fresh()->left_at);
+        $this->postJson($url.'/media/token', ['session' => (string) Str::uuid(), 'epoch' => $room->media_room])->assertServiceUnavailable();
+        $this->postJson($url.'/voice', ['token' => (string) Str::uuid(), 'muted' => true, 'after' => 0])->assertForbidden();
+        $this->patchJson($url.'/settings', ['voice_open' => true])->assertUnprocessable();
+        $this->patchJson($url.'/settings', ['camera_policy' => 'optional'])->assertUnprocessable();
+        $this->patchJson($url.'/settings', ['chat_open' => true])->assertOk();
+        $this->assertSame('required', $room->fresh()->camera_policy);
+        $this->assertTrue($room->fresh()->voice_open);
+        $guest = User::factory()->create(['role' => 'user']);
+        $this->actingAs($guest)->postJson($url.'/join')->assertOk()->assertJsonPath('camera_policy', 'disabled');
+        $this->assertNull($room->activeMemberships()->where('user_id', $guest->id)->firstOrFail()->camera_deadline);
+        $this->actingAs($host)->postJson('/api/focus-rooms', [...$this->timer, 'camera_policy' => 'optional'])->assertUnprocessable();
+        $this->postJson('/api/focus-rooms', [...$this->timer, 'camera_policy' => 'disabled'])->assertCreated()->assertJsonPath('voice_open', false)->assertJsonPath('media.enabled', false);
+        Http::fake(['*/ListRooms' => Http::response(['rooms' => [['name' => 'chunked_'.$room->media_room], ['name' => 'unrelated']]]), '*/DeleteRoom' => Http::response([])]);
+        app(RoomMediaReconciler::class)->tick();
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/DeleteRoom') && $request['room'] === 'chunked_'.$room->media_room);
+        Http::assertNotSent(fn ($request) => str_ends_with($request->url(), '/DeleteRoom') && $request['room'] === 'unrelated');
+        $this->assertNull($member->fresh()->media_session);
+        $this->assertFalse($member->fresh()->media_connected);
+        $this->assertNotNull($room->fresh());
+        config(['focus_rooms.media.paused' => false]);
+        Cache::put('study-media:watchdog', now()->timestamp, 20);
+        $this->getJson($url)->assertOk()->assertJsonPath('camera_policy', 'required')->assertJsonPath('voice_open', true)->assertJsonPath('media.enabled', true);
+    }
 }

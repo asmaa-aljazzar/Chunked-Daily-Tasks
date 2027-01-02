@@ -58,7 +58,7 @@ class RoomMediaController extends Controller
                 $member->update([
                     'media_session' => null, 'media_token_issued_at' => null, 'media_connected' => false,
                     'camera_published' => false, 'microphone_published' => false,
-                    'camera_deadline' => $room->camera_policy === 'required' ? now()->addSeconds(60) : null,
+                    'camera_deadline' => !config('focus_rooms.media.paused') && $room->camera_policy === 'required' ? now()->addSeconds(60) : null,
                 ]);
             }
             return $room;
@@ -89,6 +89,12 @@ class RoomMediaController extends Controller
         if (Cache::has('study-event:'.$id)) return response()->noContent();
         $name = data_get($event, 'room.name', '');
         abort_unless(is_string($name) && str_starts_with($name, 'chunked_'), 400);
+        if (config('focus_rooms.media.paused')) {
+            if (!in_array($event['event'] ?? '', ['room_finished', 'participant_left', 'participant_connection_aborted'], true)) {
+                try { $media->delete($name); } catch (\Throwable) { /* Watchdog retries. */ }
+            }
+            return response()->noContent();
+        }
         $room = FocusRoom::where('media_room', substr($name, 8))->first();
         if (!$room || ($room->expires_at && $room->expires_at->isPast())) {
             if (str_starts_with($name, 'chunked_')) { try { $media->delete($name); } catch (\Throwable) {} }

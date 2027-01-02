@@ -16,6 +16,7 @@ return [
     ],
     'media' => [
         'enabled' => env('FOCUS_MEDIA_ENABLED', false),
+        'paused' => env('FOCUS_MEDIA_PAUSED', false),
         'server_url' => env('LIVEKIT_SERVER_URL', 'http://127.0.0.1:7880'),
         'public_url' => env('LIVEKIT_PUBLIC_URL', 'ws://127.0.0.1:7880'),
         'api_key' => env('LIVEKIT_API_KEY'),

@@ -762,6 +762,7 @@ export const workspaceArabicMessages = {
   "Remove {value1}": "إزالة {value1}",
   "Enable it before {value1} or leave the room.": "فعّلها قبل {value1} أو غادر الغرفة.",
   "{value1}'s tasks": "مهام {value1}",
+  "Cameras and microphones are temporarily paused.": "الكاميرات والميكروفونات موقفة مؤقتًا.",
   "Cameras are temporarily unavailable. Voice supports up to {value1} participants.": "الكاميرات غير متاحة مؤقتًا. يدعم الصوت حتى {value1} مشاركًا.",
   "Preview {value1}": "معاينة {value1}",
   "Remove video {value1}": "إزالة الفيديو {value1}",
