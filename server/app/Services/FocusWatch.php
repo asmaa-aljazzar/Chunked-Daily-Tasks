@@ -19,9 +19,10 @@ class FocusWatch
         return [...$state, 'items' => $items, 'index' => $index === false ? 0 : $index, 'playing' => $index === false ? false : $state['playing']];
     }
 
-    public function validate(array $input, User $owner): array
+    public function validate(array $input, User $owner, bool $sharedRoom = false): array
     {
-        $limits = app(PlanEntitlements::class)->forUser($owner)['watch'];
+        $entitlements = app(PlanEntitlements::class);
+        $limits = $sharedRoom ? $entitlements->roomWatch($owner) : $entitlements->forUser($owner)['watch'];
         $value = Validator::make($input, [
             'items' => 'present|array|list|max:50', 'items.*.url' => 'required|string|max:2048',
             'items.*.label' => 'sometimes|string|max:100', 'index' => 'sometimes|integer|min:0|max:49',
@@ -36,6 +37,7 @@ class FocusWatch
             $parts = explode('/', trim($url['path'] ?? '', '/'));
             $id = ($url['host'] ?? '') === 'youtu.be' ? ($parts[0] ?? '') : ($query['v'] ?? (in_array($parts[0] ?? '', ['embed', 'shorts', 'live'], true) ? ($parts[1] ?? '') : ''));
             $list = $query['list'] ?? '';
+            if (!is_string($id) || !is_string($list)) throw ValidationException::withMessages(['items' => 'Use a valid YouTube video or playlist link.']);
             if ($list && preg_match('/^[A-Za-z0-9_-]{2,150}$/', $list)) {
                 if (!$limits['playlists']) throw ValidationException::withMessages(['items' => 'YouTube playlists are included with Premium.']);
                 $target = 'https://www.youtube-nocookie.com/embed/videoseries?list='.$list;

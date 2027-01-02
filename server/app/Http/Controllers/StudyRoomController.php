@@ -35,9 +35,34 @@ class StudyRoomController extends FocusRoomController
     {
         return $this->withRoom($invite, function ($room) use ($request, $watch) {
             $this->requireMember($room, $request);
-            abort_unless($room->host_id === $request->user()->id && !$room->is_fixed, 403, 'Only the owner can control Watch together.');
-            $creator = User::find($room->creator_id) ?? $request->user();
-            $room->watch_state = $watch->validate($request->all(), $creator);
+            abort_if($room->is_fixed, 403, 'Watch together is not available in this room.');
+            $isHost = $room->host_id === $request->user()->id;
+            $creator = User::find($room->creator_id) ?? User::findOrFail($room->host_id);
+            $stored = $room->watch_state;
+            $current = $stored ?? $watch->validate(['items' => [], 'enabled' => false], $creator, sharedRoom: true);
+            $version = (int) ($current['queue_revision'] ?? 0);
+            if ($request->has('guest_permission')) {
+                abort_unless($isHost, 403, 'Only the owner can change guest video permissions.');
+                abort_unless(count($request->all()) === 1, 422, 'Change the guest permission separately.');
+                $input = $request->validate(['guest_permission' => 'required|boolean']);
+                $room->watch_state = [...$current, 'allow_guest_videos' => (bool) $input['guest_permission'], 'queue_revision' => $version];
+            } elseif ($request->has('append_items')) {
+                abort_unless($isHost || ($current['allow_guest_videos'] ?? false) === true, 403, 'The owner has not allowed guests to add videos.');
+                abort_unless(count($request->all()) === 1, 422, 'Guests may only append videos.');
+                $input = $request->validate(['append_items' => 'required|array|list|min:1|max:50']);
+                $incoming = $watch->validate(['items' => $input['append_items']], $creator, sharedRoom: true);
+                $combined = [...($current['items'] ?? []), ...$incoming['items']];
+                $checked = $watch->validate(['items' => $combined], $creator, sharedRoom: true);
+                // Appending never changes the playing video, position, clock, or host settings.
+                $room->watch_state = [...$current, 'items' => $checked['items'], 'queue_revision' => $version + 1];
+            } else {
+                abort_unless($isHost, 403, 'Only the owner can control Watch together.');
+                $input = $request->validate(['queue_revision' => 'sometimes|integer|min:0']);
+                abort_unless((int) ($input['queue_revision'] ?? 0) === $version, 409, 'The queue changed. Please try again.');
+                $next = $watch->validate($request->all(), $creator, sharedRoom: true);
+                $room->watch_state = [...$next, 'allow_guest_videos' => ($current['allow_guest_videos'] ?? false) === true,
+                    'queue_revision' => $version];
+            }
             $room->save();
             return $this->state($room);
         });
