@@ -17,7 +17,7 @@ function WatchThumbnail({ id, playlist = false }) {
   </span>
 }
 
-export default function WatchQueueEditor({ state, premium, editable = true, onChange, onClose, title = 'Watch videos', playlist, sharedQueue = false, personalQueue = null }) {
+export default function WatchQueueEditor({ state, premium, editable = true, onChange, onClose, title = 'Watch videos', playlist, sharedQueue = false, personalQueue = null, allowGuestVideos = false, onGuestPermissionChange, onAppend, maxVideos = premium ? 50 : 1 }) {
   const {t:uiT} = useUiI18n()
 
   const upgrade = useUpgrade()
@@ -36,6 +36,8 @@ export default function WatchQueueEditor({ state, premium, editable = true, onCh
   const dragRef = useRef(null)
   const items = state?.items || []
   const autoAdvance = state?.auto_advance !== false
+  const canAppend = sharedQueue && !editable && allowGuestVideos && Boolean(onAppend)
+  const queueFull = items.length >= maxVideos
   function itemIdentity(url) {
     try {
       const parsed = new URL(url)
@@ -116,16 +118,30 @@ export default function WatchQueueEditor({ state, premium, editable = true, onCh
     event.preventDefault()
     const urls = links.trim().split(/\s+/).filter(Boolean)
     if (!urls.length) return
-    if (!premium && (urls.length > 1 || urls.some((url) => /[?&]list=/.test(url)))) { upgrade('Watch playlists and video queues'); return }
+    if (!premium && (urls.length > 1 || urls.some((url) => /[?&]list=/.test(url)))) {
+      if (canAppend) setError(uiT("This room only supports single videos."))
+      else upgrade('Watch playlists and video queues')
+      return
+    }
     let incoming
     try { incoming = urls.map(url => linkedMedia(url,'sound')).map(item => { if(item.type !== 'youtube') throw new Error('Use a YouTube video or playlist link.'); return {url:item.url,label:item.label} }) }
     catch(failure) { setError(failure.message); return }
+    if (canAppend) {
+      if (queueFull || items.length + incoming.length > maxVideos) { setError(uiT("The room video queue is full.")); return }
+      setBusy(true); setError('')
+      Promise.resolve(onAppend(incoming)).then(() => setLinks('')).catch(failure => setError(failure.message || uiT("Could not update Watch."))).finally(() => setBusy(false))
+      return
+    }
     const next = premium ? [...items, ...incoming] : incoming
     save({ ...state, items: next, enabled: true, index: premium && items.length ? state.index : 0, playlist_index: premium && items.length ? (state.playlist_index || 0) : 0, position: premium && items.length ? state.position : 0, playing: premium && items.length ? !!state.playing : autoAdvance }, true)
   }
   return <SidePanel title={title} busy={busy} onClose={onClose}><div className="watch-queue-editor mt-1 grid gap-3">
     {sharedQueue && <p className="m-0 text-xs text-muted">{uiT(editable ? "Videos in this queue are shared with everyone in the room." : "Follow the host's shared videos here.")}</p>}
-    {editable && <form onSubmit={add} className="watch-queue-add"><label htmlFor="watch-queue-links" className="text-xs font-semibold">YouTube {premium ? uiT("videos or playlist") : uiT("video")}</label><div className="watch-queue-add-row"><textarea id="watch-queue-links" value={links} onChange={(event) => setLinks(event.target.value)} rows={2} placeholder={premium ? uiT("One link per line") : uiT("Paste one video link")} className="min-w-0 resize-none rounded-xl border border-soft bg-[var(--theme-surface)] p-3 text-xs font-normal" /><button type="submit" disabled={busy || !links.trim()} className="focus-room__primary justify-self-end text-xs px-3 py-2">{busy ? uiT("Updating…") : !premium && items.length ? uiT("Replace video") : uiT("Add to Watch")}</button></div></form>}
+    {sharedQueue && editable && onGuestPermissionChange && <div className="flex items-center justify-between gap-3 rounded-xl border border-soft bg-[var(--theme-surface)] px-3 py-2">
+      <div className="min-w-0"><p className="m-0 text-xs font-semibold">{uiT("Allow guests to add videos")}</p><p className="m-0 mt-1 text-[11px] text-muted">{uiT("Only you control playback and queue order.")}</p></div>
+      <button type="button" role="switch" aria-checked={allowGuestVideos} aria-label={uiT("Allow guests to add videos")} disabled={busy} className={`relative flex h-7 w-12 shrink-0 items-center rounded-full border border-soft p-1 transition-colors ${allowGuestVideos?'justify-end bg-[var(--primary)]':'justify-start bg-[var(--theme-track)]'}`} onClick={async()=>{setBusy(true);setError('');try{await onGuestPermissionChange(!allowGuestVideos)}catch(failure){setError(failure.message)}finally{setBusy(false)}}}><span aria-hidden="true" className="size-5 rounded-full bg-white shadow-sm"/></button>
+    </div>}
+    {(editable || canAppend) && <form onSubmit={add} className="watch-queue-add"><label htmlFor="watch-queue-links" className="text-xs font-semibold">YouTube {premium ? uiT("videos or playlist") : uiT("video")}</label><div className="watch-queue-add-row"><textarea id="watch-queue-links" value={links} onChange={(event) => setLinks(event.target.value)} rows={2} placeholder={premium ? uiT("One link per line") : uiT("Paste one video link")} className="min-w-0 resize-none rounded-xl border border-soft bg-[var(--theme-surface)] p-3 text-xs font-normal" /><button type="submit" disabled={busy || !links.trim() || (canAppend && queueFull)} className="focus-room__primary justify-self-end text-xs px-3 py-2">{busy ? uiT("Updating…") : canAppend ? uiT("Add to queue") : !premium && items.length ? uiT("Replace video") : uiT("Add to Watch")}</button></div></form>}
     {editable && <div className="flex flex-wrap items-center justify-between gap-1 text-xs"><span className="font-semibold">{uiT("Video playback")}</span><div className="flex rounded-full border border-soft bg-[var(--theme-surface)] p-0.5"><button type="button" aria-pressed={autoAdvance} disabled={busy} onClick={()=>save({...state,items,auto_advance:true})} className={`rounded-full px-2.5 py-1 ${autoAdvance?'bg-[var(--primary)] text-[var(--theme-on-primary)]':''}`}>{uiT("Automatic")}</button><button type="button" aria-pressed={!autoAdvance} disabled={busy} onClick={()=>save({...state,items,auto_advance:false})} className={`rounded-full px-2.5 py-1 ${!autoAdvance?'bg-[var(--primary)] text-[var(--theme-on-primary)]':''}`}>{uiT("Manual")}</button></div></div>}
     {editable && personalQueue?.items?.length>0 && !items.length && <button type="button" className="watch-queue-share" disabled={busy} onClick={()=>save({...personalQueue,enabled:true,playing:personalQueue.auto_advance!==false})}><Icon name="play" size={15}/>{uiT("Share my video queue with the room")}</button>}
     {editable && items.length > 0 && state.enabled === false && <button type="button" disabled={busy} onClick={() => save({ ...state, enabled: true, playing: true })} className="focus-room__primary justify-self-start">{uiT("Resume Watch")}</button>}
@@ -172,7 +188,7 @@ export default function WatchQueueEditor({ state, premium, editable = true, onCh
     {!items.length && <p className="text-sm text-muted">{uiT("Add a lesson or video to watch while you study.")}</p>}
 
     {!premium && editable && <UpgradeButton feature="Watch playlists and video queues" featureUnavailable />}
-    {!editable && <p className="m-0 text-xs text-muted">{uiT("The room owner chooses the videos.")}</p>}
+    {!editable && <p className="m-0 text-xs text-muted">{uiT(canAppend ? (queueFull ? "The room video queue is full." : "You can add videos. The owner controls playback.") : "The room owner chooses the videos.")}</p>}
     <p role="status" className="min-h-5 text-xs text-[var(--theme-danger)]">{error}</p>
   </div></SidePanel>
 }
